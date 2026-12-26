@@ -68,7 +68,7 @@
 /* Crossed corners: two ruled frames that run past each other, further on hover. */
 [data-design='trazo']
   :is(button, a)[data-size][data-variant='outline']:not(
-    [class~='font-normal'],
+    [data-picker],
     [role='combobox'],
     [aria-pressed],
     [data-slot='pagination-link'],
@@ -82,7 +82,7 @@
 
 [data-design='trazo']
   :is(button, a)[data-size][data-variant='outline']:not(
-    [class~='font-normal'],
+    [data-picker],
     [role='combobox'],
     [aria-pressed],
     [data-slot='pagination-link'],
@@ -90,7 +90,7 @@
   )::before,
 [data-design='trazo']
   :is(button, a)[data-size][data-variant='outline']:not(
-    [class~='font-normal'],
+    [data-picker],
     [role='combobox'],
     [aria-pressed],
     [data-slot='pagination-link'],
@@ -107,7 +107,7 @@
 
 [data-design='trazo']
   :is(button, a)[data-size][data-variant='outline']:not(
-    [class~='font-normal'],
+    [data-picker],
     [role='combobox'],
     [aria-pressed],
     [data-slot='pagination-link'],
@@ -344,7 +344,7 @@
 
 /* The pickers: a button that is a field. */
 [data-design='trazo']
-  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox']) {
+  button[data-size][data-variant='outline']:is([data-picker], [role='combobox']) {
   height: 40px;
   padding-inline: 12px;
   border: 1px solid var(--tz-line);
@@ -355,21 +355,21 @@
 }
 
 [data-design='trazo']
-  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox']):not(
+  button[data-size][data-variant='outline']:is([data-picker], [role='combobox']):not(
     [class~='text-muted-foreground']
   ) {
   color: var(--tz-ink);
 }
 
 [data-design='trazo']
-  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox']):hover {
+  button[data-size][data-variant='outline']:is([data-picker], [role='combobox']):hover {
   border-color: var(--tz-ink);
   background: var(--tz-sheet);
 }
 
 [data-design='trazo']
   button[data-size][data-variant='outline']:is(
-    [class~='font-normal'],
+    [data-picker],
     [role='combobox']
   )[aria-expanded='true'] {
   border-color: var(--tz-ink);
@@ -377,19 +377,19 @@
 }
 
 [data-design='trazo']
-  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox']):active {
+  button[data-size][data-variant='outline']:is([data-picker], [role='combobox']):active {
   transform: none;
 }
 
 [data-design='trazo']
-  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox'])::before,
+  button[data-size][data-variant='outline']:is([data-picker], [role='combobox'])::before,
 [data-design='trazo']
-  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox'])::after {
+  button[data-size][data-variant='outline']:is([data-picker], [role='combobox'])::after {
   display: none;
 }
 
 [data-design='trazo']
-  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox']):has(
+  button[data-size][data-variant='outline']:is([data-picker], [role='combobox']):has(
     > .lucide-chevron-down
   ) {
   justify-content: space-between;
@@ -880,30 +880,27 @@
   background: var(--tz-sheet);
 }
 
-[data-design='trazo'] [data-slot='sheet-content'][class*='slide-in-from-right'] {
+[data-design='trazo'] [data-slot='sheet-content'][data-side='right'] {
   border-left: 1.5px solid var(--tz-ink);
 }
 
-[data-design='trazo'] [data-slot='sheet-content'][class*='slide-in-from-bottom'] {
+[data-design='trazo'] [data-slot='sheet-content'][data-side='bottom'] {
   border-top: 1.5px solid var(--tz-ink);
 }
 
-[data-design='trazo'] [data-slot='sheet-content'][class*='slide-in-from-right'][data-state='open'] {
+[data-design='trazo'] [data-slot='sheet-content'][data-side='right'][data-state='open'] {
   animation: tz-slide-in var(--tz-rise) var(--tz-ease);
 }
 
-[data-design='trazo']
-  [data-slot='sheet-content'][class*='slide-in-from-right'][data-state='closed'] {
+[data-design='trazo'] [data-slot='sheet-content'][data-side='right'][data-state='closed'] {
   animation: tz-slide-out var(--tz-quick) var(--tz-ease) forwards;
 }
 
-[data-design='trazo']
-  [data-slot='sheet-content'][class*='slide-in-from-bottom'][data-state='open'] {
+[data-design='trazo'] [data-slot='sheet-content'][data-side='bottom'][data-state='open'] {
   animation: tz-slide-up var(--tz-rise) var(--tz-ease);
 }
 
-[data-design='trazo']
-  [data-slot='sheet-content'][class*='slide-in-from-bottom'][data-state='closed'] {
+[data-design='trazo'] [data-slot='sheet-content'][data-side='bottom'][data-state='closed'] {
   animation: tz-slide-down var(--tz-quick) var(--tz-ease) forwards;
 }
 
@@ -1358,7 +1355,7 @@
     ),
   [data-design='trazo'] div:has(> input:is([data-slot='input'], [data-slot='form-control'])),
   [data-design='trazo']
-    button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox']),
+    button[data-size][data-variant='outline']:is([data-picker], [role='combobox']),
   [data-design='trazo'] [data-slot='toggle-group-item'],
   [data-design='trazo'] button[data-variant='outline'][data-size][aria-pressed] {
     height: 44px;
@@ -1366,7 +1363,7 @@
 
   /* Half a phone is too narrow for a whole date on one line. */
   [data-design='trazo']
-    button[data-variant='outline'][class~='font-normal']:has(> [class*='lucide-calendar']) {
+    button[data-variant='outline'][data-picker]:has(> [class*='lucide-calendar']) {
     line-height: 1.15;
     text-align: left;
     white-space: normal;

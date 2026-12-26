@@ -474,7 +474,7 @@ export function CreditCardsTable({
                       <TableCell className={WIDE_ONLY}>{card.closingDay}</TableCell>
                       <TableCell className={WIDE_ONLY}>{card.dueDay}</TableCell>
                       <TableCell className={WIDE_ONLY}>{card.currency}</TableCell>
-                      <TableCell className={WIDE_ONLY}>
+                      <TableCell className={WIDE_ONLY} data-balances="">
                         <CardBalances card={card} />
                       </TableCell>
                       <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>

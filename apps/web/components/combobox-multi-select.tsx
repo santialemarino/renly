@@ -106,6 +106,7 @@ export function ComboboxMultiSelect({
         <PopoverTrigger asChild>
           <Button
             variant="outline"
+            data-picker=""
             className={cn(
               'h-9 w-full justify-between gap-x-2 border-border px-3 shadow-xs',
               'text-paragraph-sm font-normal',

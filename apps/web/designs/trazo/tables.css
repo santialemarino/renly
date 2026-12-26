@@ -62,7 +62,7 @@
 }
 
 /* A group of rows: its name on a darker rule. */
-[data-design='trazo'] [data-slot='table-cell'][colspan][class*='bg-muted'] {
+[data-design='trazo'] [data-slot='table-cell'][data-section] {
   padding-top: 18px;
   border-bottom: 1px solid var(--tz-line);
   background: transparent;
@@ -334,12 +334,7 @@
 [data-design='trazo']
   [data-slot='table']:has(> tbody > tr > td:nth-child(2) > .tz-row-mark)
   > thead
-  th:nth-child(2),
-[data-design='trazo']
-  [data-slot='table']:is([data-list='expenses'], [data-list='income'])
-  > :is(thead, tbody)
-  > tr
-  > :is(th, td):first-child:not([colspan]) {
+  th:nth-child(2) {
   padding-left: 26px;
 }
 
@@ -356,12 +351,12 @@
 }
 
 /* A balance in more than one currency: one line each, ending on the same edge. */
-[data-design='trazo'] td[class~='md:table-cell'] > div:has([data-money]) {
+[data-design='trazo'] td[data-balances] > div:has([data-money]) {
   align-items: flex-end;
 }
 
 [data-design='trazo']
-  [data-slot='table']:has(> tbody > tr > td[class~='md:table-cell'] > div [data-money])
+  [data-slot='table']:has(> tbody > tr > td[data-balances] > div [data-money])
   > thead
   > tr
   > th:nth-last-child(2) {
@@ -369,7 +364,7 @@
 }
 
 [data-design='trazo']
-  [data-slot='table']:has(> tbody > tr > td[class~='md:table-cell'] > div [data-money])
+  [data-slot='table']:has(> tbody > tr > td[data-balances] > div [data-money])
   > :is(thead, tbody)
   > tr
   > :is(th, td):nth-last-child(2):not([colspan]) {
@@ -396,28 +391,40 @@
     display: block;
   }
 
-  [data-design='trazo'] [data-slot='table'][data-list] > thead > tr {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 16px;
-  }
+  /* The heads sit on the same grid as the rows, each over what it names. */
+  [data-design='trazo'] [data-slot='table'][data-list] > :is(thead, tbody) > tr {
+    --tz-first: 92px;
 
-  [data-design='trazo'] [data-slot='table'][data-list] > thead > tr > th {
-    display: none;
-    padding: 0;
-  }
-
-  [data-design='trazo'] [data-slot='table'][data-list] > thead > tr > th:has(> button) {
-    display: flex;
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--tz-first) auto minmax(0, 1fr) auto;
+    column-gap: 8px;
     align-items: center;
+  }
+
+  [data-design='trazo'] [data-slot='table'][data-list='investments'] > :is(thead, tbody) > tr {
+    --tz-first: auto;
+  }
+
+  [data-design='trazo'] [data-slot='table'][data-list] > thead > tr {
+    padding-bottom: 4px;
   }
 
   [data-design='trazo'] [data-slot='table'][data-list] > tbody > tr {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
-    column-gap: 8px;
-    align-items: center;
     padding-block: 9px 5px;
+  }
+
+  [data-design='trazo'] [data-slot='table'][data-list] > thead > tr > th {
+    display: flex;
+    align-items: center;
+    grid-row: 2;
+    height: 30px;
+    padding: 0;
+  }
+
+  [data-design='trazo'] [data-slot='table'][data-list] > thead > tr > th > button {
+    min-height: 30px;
+    margin-left: 0;
   }
 
   [data-design='trazo'] [data-slot='table'][data-list] > tbody > tr > td {
@@ -433,19 +440,23 @@
     grid-row: 1;
   }
 
-  [data-design='trazo'] [data-slot='table'][data-list] > tbody > tr > td[data-empty] {
-    display: none;
+  /* What it was, and how much. */
+  [data-design='trazo']
+    [data-slot='table'][data-list]:is([data-list='expenses'], [data-list='income'])
+    > :is(thead, tbody)
+    > tr
+    > :is(th, td):nth-child(3):not([colspan]),
+  [data-design='trazo'] [data-list='investments'] > :is(thead, tbody) > tr > :nth-child(2) {
+    grid-column: 1 / 4;
+    grid-row: 1;
   }
 
-  /* What it was, and how much. */
   [data-design='trazo']
     [data-slot='table'][data-list]:is([data-list='expenses'], [data-list='income'])
     > tbody
     > tr
     > td:nth-child(3):not([colspan]),
   [data-design='trazo'] [data-list='investments'] > tbody > tr > td:nth-child(2) {
-    grid-column: 1 / 4;
-    grid-row: 1;
     color: var(--tz-ink);
     font-size: 0.9375rem;
     font-weight: 560;
@@ -454,27 +465,31 @@
 
   [data-design='trazo']
     [data-slot='table'][data-slot='table'][data-list][data-list]:has(td)
-    > tbody
+    > :is(thead, tbody)
     > tr
-    > td:nth-child(3):not([colspan]) {
+    > :is(th, td):nth-child(3):not([colspan]) {
     padding-left: 0;
   }
 
-  [data-design='trazo']
-    [data-slot='table'][data-list]
-    > tbody
-    > tr:has(> td[colspan][class*='bg-muted']) {
+  [data-design='trazo'] [data-slot='table'][data-list] > tbody > tr:has(> td[data-section]) {
     display: block;
     padding-block: 18px 0;
   }
 
-  [data-design='trazo']
-    [data-slot='table'][data-list]
-    > tbody
-    > tr
-    > td[colspan][class*='bg-muted'] {
+  [data-design='trazo'] [data-slot='table'][data-list] > tbody > tr > td[data-section] {
     padding-block: 0 8px;
     color: var(--tz-ink);
+  }
+
+  [data-design='trazo']
+    [data-list]:is([data-list='expenses'], [data-list='income'])
+    > :is(thead, tbody)
+    > tr
+    > :is(th, td):nth-child(2) {
+    grid-column: 4;
+    grid-row: 1;
+    justify-self: end;
+    padding: 0;
   }
 
   [data-design='trazo']
@@ -482,9 +497,6 @@
     > tbody
     > tr
     > td:nth-child(2) {
-    grid-column: 4;
-    grid-row: 1;
-    padding: 0;
     color: var(--tz-ink);
     font-size: 0.9375rem;
   }
@@ -492,31 +504,10 @@
   /* When, with what, and a note for whatever room is left. */
   [data-design='trazo']
     [data-list]:is([data-list='expenses'], [data-list='income'])
-    > tbody
+    > :is(thead, tbody)
     > tr
-    > td:first-child:not([colspan]) {
-    position: relative;
+    > :is(th, td):first-child:not([colspan]) {
     grid-column: 1;
-  }
-
-  [data-design='trazo']
-    [data-slot='table'][data-list]:has(td)
-    > tbody
-    > tr
-    > td:first-child:not([colspan]):not(:has(> .tz-row-mark)) {
-    padding-left: 0;
-  }
-
-  [data-design='trazo']
-    [data-slot='table'][data-list]:has(td)
-    > tbody
-    > tr
-    > td:has(> .tz-row-mark):not([colspan]) {
-    padding-left: 22px;
-  }
-
-  [data-design='trazo'] [data-list] .tz-row-mark > .tz-mark {
-    top: 1px;
   }
 
   [data-design='trazo'] [data-slot='table'][data-list] > tbody > tr > td:last-child:not([colspan]) {
@@ -524,15 +515,27 @@
     justify-self: end;
   }
 
-  [data-design='trazo'] [data-list='investments'] > tbody > tr > td:nth-child(1),
-  [data-design='trazo'] [data-list='investments'] > tbody > tr > td:nth-child(5) {
-    display: none;
-  }
-
   [data-design='trazo'] [data-list='investments'] > tbody > tr > td:nth-child(3) {
     grid-column: 1 / -1;
     grid-row: 3;
     padding-bottom: 6px;
+  }
+
+  /*
+   * What a phone has no room for leaves the sheet but stays in the table: every head and every cell is
+   * still there for a screen reader, in its own column.
+   */
+  [data-design='trazo'] [data-slot='table'][data-list] > thead > tr > th:last-child,
+  [data-design='trazo'] [data-slot='table'][data-list] > tbody > tr > td[data-empty],
+  [data-design='trazo'] [data-list='investments'] > :is(thead, tbody) > tr > :nth-child(1),
+  [data-design='trazo'] [data-list='investments'] > :is(thead, tbody) > tr > :nth-child(5),
+  [data-design='trazo'] [data-list='investments'] > thead > tr > th:nth-child(3) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   [data-design='trazo']
@@ -549,17 +552,7 @@
     [data-list='expenses']
     > tbody
     > tr
-    > td:nth-child(4):not([data-empty])::before,
-  [data-design='trazo']
-    [data-list='expenses']
-    > tbody
-    > tr
-    > td:nth-child(5):not([data-empty])::before,
-  [data-design='trazo']
-    [data-list='income']
-    > tbody
-    > tr
-    > td:nth-child(4):not([data-empty])::before {
+    > td:nth-child(5):not([data-empty])::before {
     content: '·';
     float: left;
     margin-right: 8px;

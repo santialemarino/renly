@@ -147,6 +147,7 @@ export const FormCombobox = React.forwardRef<HTMLButtonElement, FormComboboxProp
             role="combobox"
             aria-expanded={open}
             variant="outline"
+            data-picker=""
             disabled={disabled}
             className={cn(
               'group/button h-9 w-full justify-between px-3 gap-x-2 border-border shadow-xs text-paragraph-sm font-normal',

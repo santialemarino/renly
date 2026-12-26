@@ -86,6 +86,7 @@ const DatePickerInput = forwardRef<HTMLButtonElement, DatePickerInputProps>(
             disabled={disabled}
             aria-invalid={ariaInvalid}
             data-testid={testId}
+            data-picker=""
             className={cn(
               'h-9 w-full justify-start gap-x-2 px-3 shadow-xs',
               'text-paragraph-sm font-normal',

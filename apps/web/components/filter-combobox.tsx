@@ -67,6 +67,7 @@ export function FilterCombobox({
           <Button
             variant="outline"
             data-testid="filter-combobox-trigger"
+            data-picker=""
             className={cn(
               'h-9 w-full justify-between px-3 gap-x-2 border-border shadow-xs',
               'text-paragraph-sm font-normal',
