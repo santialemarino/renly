@@ -1,11 +1,11 @@
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import httpx
 import pytest
 
 from app.services import price_providers
-from app.services.price_providers import PriceProviderUnavailable
+from app.services.price_providers import Data912Quote, PriceProviderUnavailable
 
 # How each provider decides between "I could not answer" and "the answer is nothing" (INFRA-9), plus
 # the ticker translation that lets two providers disagree about what a ticker IS.
@@ -230,10 +230,10 @@ class TestFinnhubSeparatesAnUnknownSymbolFromAnOutage:
 class TestData912SpeaksBYMASymbols:
     @pytest.mark.asyncio
     async def test_the_BA_suffix_renly_stores_is_stripped_for_the_lookup(self, monkeypatch):
-        # Renly stores a BYMA listing the way Yahoo spells it (AAPL.BA) because yfinance is the primary;
-        # data912 uses the bare symbol. Without the strip the fallback finds nothing for every single
-        # CEDEAR — which would look exactly like data912 not carrying them.
-        monkeypatch.setattr(price_providers, "_data912_prices", {"AAPL": Decimal("26600")})
+        # Renly stores a BYMA listing the way Yahoo spells it (AAPL.BA); data912 uses the bare symbol.
+        # Without the strip it finds nothing for every single ticker — which would look exactly like
+        # data912 not carrying them.
+        monkeypatch.setattr(price_providers, "_data912_quotes", {"AAPL": Data912Quote(Decimal("26600"), "ARS")})
 
         rows = await price_providers.fetch_data912("AAPL.BA")
 
@@ -241,13 +241,13 @@ class TestData912SpeaksBYMASymbols:
 
     @pytest.mark.asyncio
     async def test_a_symbol_the_board_does_not_carry_is_an_empty_answer(self, monkeypatch):
-        monkeypatch.setattr(price_providers, "_data912_prices", {"AAPL": Decimal("26600")})
+        monkeypatch.setattr(price_providers, "_data912_quotes", {"AAPL": Data912Quote(Decimal("26600"), "ARS")})
 
         assert await price_providers.fetch_data912("NOSUCH") == []
 
     @pytest.mark.asyncio
     async def test_a_failed_board_download_is_a_provider_failure(self, monkeypatch):
-        monkeypatch.setattr(price_providers, "_data912_prices", None)
+        monkeypatch.setattr(price_providers, "_data912_quotes", None)
         monkeypatch.setattr(price_providers.httpx, "AsyncClient", _fake_client(error=httpx.ConnectError("down")))
 
         with pytest.raises(PriceProviderUnavailable):
@@ -255,9 +255,9 @@ class TestData912SpeaksBYMASymbols:
 
     @pytest.mark.asyncio
     async def test_clearing_the_cache_forces_the_next_cycle_to_re_download(self, monkeypatch):
-        monkeypatch.setattr(price_providers, "_data912_prices", {"AAPL": Decimal("1")})
+        monkeypatch.setattr(price_providers, "_data912_quotes", {"AAPL": Data912Quote(Decimal("1"), "ARS")})
         price_providers.clear_data912_cache()
-        assert price_providers._data912_prices is None
+        assert price_providers._data912_quotes is None
 
 
 class TestACachedProviderRemembersThatItFailed:
@@ -274,7 +274,7 @@ class TestACachedProviderRemembersThatItFailed:
         import asyncio
 
         requests: list[str] = []
-        monkeypatch.setattr(price_providers, "_data912_prices", None)
+        monkeypatch.setattr(price_providers, "_data912_quotes", None)
         monkeypatch.setattr(price_providers, "_data912_load_failed", False)
         monkeypatch.setattr(price_providers.httpx, "AsyncClient", _fake_client(error=httpx.ConnectError("down"), captured=requests))
 
@@ -470,13 +470,14 @@ class TestEveryProviderKeepsFinitePricesOnly:
     @pytest.mark.asyncio
     async def test_data912_leaves_a_non_finite_close_out_of_the_board(self, monkeypatch):
         board = b'[{"symbol": "AAPL", "c": 26600}, {"symbol": "GGAL", "c": NaN}, {"symbol": "YPFD", "c": Infinity}]'
-        monkeypatch.setattr(price_providers, "_data912_prices", None)
+        monkeypatch.setattr(price_providers, "_data912_quotes", None)
         monkeypatch.setattr(price_providers, "_data912_load_failed", False)
+        monkeypatch.setattr(price_providers, "DATA912_BOARDS", ("arg_cedears",))
         monkeypatch.setattr(price_providers.httpx, "AsyncClient", _fake_client(raw_body=board))
 
         await price_providers._load_data912_cache()
 
-        assert price_providers._data912_prices == {"AAPL": Decimal("26600")}
+        assert price_providers._data912_quotes == {"AAPL": Data912Quote(Decimal("26600"), "ARS")}
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("amount", ["NaN", "Infinity"])
@@ -546,14 +547,123 @@ class TestAQuoteSentAsTextIsReadOrSkippedAlone:
             b'[{"symbol": "AAPL", "c": 26600}, {"symbol": "GGAL", "c": "5120.5"},'
             b' {"symbol": "YPFD", "c": "sin cotizar"}, {"symbol": "PAMP", "c": true}, {"symbol": "TXAR", "c": "0"}]'
         )
-        monkeypatch.setattr(price_providers, "_data912_prices", None)
+        monkeypatch.setattr(price_providers, "_data912_quotes", None)
         monkeypatch.setattr(price_providers, "_data912_load_failed", False)
+        monkeypatch.setattr(price_providers, "DATA912_BOARDS", ("arg_cedears",))
         monkeypatch.setattr(price_providers.httpx, "AsyncClient", _fake_client(raw_body=board))
 
         await price_providers._load_data912_cache()
 
         assert price_providers._data912_load_failed is False
-        assert price_providers._data912_prices == {"AAPL": Decimal("26600"), "GGAL": Decimal("5120.5")}
+        assert price_providers._data912_quotes == {
+            "AAPL": Data912Quote(Decimal("26600"), "ARS"),
+            "GGAL": Data912Quote(Decimal("5120.5"), "ARS"),
+        }
+
+
+# A fake httpx.AsyncClient answering each data912 board with its own rows.
+def _boards_client(boards: dict[str, list[dict]]):
+    class _Client:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def get(self, url, params=None, headers=None):
+            return httpx.Response(200, request=httpx.Request("GET", url), json=boards.get(url.rsplit("/", 1)[-1], []))
+
+    return _Client
+
+
+# The board carries no currency field. Every close below is the one data912 showed on 2026-12-25.
+class TestData912TellsDollarBondListingsFromPesoOnes:
+    @pytest.fixture(autouse=True)
+    def _boards(self, monkeypatch):
+        bonds = {
+            "AL30": 88550,
+            "AL30D": 53.19,
+            "AL30C": 50.28,
+            "TX28D": 0.878,
+            "BPA7D": 105,
+            "CO2D7": 102,
+            "BA37D": 109690,
+            "CO27D": 168900,
+            "TZXD7": 297.95,
+        }
+        boards = {
+            "arg_bonds": [{"symbol": symbol, "c": close} for symbol, close in bonds.items()],
+            "arg_cedears": [{"symbol": "AMD", "c": 750.5}],
+            "arg_stocks": [{"symbol": "GGAL", "c": 5120.5}],
+        }
+        monkeypatch.setattr(price_providers, "_data912_quotes", None)
+        monkeypatch.setattr(price_providers, "_data912_load_failed", False)
+        monkeypatch.setattr(price_providers.httpx, "AsyncClient", _boards_client(boards))
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("ticker", "currency"),
+        [
+            ("AL30.BA", "ARS"),
+            ("AL30D.BA", "USD"),
+            ("AL30C.BA", "USD"),
+            ("TX28D.BA", "USD"),
+            ("BPA7D.BA", "USD"),
+            ("CO2D7.BA", "USD"),  # A dollar listing whose D is not last.
+            ("BA37D.BA", "ARS"),  # Peso listings whose own name ends in D.
+            ("CO27D.BA", "ARS"),
+            ("TZXD7.BA", "ARS"),  # A peso bond with a D inside its name.
+            ("AMD.BA", "ARS"),  # Not on the bond board: the D is the company's.
+            ("GGAL.BA", "ARS"),
+        ],
+    )
+    async def test_the_currency_of_each_listing(self, ticker, currency):
+        [(_day, _price, quoted_in)] = await price_providers.fetch_data912(ticker)
+
+        assert quoted_in == currency
+
+    # 1,000 of face value at a quote of 88,550 per 100 is worth 885,500, not 88,550,000.
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("ticker", "unit_price"),
+        [("AL30.BA", "885.5"), ("AL30D.BA", "0.5319"), ("TX28D.BA", "0.00878"), ("AMD.BA", "750.5"), ("GGAL.BA", "5120.5")],
+    )
+    async def test_a_bond_is_priced_per_unit_of_face_value_and_a_share_as_quoted(self, ticker, unit_price):
+        [(_day, price, _currency)] = await price_providers.fetch_data912(ticker)
+
+        assert price == Decimal(unit_price)
+
+
+class TestData912DatesAReadingByTheArgentineTradingDay:
+    @pytest.mark.parametrize(
+        ("now", "expected"),
+        [
+            (datetime(2026, 12, 23, 22, 0, tzinfo=UTC), date(2026, 12, 23)),
+            # 01:30 UTC on Thursday is still Wednesday evening in Argentina.
+            (datetime(2026, 12, 24, 1, 30, tzinfo=UTC), date(2026, 12, 23)),
+            # Saturday and Sunday still show Friday's close.
+            (datetime(2026, 12, 19, 22, 0, tzinfo=UTC), date(2026, 12, 18)),
+            (datetime(2026, 12, 20, 22, 0, tzinfo=UTC), date(2026, 12, 18)),
+            (datetime(2026, 12, 21, 22, 0, tzinfo=UTC), date(2026, 12, 21)),
+        ],
+    )
+    def test_the_day_a_reading_is_stored_under(self, now, expected):
+        assert price_providers._data912_quote_date(now) == expected
+
+    @pytest.mark.asyncio
+    async def test_a_fetched_row_carries_that_day(self, monkeypatch):
+        class _Saturday(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2026, 12, 19, 22, 0, tzinfo=UTC)
+
+        monkeypatch.setattr(price_providers, "datetime", _Saturday)
+        monkeypatch.setattr(price_providers, "_data912_quotes", {"AL30": Data912Quote(Decimal("885.5"), "ARS")})
+
+        assert await price_providers.fetch_data912("AL30.BA") == [(date(2026, 12, 18), Decimal("885.5"), "ARS")]
 
 
 class TestComafiSkipsANonFiniteRatioAlone:

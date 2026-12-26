@@ -10,6 +10,8 @@ from decimal import ROUND_HALF_UP, Decimal
 # there is no per-currency precision layer, so a 0-decimal currency is stored and rounded at two like
 # every other. Introducing one is a schema-wide change, not a per-feature one.
 MONEY_PLACES = Decimal("0.01")
+# The scale of asset_prices.price: the price of ONE unit, which can sit below a cent.
+UNIT_PRICE_PLACES = Decimal("0.000001")
 PERCENT_PLACES = Decimal("0.01")
 ONE_HUNDRED = Decimal("100")
 

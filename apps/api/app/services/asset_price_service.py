@@ -6,6 +6,7 @@ from datetime import date as date_type
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.money import UNIT_PRICE_PLACES
 from app.models.asset_price import AssetPrice
 from app.models.investment import Investment, InvestmentCategory
 from app.repositories import investment_repository, pot_repository
@@ -65,7 +66,9 @@ _CATEGORY_PROVIDERS: dict[InvestmentCategory, tuple[PriceProviderInfo, ...]] = {
             supports_history=True,
         ),
     ),
-    InvestmentCategory.government_bonds: (_YFINANCE, _DATA912),
+    # No fallback: Yahoo lists the bonds but answers every one with no rows, which the chain reads as "no
+    # price today". Behind data912 it would turn an outage into a quiet market and hide it from the log.
+    InvestmentCategory.government_bonds: (_DATA912,),
     InvestmentCategory.stocks: (_YFINANCE, _FINNHUB),
     InvestmentCategory.fci: (
         PriceProviderInfo(
@@ -154,7 +157,7 @@ async def lookup_price(
         lookup = await _conversion_lookup(session, user_id, investment_id)
         rate_map = lookup.get_rate_map_at(price.date)
         if rate_map and mh.can_convert(price.currency, convert_to):
-            converted_price = mh.convert_value(price.price, price.currency, convert_to, rate_map)
+            converted_price = mh.convert_value(price.price, price.currency, convert_to, rate_map, UNIT_PRICE_PLACES)
     if converted_price is not None:
         converted_currency = convert_to
 

@@ -165,6 +165,8 @@ Exchange rate providers follow the standardized provider pattern — see [extern
 - **ArgentinaDatos** (`api.argentinadatos.com/v1/cotizaciones/dolares/{casa}`) → daily USD/ARS history, same midpoint.
 - **Frankfurter** (`api.frankfurter.dev/v1`) → USD/BRL, USD/EUR, USD/GBP, latest and ranges. ECB data.
 
+**Implausible quotes:** a USD/ARS quote whose sell price is more than 15% of the midpoint above its buy price is skipped, in the latest and the history fetch alike. No real quote of the three pairs has passed 12%. Lookups carry the earlier rate over the skipped day, and the gap fill asks for it again, so a corrected quote is stored if the source publishes one.
+
 **Dates:** every rate is stored under the date its source quotes it for, never the server's date — see [scheduler.md](scheduler.md) → Exchange rates.
 
 **Schedule:**

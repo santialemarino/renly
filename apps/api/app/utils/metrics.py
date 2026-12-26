@@ -505,11 +505,15 @@ def can_convert(from_currency: str, to_currency: str) -> bool:
 # rule gives 2.35. Half of every exactly-half result disagreed. The rounding mode is a product
 # decision rather than arithmetic — the money module says so in its own comment, and money a person
 # reads and checks by hand rounds half up — so there is one rule and this is not a second copy of it.
+#
+# `places` is for a value that is a UNIT PRICE rather than an amount: it is multiplied by a quantity
+# afterwards, so rounding it to cents first scales the error with the holding (UNIT_PRICE_PLACES).
 def convert_value(
     value: Decimal,
     from_currency: str,
     to_currency: str,
     rate_map: dict[str, Decimal],
+    places: Decimal = MONEY_PLACES,
 ) -> Decimal | None:
     if from_currency == to_currency:
         return value
@@ -517,7 +521,7 @@ def convert_value(
     to_rate = rate_map.get(to_currency)
     if from_rate is None or to_rate is None:
         return None
-    return quantize(value / from_rate * to_rate, MONEY_PLACES)
+    return quantize(value / from_rate * to_rate, places)
 
 
 # Converts a value into the requested display currency at the rate in effect on as_of_date.

@@ -202,6 +202,13 @@ class TestTheChainsAreWellFormed:
             for provider in chain:
                 assert isinstance(provider, PriceProviderInfo), f"{category} holds a {type(provider).__name__}"
 
+    def test_government_bonds_are_priced_by_data912_alone(self):
+        # Yahoo answers every Argentine bond with no rows, and an empty answer ends the chain: ahead of
+        # data912 it leaves every bond unpriced, and behind it, it hides a data912 outage.
+        chain = asset_service_chains()[InvestmentCategory.government_bonds]
+
+        assert [provider.source for provider in chain] == [price_providers.SOURCE_DATA912]
+
     def test_no_chain_lists_the_same_provider_twice(self):
         # A repeated source is a chain that retries one outage instead of reaching an independent one.
         for category, chain in asset_service_chains().items():
