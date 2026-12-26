@@ -12,6 +12,12 @@ import {
   settleForScan,
   test,
 } from '../e2e/helpers/axe';
+import {
+  accountRow,
+  createAccount,
+  deleteAccountByMarker,
+  testMarker,
+} from '../e2e/helpers/factories';
 import { NAV_TIMEOUT, sidebarRoutes } from '../e2e/helpers/navigation';
 import { findSettledClipping } from '../e2e/helpers/overflow';
 
@@ -30,7 +36,15 @@ const DESKTOP = { width: 1440, height: 900 };
 const DOCK_WIDTHS = [320, 390, 767, 768, 1023, 1024, 1119, 1120, 1440];
 
 // One page per kind of layout this design draws its own way.
-const PAGES = [ROUTES.dashboard, ROUTES.expenses, ROUTES.accounts, ROUTES.investments];
+const PAGES = [
+  ROUTES.dashboard,
+  ROUTES.financeDashboard,
+  ROUTES.expenses,
+  ROUTES.accounts,
+  ROUTES.investments,
+  ROUTES.paymentsCalendar,
+  ROUTES.creditCards,
+];
 
 const TABS = 'sheet-tabs';
 
@@ -295,6 +309,142 @@ test.describe('design: Trazo', () => {
       await expect(page.getByTestId('quick-add-trigger')).toBeFocused();
     });
   }
+
+  for (const [name, viewport] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
+    test(`the net worth leads the first screen on a ${name}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await openTrazo(page, 'light', ROUTES.dashboard);
+      const figure = page.getByTestId('trazo-hero-figure').locator('[data-money]');
+      await expect(figure).toBeInViewport({ ratio: 1 });
+
+      // The largest type on the page, in ink and not in pencil, with its currency beside it.
+      const { size, largest, isInk, text } = await figure.evaluate((element) => {
+        const sizeOf = (node: Element) => parseFloat(getComputedStyle(node).fontSize);
+        const probe = document.body.appendChild(document.createElement('i'));
+        probe.style.color = 'var(--tz-ink)';
+        const ink = getComputedStyle(probe).color;
+        probe.remove();
+        return {
+          size: sizeOf(element),
+          largest: Math.max(
+            ...[...document.querySelectorAll('[data-money], h1, h2, h3')].map(sizeOf),
+          ),
+          isInk: getComputedStyle(element).color === ink,
+          text: element.textContent ?? '',
+        };
+      });
+      expect(size).toBe(largest);
+      expect(isInk).toBe(true);
+      expect(text).toMatch(/[A-Z]{3}$/);
+
+      // The ledger closes on the same figure.
+      const total = page.getByTestId('dashboard-metrics').locator('dl [data-money]').last();
+      expect(text).toContain((await total.textContent())!);
+    });
+  }
+
+  test('a chart can be walked with the keyboard and read as a table', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await openTrazo(page, 'light', ROUTES.dashboard);
+    const chart = page.getByTestId('trazo-chart-netWorth');
+    const plot = chart.getByRole('slider');
+    await plot.focus();
+    const last = Number(await plot.getAttribute('aria-valuemax'));
+    expect(last, 'the account needs two months of history').toBeGreaterThan(0);
+    await expect(plot).toHaveAttribute('aria-valuenow', String(last));
+
+    const latest = await plot.getAttribute('aria-valuetext');
+    await page.keyboard.press('ArrowLeft');
+    await expect(plot).toHaveAttribute('aria-valuenow', String(last - 1));
+    expect(await plot.getAttribute('aria-valuetext')).not.toBe(latest);
+    // What is seen and what is heard name the same month.
+    const month = (await plot.getAttribute('aria-valuetext'))!.split(',')[0]!;
+    await expect(chart.locator('.tz-readout')).toContainText(month);
+
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowLeft');
+    await expect(plot).toHaveAttribute('aria-valuenow', '0');
+    await page.keyboard.press('End');
+    await expect(plot).toHaveAttribute('aria-valuenow', String(last));
+
+    await chart.getByRole('button', { pressed: false }).click();
+    await expect(chart.locator('tbody tr')).toHaveCount(last + 1);
+  });
+
+  test('quick add starts with the amount and keeps its button in view', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openTrazo(page, 'light', ROUTES.dashboard);
+    await page.getByTestId('quick-add-trigger').click();
+    const dialog = page.getByRole('dialog');
+    const amount = dialog.locator('.tz-quick-figure input');
+    await expect(amount).toBeVisible({ timeout: NAV_TIMEOUT });
+    await expect(amount).toBeFocused();
+    const submit = dialog.locator('button[type="submit"]');
+    await expect(submit).toBeInViewport({ ratio: 1 });
+
+    await page.keyboard.type('123456789012');
+    expect(
+      await amount.evaluate((element) => element.scrollWidth - element.clientWidth),
+      'a long amount is cut',
+    ).toBeLessThanOrEqual(1);
+
+    // The last field of the form, scrolled to, still leaves the button where it was.
+    await dialog.getByTestId('expense-form-notes').scrollIntoViewIfNeeded();
+    await expect(submit).toBeInViewport({ ratio: 1 });
+  });
+
+  test('a reconciliation ends on the figures it saved, and can be seen again', async ({
+    page,
+    makeAxeBuilder,
+  }, testInfo) => {
+    const marker = testMarker('trazo-moment');
+    await page.setViewportSize(DESKTOP);
+    await openTrazo(page, 'light', ROUTES.accounts);
+    try {
+      await createAccount(page, marker, '1000');
+      const reconcile = async (balance: string) => {
+        await accountRow(page, marker).getByTestId('account-reconcile').click();
+        await page.getByTestId('account-reconcile-balance').fill(balance);
+        await page.getByTestId('account-reconcile-submit').click();
+      };
+      const moment = page.getByTestId('trazo-moment');
+
+      await reconcile('1250');
+      await expect(moment).toBeVisible({ timeout: NAV_TIMEOUT });
+      const amounts = moment.locator('dl [data-money]');
+      await expect(amounts).toHaveText([/^1[.,]?000/, /^1[.,]?250/, /^\+250/]);
+      await expect(moment.getByRole('status')).toContainText(/(verificado el|checked on) .*\d{4}/i);
+      await settleForScan(page);
+      await expectNoA11yViolations(
+        page,
+        await makeAxeBuilder().analyze(),
+        testInfo,
+        'trazo-moment',
+        { wholePage: false },
+      );
+      await moment.getByRole('button').last().click();
+      await expect(moment).toBeHidden();
+
+      // The day's second check replaces the first, and finds what Renly had: it says so, with no zero.
+      await reconcile('1000');
+      await expect(moment).toBeVisible({ timeout: NAV_TIMEOUT });
+      await expect(moment).toContainText(/ninguna|none/i);
+      await expect(amounts).toHaveCount(2);
+      await moment.getByRole('button').last().click();
+      await expect(moment).toBeHidden();
+
+      // The switcher draws the page again, and the last check with it.
+      const switcher = page.getByTestId('design-switcher');
+      await switcher.locator('button[aria-expanded]').click();
+      await switcher.locator('button:not([aria-expanded], [aria-pressed])').click();
+      await expect(moment).toBeVisible({ timeout: NAV_TIMEOUT });
+      await expect(amounts).toHaveText([/^1[.,]?000/, /^1[.,]?000/]);
+      await page.keyboard.press('Escape');
+      await expect(moment).toBeHidden();
+    } finally {
+      await deleteAccountByMarker(page, marker);
+    }
+  });
 
   test('reduced motion opens paper in place; without it, it rises', async ({ page }) => {
     const openingFrames = async () => {
