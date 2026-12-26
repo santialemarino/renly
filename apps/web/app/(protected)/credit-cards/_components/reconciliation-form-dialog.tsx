@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -28,6 +28,7 @@ import { DesignSlot } from '@/designs/design-slot';
 import { useReconcileMoment } from '@/designs/use-reconcile-moment';
 import type { StatementPeriod } from '@/lib/api/card-reconciliations';
 import { useFormatters } from '@/lib/i18n/formatters';
+import { dayInTimezone } from '@/lib/utils/dates';
 
 interface ReconciliationFormDialogProps {
   open: boolean;
@@ -45,6 +46,7 @@ export function ReconciliationFormDialog({
   onSuccess,
 }: ReconciliationFormDialogProps) {
   const fmt = useFormatters();
+  const timeZone = useTimeZone();
   const t = useTranslations('creditCards.reconciliations');
   const tCommon = useTranslations('common');
 
@@ -112,7 +114,8 @@ export function ReconciliationFormDialog({
           kind: 'card',
           accountName: null,
           currencyCode: saved.currency,
-          asOf: saved.periodEnd,
+          // The day it was compared, never the period's end: that is the date of the figure.
+          asOf: dayInTimezone(new Date(saved.createdAt), timeZone),
           before: saved.computedBalance,
           after: saved.statementBalance,
           difference: saved.difference,
