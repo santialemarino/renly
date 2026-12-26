@@ -320,10 +320,19 @@ describe('the quick-add forms are owned outside the sidebar', () => {
     const layout = MODULES.get(join(WEB, 'app', '(protected)', 'layout.tsx'))!;
     const ownerExports = new Set(OWNERS.flatMap((path) => MODULES.get(path)!.exports));
     const sidebarExports = new Set(SIDEBAR_ROOTS.flatMap((path) => MODULES.get(path)!.exports));
+    // The layout renders the sidebar through the shell component, so a module that renders the sidebar
+    // itself counts as it here.
+    const shellExports = new Set(
+      [...MODULES.values()]
+        .filter((mod) => mod.elements.some((el) => sidebarExports.has(el.tag)))
+        .flatMap((mod) => mod.exports),
+    );
     // Around it, because the trigger reads the owner through context: rendered beside it instead, the
     // trigger would throw on its first render.
     const wrapping = layout.elements.filter(
-      (el) => ownerExports.has(el.tag) && el.descendants.some((tag) => sidebarExports.has(tag)),
+      (el) =>
+        ownerExports.has(el.tag) &&
+        el.descendants.some((tag) => sidebarExports.has(tag) || shellExports.has(tag)),
     );
     expect(wrapping.length).toBe(1);
   });

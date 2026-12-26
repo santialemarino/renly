@@ -46,35 +46,11 @@ import { CurrencySwitcher } from '@/app/(protected)/_components/currency-switche
 import { FeedbackDialog } from '@/app/(protected)/_components/feedback-dialog';
 import { NotificationBell } from '@/app/(protected)/_components/notification-bell';
 import { QuickAddTrigger } from '@/app/(protected)/_components/quick-add-trigger';
-import { userSignOut } from '@/auth';
+import { ADVANCED_NAV_KEYS } from '@/app/(protected)/_components/use-app-navigation';
 import { Brand } from '@/components/brand';
 import { TruncatingTooltip } from '@/components/truncating-tooltip';
-import { COOKIE_MAX_AGE_1_YEAR, SIDEBAR_EXPANDED_COOKIE } from '@/config/constants';
-import {
-  ADMIN_GROUP,
-  COMMITMENTS_GROUP,
-  FINANCES_GROUP,
-  PORTFOLIO_GROUP,
-  SETTINGS_GROUP,
-  SHARED_GROUP,
-} from '@/config/nav';
-import { ALL_ROUTE_PATHS, LOGIN_ROUTE, ROUTES } from '@/config/routes';
-import type { AppNotification } from '@/lib/api/notifications';
-import type { SignupMode } from '@/lib/auth-api';
+import type { AppShellSlotProps } from '@/designs/types';
 import { ANIMATION_DEFAULT, ANIMATION_FAST } from '@/lib/constants/animations';
-import { useNavigationPending } from '@/lib/hooks/use-navigation-pending';
-import { usePendingRouter } from '@/lib/hooks/use-pending-router';
-
-/*
- * Progressive disclosure (UX-7): advanced nav items hidden from a first-run newcomer until they
- * have data OR reveal them via "Show more". Keyed by nav `key`; the Commitments subgroup is gated
- * as a whole via `advancedVisible`. The layout decides the initial state; the sidebar animates it.
- */
-const ADVANCED_NAV_KEYS = new Set<string>(['creditCards', 'collections']);
-
-// Every known route path, for the active-state check below: a sub-path that is itself a distinct
-// route is a sibling, not a child, so its parent (e.g. /admin vs /admin/feedback) shouldn't light up.
-const ROUTE_PATH_SET = new Set<string>(ALL_ROUTE_PATHS);
 
 /** Shared interactive states for all nav items (main buttons and sub-buttons). */
 const NAV_ITEM_STYLES =
@@ -122,7 +98,7 @@ type NavSubItemProps = {
   label: string;
   active: boolean;
   advanced?: boolean;
-  advancedVisible?: boolean;
+  visible?: boolean;
   reduce?: boolean;
   // For an onClick action that opens an overlay (e.g. a dialog), so screen readers announce it.
   ariaHasPopup?: React.AriaAttributes['aria-haspopup'];
@@ -141,7 +117,7 @@ function NavSubItem({
   label,
   active,
   advanced = false,
-  advancedVisible = true,
+  visible = true,
   reduce = false,
 }: NavSubItemProps) {
   const subButtonClass = cn(
@@ -170,7 +146,7 @@ function NavSubItem({
 
   if (advanced) {
     return (
-      <RevealSubItem show={advancedVisible || active} reduce={reduce}>
+      <RevealSubItem show={visible} reduce={reduce}>
         {button}
       </RevealSubItem>
     );
@@ -178,74 +154,29 @@ function NavSubItem({
   return <SidebarMenuSubItem>{button}</SidebarMenuSubItem>;
 }
 
-interface AppSidebarProps {
-  // The bell's data comes from the layout (a server component), so the count is right on every
-  // navigation and nothing polls.
-  notifications: AppNotification[];
-  unreadNotifications: number;
-  displayCurrencies: string[];
-  activeCurrency: string;
-  supportedCurrencies: string[] | undefined;
+interface AppSidebarProps extends Pick<
+  AppShellSlotProps,
+  'navigation' | 'disclosure' | 'feedback' | 'logout' | 'currency' | 'notifications'
+> {
   currencyCollapsed: boolean;
-  isAdmin: boolean;
-  signupMode: SignupMode;
-  initialExpanded: boolean;
-  showDisclosureToggle: boolean;
 }
 
 export function AppSidebar({
+  navigation,
+  disclosure,
+  feedback,
+  logout,
+  currency,
   notifications,
-  unreadNotifications,
-  displayCurrencies,
-  activeCurrency,
-  supportedCurrencies,
   currencyCollapsed,
-  isAdmin,
-  signupMode,
-  initialExpanded,
-  showDisclosureToggle,
 }: AppSidebarProps) {
   const t = useTranslations('sidebar');
   const pathname = usePathname();
-  const { pendingPathname } = useNavigationPending();
-  const router = usePendingRouter();
   const { setOpenMobile } = useSidebar();
-  const [loggingOut, setLoggingOut] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
-  /*
-   * A newcomer's client-side "Show more" state (seeded from the server's cookie-derived value) so
-   * revealing/collapsing the advanced items animates without a server round-trip.
-   */
-  const [expandedByUser, setExpandedByUser] = useState(initialExpanded);
   const reduce = useReducedMotion() ?? false;
 
-  /*
-   * The page being shown, or the one a navigation in flight is going to: the destination's item turns
-   * active on the click rather than when its page arrives, and goes back if that navigation is dropped.
-   */
-  const shownPathname = pendingPathname ?? pathname;
-
-  // Active on the exact path, or on a deeper sub-path that isn't itself a distinct route (so /admin
-  // doesn't light up on the sibling /admin/feedback).
-  const isActive = (href: string) =>
-    shownPathname === href ||
-    (shownPathname.startsWith(href + '/') && !ROUTE_PATH_SET.has(shownPathname));
-  const isCommitmentsActive = COMMITMENTS_GROUP.some(({ href }) => isActive(href));
-  // Finances "section" is active when any direct child or any nested Commitments child is active.
-  const isFinancesActive = FINANCES_GROUP.some(({ href }) => isActive(href)) || isCommitmentsActive;
-  const isPortfolioActive = PORTFOLIO_GROUP.some(({ href }) => isActive(href));
-  const isSharedActive = SHARED_GROUP.some(({ href }) => isActive(href));
-  const isSettingsActive = SETTINGS_GROUP.some(({ href }) => isActive(href));
-
-  // A newcomer's advanced items follow their toggle; everyone else always sees them.
-  const advancedVisible = showDisclosureToggle ? expandedByUser : true;
-
-  // Admin group: only for admins, and only items whose gate matches (invitePeople → invite mode).
-  // When no item qualifies (e.g. open mode), the whole group is hidden.
-  const adminItems = ADMIN_GROUP.filter((item) => !item.inviteOnly || signupMode === 'invite');
-  const showAdminGroup = isAdmin && adminItems.length > 0;
-  const isAdminActive = adminItems.some(({ href }) => isActive(href));
+  const { dashboard, finances, commitments, portfolio, shared, settings, admin, help } = navigation;
 
   // Suppress collapsible animation on first render so open groups don't animate in.
   const collapsibleContentClass = mounted
@@ -285,25 +216,11 @@ export function AppSidebar({
     setOpenMobile(false);
   }, [pathname, setOpenMobile]);
 
-  async function handleLogout() {
-    setLoggingOut(true);
-    await userSignOut();
-    router.push(LOGIN_ROUTE);
-  }
-
-  // Toggle a newcomer's "Show more"/"Show fewer" choice. Client state drives the reveal animation;
-  // the cookie persists it so a full reload (server layout) restores the same state.
-  function handleToggleDisclosure() {
-    const next = !expandedByUser;
-    setExpandedByUser(next);
-    document.cookie = `${SIDEBAR_EXPANDED_COOKIE}=${next}; path=/; max-age=${COOKIE_MAX_AGE_1_YEAR}`;
-  }
-
   return (
     <Sidebar className="border-sidebar-border shadow-lg" onClick={closeSheetOnDestinationClick}>
       <SidebarHeader className="flex-row items-center justify-between pl-4 pr-3 py-5 border-b border-sidebar-border">
         <Brand name={t('brand')} size="lg" />
-        <NotificationBell notifications={notifications} unread={unreadNotifications} />
+        <NotificationBell notifications={notifications.items} unread={notifications.unread} />
       </SidebarHeader>
 
       <SidebarContent>
@@ -330,24 +247,24 @@ export function AppSidebar({
               <SidebarMenuItem>
                 <SidebarMenuButton
                   asChild
-                  isActive={isActive(ROUTES.dashboard)}
+                  isActive={dashboard.active}
                   size="lg"
                   className={cn(
                     '[&_svg]:size-5 text-paragraph-medium',
                     NAV_ITEM_STYLES,
-                    !isActive(ROUTES.dashboard) &&
+                    !dashboard.active &&
                       'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
                   )}
                 >
-                  <Link href={ROUTES.dashboard}>
+                  <Link href={dashboard.href}>
                     <LayoutDashboard />
-                    <span>{t('nav.dashboard')}</span>
+                    <span>{dashboard.label}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
 
               {/* Finances collapsible group */}
-              <Collapsible asChild defaultOpen={isFinancesActive} className="group/collapsible">
+              <Collapsible asChild defaultOpen={finances.active} className="group/collapsible">
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
                     <SidebarMenuButton
@@ -355,35 +272,35 @@ export function AppSidebar({
                       className={cn(
                         '[&_svg]:size-5 text-paragraph-medium',
                         NAV_ITEM_STYLES,
-                        !isFinancesActive &&
+                        !finances.active &&
                           'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
-                        isFinancesActive && 'bg-gray-100',
+                        finances.active && 'bg-gray-100',
                       )}
                     >
                       <Wallet />
-                      <span>{t('navGroups.finances')}</span>
+                      <span>{finances.label}</span>
                       <ChevronRight className="ml-auto size-4! transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
                   <CollapsibleContent className={collapsibleContentClass}>
                     <SidebarMenuSub className="mx-4 mt-1 px-0 gap-1 border-l-0">
-                      {FINANCES_GROUP.map(({ key, href, icon }) => (
+                      {finances.items.map(({ key, href, icon, label, active, visible }) => (
                         <NavSubItem
                           key={key}
                           href={href}
                           icon={icon}
-                          label={t(`nav.${key}`)}
-                          active={isActive(href)}
+                          label={label}
+                          active={active}
                           advanced={ADVANCED_NAV_KEYS.has(key)}
-                          advancedVisible={advancedVisible}
+                          visible={visible}
                           reduce={reduce}
                         />
                       ))}
 
                       {/* Nested Commitments subgroup — hidden from a first-run newcomer (progressive disclosure) unless active. */}
-                      <RevealSubItem show={advancedVisible || isCommitmentsActive} reduce={reduce}>
+                      <RevealSubItem show={commitments.visible} reduce={reduce}>
                         <Collapsible
-                          defaultOpen={isCommitmentsActive}
+                          defaultOpen={commitments.active}
                           className="group/inner-collapsible"
                         >
                           <CollapsibleTrigger asChild>
@@ -392,25 +309,25 @@ export function AppSidebar({
                                 'h-8 text-paragraph-sm-medium cursor-pointer',
                                 NAV_ITEM_STYLES,
                                 SUB_BUTTON_EXTRAS,
-                                isCommitmentsActive && 'bg-gray-100',
-                                !isCommitmentsActive &&
+                                commitments.active && 'bg-gray-100',
+                                !commitments.active &&
                                   'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
                               )}
                             >
                               <ClipboardList />
-                              <span>{t('navGroups.commitments')}</span>
+                              <span>{commitments.label}</span>
                               <ChevronRight className="ml-auto size-4! transition-transform duration-200 group-data-[state=open]/inner-collapsible:rotate-90" />
                             </SidebarMenuSubButton>
                           </CollapsibleTrigger>
                           <CollapsibleContent className={collapsibleContentClass}>
                             <SidebarMenuSub className="mx-4 mt-1 px-0 gap-1 border-l-0">
-                              {COMMITMENTS_GROUP.map(({ key, href, icon }) => (
+                              {commitments.items.map(({ key, href, icon, label, active }) => (
                                 <NavSubItem
                                   key={key}
                                   href={href}
                                   icon={icon}
-                                  label={t(`nav.${key}`)}
-                                  active={isActive(href)}
+                                  label={label}
+                                  active={active}
                                 />
                               ))}
                             </SidebarMenuSub>
@@ -423,7 +340,7 @@ export function AppSidebar({
               </Collapsible>
 
               {/* Portfolio collapsible group */}
-              <Collapsible asChild defaultOpen={isPortfolioActive} className="group/collapsible">
+              <Collapsible asChild defaultOpen={portfolio.active} className="group/collapsible">
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
                     <SidebarMenuButton
@@ -431,27 +348,27 @@ export function AppSidebar({
                       className={cn(
                         '[&_svg]:size-5 text-paragraph-medium',
                         NAV_ITEM_STYLES,
-                        !isPortfolioActive &&
+                        !portfolio.active &&
                           'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
-                        isPortfolioActive && 'bg-gray-100',
+                        portfolio.active && 'bg-gray-100',
                       )}
                     >
                       <TrendingUp />
-                      <span>{t('navGroups.portfolio')}</span>
+                      <span>{portfolio.label}</span>
                       <ChevronRight className="ml-auto size-4! transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
                   <CollapsibleContent className={collapsibleContentClass}>
                     <SidebarMenuSub className="mx-4 mt-1 px-0 gap-1 border-l-0">
-                      {PORTFOLIO_GROUP.map(({ key, href, icon }) => (
+                      {portfolio.items.map(({ key, href, icon, label, active, visible }) => (
                         <NavSubItem
                           key={key}
                           href={href}
                           icon={icon}
-                          label={t(`nav.${key}`)}
-                          active={isActive(href)}
+                          label={label}
+                          active={active}
                           advanced={ADVANCED_NAV_KEYS.has(key)}
-                          advancedVisible={advancedVisible}
+                          visible={visible}
                           reduce={reduce}
                         />
                       ))}
@@ -463,7 +380,7 @@ export function AppSidebar({
               {/* Shared collapsible group — the people side of the app (groups and, later, settle-up).
                   NOT behind progressive disclosure: like Finances, Portfolio and Settings, a top-level
                   group is always listed, and a module nobody can find is a module nobody uses. */}
-              <Collapsible asChild defaultOpen={isSharedActive} className="group/collapsible">
+              <Collapsible asChild defaultOpen={shared.active} className="group/collapsible">
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
                     <SidebarMenuButton
@@ -471,25 +388,25 @@ export function AppSidebar({
                       className={cn(
                         '[&_svg]:size-5 text-paragraph-medium',
                         NAV_ITEM_STYLES,
-                        !isSharedActive &&
+                        !shared.active &&
                           'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
-                        isSharedActive && 'bg-gray-100',
+                        shared.active && 'bg-gray-100',
                       )}
                     >
                       <Users />
-                      <span>{t('navGroups.shared')}</span>
+                      <span>{shared.label}</span>
                       <ChevronRight className="ml-auto size-4! transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
                   <CollapsibleContent className={collapsibleContentClass}>
                     <SidebarMenuSub className="mx-4 mt-1 px-0 gap-1 border-l-0">
-                      {SHARED_GROUP.map(({ key, href, icon }) => (
+                      {shared.items.map(({ key, href, icon, label, active }) => (
                         <NavSubItem
                           key={key}
                           href={href}
                           icon={icon}
-                          label={t(`nav.${key}`)}
-                          active={isActive(href)}
+                          label={label}
+                          active={active}
                         />
                       ))}
                     </SidebarMenuSub>
@@ -498,7 +415,7 @@ export function AppSidebar({
               </Collapsible>
 
               {/* Settings collapsible group */}
-              <Collapsible asChild defaultOpen={isSettingsActive} className="group/collapsible">
+              <Collapsible asChild defaultOpen={settings.active} className="group/collapsible">
                 <SidebarMenuItem>
                   <CollapsibleTrigger asChild>
                     <SidebarMenuButton
@@ -506,25 +423,25 @@ export function AppSidebar({
                       className={cn(
                         '[&_svg]:size-5 text-paragraph-medium',
                         NAV_ITEM_STYLES,
-                        !isSettingsActive &&
+                        !settings.active &&
                           'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
-                        isSettingsActive && 'bg-gray-100',
+                        settings.active && 'bg-gray-100',
                       )}
                     >
                       <Settings />
-                      <span>{t('navGroups.settings')}</span>
+                      <span>{settings.label}</span>
                       <ChevronRight className="ml-auto size-4! transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                     </SidebarMenuButton>
                   </CollapsibleTrigger>
                   <CollapsibleContent className={collapsibleContentClass}>
                     <SidebarMenuSub className="mx-4 mt-1 px-0 gap-1 border-l-0">
-                      {SETTINGS_GROUP.map(({ key, href, icon }) => (
+                      {settings.items.map(({ key, href, icon, label, active }) => (
                         <NavSubItem
                           key={key}
                           href={href}
                           icon={icon}
-                          label={t(`nav.${key}`)}
-                          active={isActive(href)}
+                          label={label}
+                          active={active}
                         />
                       ))}
                     </SidebarMenuSub>
@@ -533,8 +450,8 @@ export function AppSidebar({
               </Collapsible>
 
               {/* Administration collapsible group — admins only (and only items matching the signup mode) */}
-              {showAdminGroup && (
-                <Collapsible asChild defaultOpen={isAdminActive} className="group/collapsible">
+              {admin && (
+                <Collapsible asChild defaultOpen={admin.active} className="group/collapsible">
                   <SidebarMenuItem>
                     <CollapsibleTrigger asChild>
                       <SidebarMenuButton
@@ -542,25 +459,25 @@ export function AppSidebar({
                         className={cn(
                           '[&_svg]:size-5 text-paragraph-medium',
                           NAV_ITEM_STYLES,
-                          !isAdminActive &&
+                          !admin.active &&
                             'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
-                          isAdminActive && 'bg-gray-100',
+                          admin.active && 'bg-gray-100',
                         )}
                       >
                         <ShieldCheck />
-                        <span>{t('navGroups.administration')}</span>
+                        <span>{admin.label}</span>
                         <ChevronRight className="ml-auto size-4! transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                       </SidebarMenuButton>
                     </CollapsibleTrigger>
                     <CollapsibleContent className={collapsibleContentClass}>
                       <SidebarMenuSub className="mx-4 mt-1 px-0 gap-1 border-l-0">
-                        {adminItems.map(({ key, href, icon }) => (
+                        {admin.items.map(({ key, href, icon, label, active }) => (
                           <NavSubItem
                             key={key}
                             href={href}
                             icon={icon}
-                            label={t(`nav.${key}`)}
-                            active={isActive(href)}
+                            label={label}
+                            active={active}
                           />
                         ))}
                       </SidebarMenuSub>
@@ -572,7 +489,7 @@ export function AppSidebar({
               {/* Progressive disclosure (UX-7): let a first-run newcomer reveal the advanced modules.
                   Animates in/out as the newcomer status changes; the label crossfades on toggle. */}
               <AnimatePresence initial={false}>
-                {showDisclosureToggle && (
+                {disclosure && (
                   <motion.li
                     data-slot="sidebar-menu-item"
                     data-sidebar="menu-item"
@@ -584,8 +501,8 @@ export function AppSidebar({
                     style={{ overflow: 'hidden' }}
                   >
                     <SidebarMenuButton
-                      onClick={handleToggleDisclosure}
-                      aria-expanded={expandedByUser}
+                      onClick={disclosure.onToggle}
+                      aria-expanded={disclosure.expanded}
                       size="lg"
                       className={cn(
                         '[&_svg]:size-5 text-paragraph-medium text-muted-foreground',
@@ -595,18 +512,18 @@ export function AppSidebar({
                       <ChevronDown
                         className={cn(
                           'transition-transform duration-200',
-                          expandedByUser && 'rotate-180',
+                          disclosure.expanded && 'rotate-180',
                         )}
                       />
                       <AnimatePresence mode="popLayout" initial={false}>
                         <motion.span
-                          key={expandedByUser ? 'less' : 'more'}
+                          key={disclosure.expanded ? 'less' : 'more'}
                           initial={{ opacity: 0, y: 4 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -4 }}
                           transition={{ duration: reduce ? 0 : ANIMATION_FAST }}
                         >
-                          {expandedByUser ? t('showLess') : t('showMore')}
+                          {disclosure.expanded ? t('showLess') : t('showMore')}
                         </motion.span>
                       </AnimatePresence>
                     </SidebarMenuButton>
@@ -622,10 +539,10 @@ export function AppSidebar({
         <SidebarGroup className="p-4">
           <SidebarGroupContent>
             <CurrencySwitcher
-              key={displayCurrencies.join(',')}
-              displayCurrencies={displayCurrencies}
-              activeCurrency={activeCurrency}
-              supportedCurrencies={supportedCurrencies}
+              key={currency.displayCurrencies.join(',')}
+              displayCurrencies={currency.displayCurrencies}
+              activeCurrency={currency.activeCurrency}
+              supportedCurrencies={currency.supportedCurrencies}
               initialCollapsed={currencyCollapsed}
             />
           </SidebarGroupContent>
@@ -660,13 +577,13 @@ export function AppSidebar({
               <CollapsibleContent className={collapsibleContentClass}>
                 <SidebarMenuSub className="mx-4 mt-1 px-0 gap-1 border-l-0">
                   <NavSubItem
-                    href={ROUTES.help}
+                    href={help.href}
                     icon={HelpCircle}
-                    label={t('nav.help')}
-                    active={isActive(ROUTES.help)}
+                    label={help.label}
+                    active={help.active}
                   />
                   <NavSubItem
-                    onClick={() => setFeedbackOpen(true)}
+                    onClick={() => feedback.onOpenChange(true)}
                     ariaHasPopup="dialog"
                     icon={MessageSquare}
                     label={t('nav.sendFeedback')}
@@ -679,22 +596,22 @@ export function AppSidebar({
 
           <SidebarMenuItem>
             <SidebarMenuButton
-              onClick={handleLogout}
-              disabled={loggingOut}
+              onClick={logout.onLogout}
+              disabled={logout.pending}
               size="lg"
               className={cn(
                 'text-paragraph-medium hover:text-danger hover:bg-transparent focus-visible:text-danger focus-visible:bg-transparent focus-visible:outline-none focus-visible:ring-0 active:bg-transparent [&_svg]:size-5',
-                loggingOut && 'text-danger',
+                logout.pending && 'text-danger',
               )}
             >
               <LogOut />
-              <span>{loggingOut ? t('logout.loading') : t('logout.label')}</span>
+              <span>{logout.pending ? t('logout.loading') : t('logout.label')}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
 
-      <FeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
+      <FeedbackDialog open={feedback.open} onOpenChange={feedback.onOpenChange} />
     </Sidebar>
   );
 }

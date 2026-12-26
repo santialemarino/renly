@@ -1,7 +1,8 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
-import { SidebarInset, SidebarProvider } from '@repo/ui/components';
+import { SidebarProvider } from '@repo/ui/components';
+import { AppShell } from '@/app/(protected)/_components/app-shell';
 import { LanguageAutoSync } from '@/app/(protected)/_components/language-auto-sync';
 import { MobileNavBar } from '@/app/(protected)/_components/mobile-nav-bar';
 import {
@@ -10,11 +11,11 @@ import {
   PendingMain,
 } from '@/app/(protected)/_components/navigation-pending';
 import { QuickAddProvider } from '@/app/(protected)/_components/quick-add';
-import { AppSidebar } from '@/app/(protected)/_components/sidebar';
 import { TimezoneAutoSync } from '@/app/(protected)/_components/timezone-auto-sync';
 import { SkipLink } from '@/components/skip-link';
 import { SIDEBAR_EXPANDED_COOKIE } from '@/config/constants';
 import { LOGIN_ROUTE } from '@/config/routes';
+import { readAccountsProvenance } from '@/designs/provenance-reads';
 import { getSupportedCurrencies } from '@/lib/api/exchange-rates';
 import { getNotifications } from '@/lib/api/notifications';
 import { getOnboardingStatus } from '@/lib/api/onboarding';
@@ -54,7 +55,7 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
   // All at once, so the shell (and with it a full load's first byte) waits on the slowest read
   // only: the newcomer probe below starts the moment the settings say it is needed.
   const settingsRead = getSettings().catch(() => null);
-  const [settings, { mode: signupMode }, supportedCurrencies, notifications, status] =
+  const [settings, { mode: signupMode }, supportedCurrencies, notifications, status, provenance] =
     await Promise.all([
       settingsRead,
       getSignupContext(),
@@ -63,6 +64,8 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
       settingsRead.then((read) =>
         read && read.onboardingCompleted !== true ? getOnboardingStatus().catch(() => null) : null,
       ),
+      // Null, with no read made, unless a preview design is on screen.
+      settingsRead.then((read) => readAccountsProvenance(read?.timezone ?? undefined)),
     ]);
   const cookieStore = await cookies();
 
@@ -130,31 +133,23 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
           supportedCurrencies={supportedCurrencies}
           timeZone={settings?.timezone ?? undefined}
         >
-          <AppSidebar
-            notifications={notifications?.items ?? []}
-            unreadNotifications={notifications?.unread ?? 0}
-            displayCurrencies={displayCurrencies}
-            activeCurrency={activeCurrency}
-            supportedCurrencies={supportedCurrencies}
+          <AppShell
+            currency={{ displayCurrencies, activeCurrency, supportedCurrencies }}
+            notifications={{
+              items: notifications?.items ?? [],
+              unread: notifications?.unread ?? 0,
+            }}
+            provenance={provenance}
             currencyCollapsed={currencyCollapsed}
             isAdmin={session.user.isAdmin}
             signupMode={signupMode}
             initialExpanded={initialExpanded}
             showDisclosureToggle={showDisclosureToggle}
+            progress={<NavigationProgressBar />}
+            mobileBar={<MobileNavBar />}
+            main={<PendingMain>{children}</PendingMain>}
           />
         </QuickAddProvider>
-        {/*
-         * `SidebarInset` is a plain column (see its definition) and this `<main>` is the page's only
-         * one — it used to be nested inside a second `<main>` that `SidebarInset` rendered itself,
-         * which is what `landmark-no-duplicate-main` and `landmark-main-is-top-level` fire on. The
-         * mobile header is its SIBLING rather than its child, because a `header` inside `main` maps to
-         * generic and would not be a banner at all.
-         */}
-        <SidebarInset className="min-w-0">
-          <NavigationProgressBar />
-          <MobileNavBar />
-          <PendingMain>{children}</PendingMain>
-        </SidebarInset>
       </NavigationPendingProvider>
     </SidebarProvider>
   );

@@ -1,21 +1,16 @@
 'use client';
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
-import { toast } from 'sonner';
 
 import { cn } from '@repo/ui/lib';
+import { useCurrencySelection } from '@/app/(protected)/_components/use-currency-selection';
 import { PillToggleGroup } from '@/components/pill-toggle-group';
 import { COOKIE_MAX_AGE_1_YEAR } from '@/config/constants';
 import { ANIMATION_DEFAULT } from '@/lib/constants/animations';
-import {
-  CURRENCY_COLLAPSED_COOKIE,
-  ORIGINAL_CURRENCY,
-  useCurrencyStore,
-} from '@/lib/stores/currency-store';
+import { CURRENCY_COLLAPSED_COOKIE, ORIGINAL_CURRENCY } from '@/lib/stores/currency-store';
 
 interface CurrencySwitcherProps {
   displayCurrencies: string[];
@@ -31,20 +26,16 @@ export function CurrencySwitcher({
   initialCollapsed,
 }: CurrencySwitcherProps) {
   const t = useTranslations('sidebar');
-  const tCommon = useTranslations('common');
-  const router = useRouter();
-  const setActiveCurrency = useCurrencyStore((s) => s.setActiveCurrency);
-  const [activeCurrency, setActive] = useState(initialActive);
+  const { activeCurrency, selectCurrency } = useCurrencySelection({
+    activeCurrency: initialActive,
+    supportedCurrencies,
+  });
   const [collapsed, setCollapsed] = useState(initialCollapsed);
   const contentId = useId();
 
   // Measure content height for smooth container resize.
   const contentRef = useRef<HTMLDivElement>(null);
   const [contentHeight, setContentHeight] = useState<number | undefined>(undefined);
-
-  useLayoutEffect(() => {
-    useCurrencyStore.setState({ activeCurrency: initialActive });
-  }, [initialActive]);
 
   useEffect(() => {
     const el = contentRef.current;
@@ -54,18 +45,6 @@ export function CurrencySwitcher({
     observer.observe(el);
     return () => observer.disconnect();
   }, [collapsed]);
-
-  function handleChange(v: string) {
-    setActive(v);
-    setActiveCurrency(v);
-
-    // Fail open when the supported set is unavailable (fetch error) — no spurious warning.
-    if (v !== ORIGINAL_CURRENCY && supportedCurrencies && !supportedCurrencies.includes(v)) {
-      toast.warning(tCommon('currency.unsupportedSwitch', { currency: v }));
-    }
-
-    router.refresh();
-  }
 
   function handleToggleCollapse() {
     setCollapsed((prev) => {
@@ -85,7 +64,7 @@ export function CurrencySwitcher({
         label: code === ORIGINAL_CURRENCY ? t('currency.original') : code,
       }))}
       value={activeCurrency}
-      onValueChange={handleChange}
+      onValueChange={selectCurrency}
       itemClassName="flex-1 text-paragraph-xs font-mono"
       className="w-full border-blue-100 shadow-none"
     />
