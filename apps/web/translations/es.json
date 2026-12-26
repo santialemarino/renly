@@ -4439,6 +4439,7 @@
         "allIn": "Todo está en <b>{name}</b>: <figure></figure>.",
         "mostIn": "Lo más grande es <b>{name}</b>: <figure></figure>, el {share} del total.",
         "standsMost": "El volumen más grande es <b>{name}</b>: <figure></figure>, el {share} de lo que tenés y debés.",
+        "notToScale": "No a escala, para que se {count, plural, one {vea} other {vean}}: {names}.",
         "dashedSomeNever": "Calculado por Renly: {count, plural, one {# saldo nunca se verificó} other {# saldos nunca se verificaron}}",
         "dashedUnknown": "Calculado por Renly: no todos los saldos tienen una fecha de verificación"
       },
@@ -4457,6 +4458,7 @@
         }
       },
       "moment": {
+        "workedOut": "calculado",
         "title": "Última conciliación",
         "balance": "Saldo",
         "checkedOn": "Verificado el {date}",
