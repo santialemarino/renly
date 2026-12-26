@@ -200,6 +200,7 @@ export function DashboardEvolutionChart({
         value: point.netWorth,
         ownValue: hasShared ? point.privateNetWorth : null,
       }))}
+      currency={evolution.currency}
       provenance={provenance}
     >
       {chart}

@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { CreditCard, Landmark, TrendingDown, TrendingUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
@@ -17,9 +18,21 @@ interface DashboardMetricCardsProps {
   overview: DashboardOverview;
   // How much of the cash is checked; null when no design asks for it.
   provenance: ProvenanceSummary | null;
+  // The page's hints, which stand above the cards; a design may move the notes, not the warnings.
+  currencyNote: ReactNode;
+  fallbackWarning: ReactNode;
+  accuracyNote: ReactNode;
+  skippedWarning: ReactNode;
 }
 
-export function DashboardMetricCards({ overview, provenance }: DashboardMetricCardsProps) {
+export function DashboardMetricCards({
+  overview,
+  provenance,
+  currencyNote,
+  fallbackWarning,
+  accuracyNote,
+  skippedWarning,
+}: DashboardMetricCardsProps) {
   const fmt = useFormatters();
   const t = useTranslations('dashboard');
 
@@ -123,7 +136,23 @@ export function DashboardMetricCards({ overview, provenance }: DashboardMetricCa
       overview={overview}
       netCashFlow={netCashFlow}
       provenance={provenance}
+      warnings={
+        <>
+          {fallbackWarning}
+          {skippedWarning}
+        </>
+      }
+      notes={
+        <>
+          {currencyNote}
+          {accuracyNote}
+        </>
+      }
     >
+      {currencyNote}
+      {fallbackWarning}
+      {accuracyNote}
+      {skippedWarning}
       {cards}
     </DesignSlot>
   );

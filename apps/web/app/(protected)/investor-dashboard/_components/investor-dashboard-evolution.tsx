@@ -146,6 +146,7 @@ export function InvestorDashboardEvolution({ evolution }: InvestorDashboardEvolu
         value: point.totalValue,
         ownValue: null,
       }))}
+      currency={evolution.currency}
       provenance={null}
     >
       {chart}

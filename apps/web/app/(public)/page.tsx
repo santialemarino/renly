@@ -1,3 +1,4 @@
+import { InviteHelp } from '@/app/(public)/_components/invite-help';
 import { LandingCta } from '@/app/(public)/_components/landing-cta';
 import { LandingFeatures } from '@/app/(public)/_components/landing-features';
 import { LandingHero } from '@/app/(public)/_components/landing-hero';
@@ -21,7 +22,12 @@ export default async function LandingPage() {
   const isAuthenticated = isAuthenticatedSession(session);
 
   return (
-    <DesignSlot name="landing" isAuthenticated={isAuthenticated} signupMode={mode}>
+    <DesignSlot
+      name="landing"
+      isAuthenticated={isAuthenticated}
+      signupMode={mode}
+      inviteHelp={!isAuthenticated && mode === 'invite' ? <InviteHelp size="lg" /> : null}
+    >
       <LandingHero isAuthenticated={isAuthenticated} signupMode={mode} />
       <LandingFeatures />
       <LandingHowItWorks />

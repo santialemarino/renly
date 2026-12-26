@@ -26,5 +26,5 @@ export function useReconcileMoment(open: boolean, onOpenChange: (open: boolean) 
     else onOpenChange(false);
   }
 
-  return { figures, finish };
+  return { figures, finish, isDrawn };
 }

@@ -166,9 +166,12 @@ export function AccountReconcileDialog({
       setSubmitError(result.error || t('form.saveError'));
       return;
     }
-    toast.success(replacesExisting ? t('form.replaceSuccess') : t('form.success'));
-    onSuccess();
     const { saved } = result;
+    // The moment says it itself.
+    if (!moment.isDrawn || !saved) {
+      toast.success(replacesExisting ? t('form.replaceSuccess') : t('form.success'));
+    }
+    onSuccess();
     moment.finish(
       saved && {
         kind: 'account',

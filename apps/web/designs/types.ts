@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
 import type { Provenance, ProvenanceSummary } from '@/designs/provenance';
-import type { DashboardOverview } from '@/lib/api/dashboard';
+import type { DashboardLiquidity, DashboardOverview } from '@/lib/api/dashboard';
 import type { AppNotification } from '@/lib/api/notifications';
 import type { SignupMode } from '@/lib/auth-api';
 import type { EntryType } from '@/lib/constants/entries';
@@ -136,6 +136,10 @@ export interface NetWorthHeroSlotProps {
   netCashFlow: number;
   // Of every account in the cash total; null when it could not be read. Cards and holdings carry none.
   provenance: ProvenanceSummary | null;
+  // What the reader must know before trusting the figures (a missing rate). Never below them.
+  warnings: ReactNode;
+  // The page's dismissible teaching notes, wherever they read best.
+  notes: ReactNode;
 }
 
 export interface NetWorthChartPoint {
@@ -154,6 +158,8 @@ export interface NetWorthChartSlotProps {
   // Null when the chart draws one series.
   ownLabel: string | null;
   points: NetWorthChartPoint[];
+  // The display currency; null when nothing is converted.
+  currency: string | null;
   // Of every account in the cash total; null when it could not be read or does not apply (`portfolio`).
   provenance: ProvenanceSummary | null;
 }
@@ -181,6 +187,8 @@ export interface MonthlyChartSlotProps {
   incomeLabel: string;
   expensesLabel: string;
   points: { date: string; income: number; expenses: number; isOpen: boolean }[];
+  // The display currency; null when nothing is converted.
+  currency: string | null;
 }
 
 export interface DistributionChartSlotProps {
@@ -191,6 +199,19 @@ export interface DistributionChartSlotProps {
   dataKey: string;
   toggle?: ReactNode;
   footer?: ReactNode;
+}
+
+// A reading against the reader's own thresholds, as today's colours say it.
+export type HealthLevel = 'good' | 'fair' | 'low';
+
+export interface DashboardFooterSlotProps {
+  overview: DashboardOverview;
+  liquidity: DashboardLiquidity;
+  savingsRateHealthyPct: number;
+  savingsRateModeratePct: number;
+  incomeExpenseRatioHealthy: number;
+  // Null where there is nothing to read.
+  levels: Record<'savingsRate' | 'incomeExpenseRatio' | 'liquidity', HealthLevel | null>;
 }
 
 // --- Moments ---
@@ -227,7 +248,7 @@ export interface ReconcileMomentSlotProps {
   before: string;
   after: string;
   difference: string;
-  // Closes the dialog. Call it when the motion ends, and offer a control that calls it too.
+  // Closes the dialog. The figures stay until the reader calls it, or a control the motion ends on does.
   onDone: () => void;
 }
 
@@ -241,6 +262,41 @@ export interface AuthFrameSlotProps {
 export interface LandingSlotProps {
   isAuthenticated: boolean;
   signupMode: SignupMode;
+  // What a visitor with an invitation is told; null when signup is open or they are already in.
+  inviteHelp: ReactNode;
+}
+
+// --- Plans, cards and groups ---
+
+interface CalendarTotal {
+  currency: string;
+  amount: string;
+}
+
+export interface CalendarSummarySlotProps {
+  daysInMonth: number;
+  // The day of the month, null when another month is on screen.
+  today: number | null;
+  marks: { day: number; kind: 'plan' | 'card' | 'paid' }[];
+  // One entry per currency. The three are never added together: a statement holds its card's plans.
+  totals: Record<'commitments' | 'cardDues' | 'paid', CalendarTotal[]>;
+  // Some pending plan is charged to a card, so it may also be inside a card's due.
+  hasCardCharges: boolean;
+}
+
+export interface CardCyclesSlotProps {
+  // The active cards on the page.
+  cards: { id: number; name: string; closingDay: number; dueDay: number }[];
+  today: number | null;
+}
+
+export interface GroupPositionsSlotProps {
+  // `amount` places the bar; `words` is what the row says, already formatted.
+  positions: { key: number; name: string; isSelf: boolean; amount: number; words: string }[];
+}
+
+export interface GroupMarkSlotProps {
+  members: number;
 }
 
 export interface DesignSlotProps {
@@ -251,12 +307,17 @@ export interface DesignSlotProps {
   compositionChart: CompositionChartSlotProps;
   monthlyChart: MonthlyChartSlotProps;
   distributionChart: DistributionChartSlotProps;
+  dashboardFooter: DashboardFooterSlotProps;
   tableRowMark: TableRowMarkSlotProps;
   quickAddLayout: QuickAddLayoutSlotProps;
   emptyState: EmptyStateSlotProps;
   reconcileMoment: ReconcileMomentSlotProps;
   authFrame: AuthFrameSlotProps;
   landing: LandingSlotProps;
+  calendarSummary: CalendarSummarySlotProps;
+  cardCycles: CardCyclesSlotProps;
+  groupPositions: GroupPositionsSlotProps;
+  groupMark: GroupMarkSlotProps;
   wordmark: WordmarkSlotProps;
 }
 

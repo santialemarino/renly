@@ -7,36 +7,51 @@ import { Card, Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/componen
 import { cn } from '@repo/ui/lib';
 import { LinkCard } from '@/app/(protected)/dashboard/_components/link-card';
 import { ROUTES } from '@/config/routes';
+import { DesignSlot } from '@/designs/design-slot';
+import type { HealthLevel } from '@/designs/types';
 import type { DashboardLiquidity, DashboardOverview, LiquidityState } from '@/lib/api/dashboard';
 import { INCOME_EXPENSE_RATIO_BREAKEVEN } from '@/lib/constants/health-thresholds';
 import { useFormatters } from '@/lib/i18n/formatters';
 
-// Returns color class for savings rate, comparing the raw ratio (e.g. 0.20) against the user's
-// healthy / moderate thresholds (stored as integer percents like 20 / 10).
-function savingsRateColor(rate: number | null, healthyPct: number, moderatePct: number): string {
-  if (rate === null) return 'text-muted-foreground';
+// Where the savings rate stands, comparing the raw ratio (e.g. 0.20) against the user's healthy /
+// moderate thresholds (stored as integer percents like 20 / 10).
+function savingsRateLevel(
+  rate: number | null,
+  healthyPct: number,
+  moderatePct: number,
+): HealthLevel | null {
+  if (rate === null) return null;
   const ratePct = rate * 100;
-  if (ratePct >= healthyPct) return 'text-success';
-  if (ratePct >= moderatePct) return 'text-warning';
-  return 'text-danger';
+  if (ratePct >= healthyPct) return 'good';
+  if (ratePct >= moderatePct) return 'fair';
+  return 'low';
 }
 
-// Returns color class for income/expense ratio against the user's healthy threshold + the
-// hardcoded break-even point (mathematical constant — ratio of 1 means break-even).
-function ratioColor(ratio: number | null, healthy: number): string {
-  if (ratio === null) return 'text-muted-foreground';
-  if (ratio >= healthy) return 'text-success';
-  if (ratio >= INCOME_EXPENSE_RATIO_BREAKEVEN) return 'text-warning';
-  return 'text-danger';
+// Where the income/expense ratio stands against the user's healthy threshold + the hardcoded
+// break-even point (mathematical constant — ratio of 1 means break-even).
+function ratioLevel(ratio: number | null, healthy: number): HealthLevel | null {
+  if (ratio === null) return null;
+  if (ratio >= healthy) return 'good';
+  if (ratio >= INCOME_EXPENSE_RATIO_BREAKEVEN) return 'fair';
+  return 'low';
 }
 
-// Returns color class for the liquidity state. Backend classifies; frontend maps to colour.
-function liquidityColor(state: LiquidityState): string {
-  if (state === 'healthy') return 'text-success';
-  if (state === 'caution') return 'text-warning';
-  if (state === 'at_risk') return 'text-danger';
-  return 'text-muted-foreground';
-}
+// The backend classifies liquidity; these are its states as levels.
+const LIQUIDITY_LEVEL: Record<LiquidityState, HealthLevel | null> = {
+  healthy: 'good',
+  caution: 'fair',
+  at_risk: 'low',
+  unknown: null,
+};
+
+const LEVEL_COLOR: Record<HealthLevel, string> = {
+  good: 'text-success',
+  fair: 'text-warning',
+  low: 'text-danger',
+};
+
+const levelColor = (level: HealthLevel | null) =>
+  level === null ? 'text-muted-foreground' : LEVEL_COLOR[level];
 
 interface DashboardFooterProps {
   overview: DashboardOverview;
@@ -59,19 +74,23 @@ export function DashboardFooter({
   const showWindowHint =
     liquidity.actualWindowDays > 0 && liquidity.actualWindowDays < liquidity.incomeWindowDays;
   const skippedCount = liquidity.skippedEntities.length;
+  const levels = {
+    savingsRate: savingsRateLevel(
+      overview.savingsRate,
+      savingsRateHealthyPct,
+      savingsRateModeratePct,
+    ),
+    incomeExpenseRatio: ratioLevel(overview.incomeExpenseRatio, incomeExpenseRatioHealthy),
+    liquidity: LIQUIDITY_LEVEL[liquidity.state],
+  };
 
-  return (
+  const footer = (
     <div className="flex flex-col gap-y-4">
       {/* Health indicators row */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card compact>
           <span className="text-paragraph-sm text-muted-foreground">{t('health.savingsRate')}</span>
-          <p
-            className={cn(
-              'text-heading-3',
-              savingsRateColor(overview.savingsRate, savingsRateHealthyPct, savingsRateModeratePct),
-            )}
-          >
+          <p className={cn('text-heading-3', levelColor(levels.savingsRate))}>
             {overview.savingsRateOffScale ? (
               /* Withheld rather than printed: past ten times the income the rate is a number like
                  -3,923,637% that says nothing. Focusable so the reason reaches a keyboard too. */
@@ -106,12 +125,7 @@ export function DashboardFooter({
           <span className="text-paragraph-sm text-muted-foreground">
             {t('health.incomeExpenseRatio')}
           </span>
-          <p
-            className={cn(
-              'text-heading-3',
-              ratioColor(overview.incomeExpenseRatio, incomeExpenseRatioHealthy),
-            )}
-          >
+          <p className={cn('text-heading-3', levelColor(levels.incomeExpenseRatio))}>
             {overview.incomeExpenseRatio !== null
               ? `${fmt.ratio(overview.incomeExpenseRatio)}x`
               : '—'}
@@ -123,7 +137,7 @@ export function DashboardFooter({
 
         <Card compact>
           <span className="text-paragraph-sm text-muted-foreground">{t('health.liquidity')}</span>
-          <p className={cn('text-heading-3', liquidityColor(liquidity.state))}>
+          <p className={cn('text-heading-3', levelColor(levels.liquidity))}>
             {liquidity.ratio !== null ? fmt.ratePct(liquidity.ratio) : '—'}
           </p>
           {liquidity.ratio !== null ? (
@@ -179,5 +193,19 @@ export function DashboardFooter({
         />
       </div>
     </div>
+  );
+
+  return (
+    <DesignSlot
+      name="dashboardFooter"
+      overview={overview}
+      liquidity={liquidity}
+      savingsRateHealthyPct={savingsRateHealthyPct}
+      savingsRateModeratePct={savingsRateModeratePct}
+      incomeExpenseRatioHealthy={incomeExpenseRatioHealthy}
+      levels={levels}
+    >
+      {footer}
+    </DesignSlot>
   );
 }

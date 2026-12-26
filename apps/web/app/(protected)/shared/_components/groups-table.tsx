@@ -20,6 +20,7 @@ import { RowActionButton } from '@/components/row-action-button';
 import { RowLockedIndicator } from '@/components/row-locked-indicator';
 import { TableEmptyRow } from '@/components/table-empty-row';
 import { sharedGroupPath } from '@/config/routes';
+import { DesignSlot } from '@/designs/design-slot';
 import type { Group } from '@/lib/api/groups';
 
 interface GroupsTableProps {
@@ -78,7 +79,10 @@ function GroupRow({ group, onSuccess }: GroupRowProps) {
   return (
     <>
       <TableRow>
-        <TableCell className="text-paragraph-sm-medium">{group.name}</TableCell>
+        <TableCell className="text-paragraph-sm-medium">
+          <DesignSlot name="groupMark" members={group.activeMemberCount} />
+          {group.name}
+        </TableCell>
         <TableCell className="text-paragraph-sm text-muted-foreground">
           {tCommon(`groupKinds.${group.kind}`)}
         </TableCell>

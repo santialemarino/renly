@@ -5,6 +5,7 @@ import { PageHeader } from '@/app/(protected)/_components/page-header';
 import { PaymentsCalendarHeader } from '@/app/(protected)/payments-calendar/_components/payments-calendar-header';
 import { PaymentsCalendarList } from '@/app/(protected)/payments-calendar/_components/payments-calendar-list';
 import { WarningHint } from '@/components/styled-hint';
+import { DesignSlot } from '@/designs/design-slot';
 import { getAccounts } from '@/lib/api/accounts';
 import { getSupportedCurrencies } from '@/lib/api/exchange-rates';
 import { getInstallments } from '@/lib/api/installments';
@@ -14,8 +15,9 @@ import { getPageSettings, getSettings, type SettingsData } from '@/lib/api/setti
 import { getSubscriptions } from '@/lib/api/subscriptions';
 import { getFormatters } from '@/lib/i18n/formatters-server';
 import { resolveActiveCurrency } from '@/lib/stores/currency-store';
-import { currentYearMonth } from '@/lib/utils/dates';
+import { currentYearMonth, todayInTimezone } from '@/lib/utils/dates';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
+import { summarizeCalendar } from '@/lib/utils/payments-calendar-summary';
 
 export async function generateMetadata() {
   return await generatePageMetadata('paymentsCalendar');
@@ -85,6 +87,10 @@ export default async function PaymentsCalendarPage({ searchParams }: PaymentsCal
   const timeZone = settings?.timezone ?? undefined;
   const { year, month } = calendarMonth(settings);
 
+  const today = todayInTimezone(timeZone);
+  const isThisMonth = Number(today.slice(0, 4)) === year && Number(today.slice(5, 7)) === month;
+  const summary = summarizeCalendar(calendar.items, currency);
+
   // Collect linked-plan source ids from paid calendar items so the inline-edit dialog can render
   // plan names for since-archived links. Only paid items are clickable → only their linked plans
   // need to be in scope; the filter reproduces the include_ids subset exactly.
@@ -118,6 +124,14 @@ export default async function PaymentsCalendarPage({ searchParams }: PaymentsCal
         {t('skippedCurrencies', { currencies: fmt.list(calendar.skippedCurrencies) })}
       </WarningHint>
       <PaymentsCalendarHeader year={year} month={month} timeZone={timeZone} />
+      <DesignSlot
+        name="calendarSummary"
+        daysInMonth={new Date(year, month, 0).getDate()}
+        today={isThisMonth ? Number(today.slice(8, 10)) : null}
+        marks={summary.marks}
+        totals={summary.totals}
+        hasCardCharges={summary.hasCardCharges}
+      />
       <PaymentsCalendarList
         items={calendar.items}
         year={year}

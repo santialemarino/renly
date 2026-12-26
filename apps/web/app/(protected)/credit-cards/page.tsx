@@ -3,11 +3,13 @@ import { getTranslations } from 'next-intl/server';
 import { PageHeader } from '@/app/(protected)/_components/page-header';
 import { CreditCardsTable } from '@/app/(protected)/credit-cards/_components/credit-cards-table';
 import { CreditCardsToolbar } from '@/app/(protected)/credit-cards/_components/credit-cards-toolbar';
+import { DesignSlot } from '@/designs/design-slot';
 import { getAccounts } from '@/lib/api/accounts';
 import { getCreditCards } from '@/lib/api/credit-cards';
 import { getLatestRates, getSupportedCurrencies } from '@/lib/api/exchange-rates';
 import { getSettings } from '@/lib/api/settings';
 import { isFirstRunEmptyState } from '@/lib/onboarding';
+import { todayInTimezone } from '@/lib/utils/dates';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 import { rateDateForPair, rateForPair } from '@/lib/utils/settlement-rate';
 
@@ -78,6 +80,13 @@ export default async function CreditCardsPage({ searchParams }: CreditCardsPageP
         preferredCurrencies={preferredCurrencies}
         supportedCurrencies={supportedCurrencies}
         accounts={accounts}
+      />
+      <DesignSlot
+        name="cardCycles"
+        cards={cards
+          .filter(({ isActive }) => isActive)
+          .map(({ id, name, closingDay, dueDay }) => ({ id, name, closingDay, dueDay }))}
+        today={Number(todayInTimezone(settings?.timezone ?? undefined).slice(8, 10))}
       />
       <CreditCardsTable
         cards={cards}

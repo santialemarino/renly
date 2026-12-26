@@ -88,7 +88,11 @@ export async function PaymentsCalendarList({
         const isToday = dateStr === todayIso;
         const dayLabel = fmt.weekdayDay(dateStr);
         return (
-          <div key={dateStr} className="flex flex-col gap-y-2">
+          <div
+            key={dateStr}
+            data-calendar-day={isToday ? 'today' : ''}
+            className="flex flex-col gap-y-2"
+          >
             <div
               className={cn(
                 'text-paragraph-sm-medium',
@@ -103,6 +107,7 @@ export async function PaymentsCalendarList({
                 const showOriginalCurrency = !item.convertedAmount;
                 const rowContent = (
                   <div
+                    data-calendar-row={item.isPaid ? 'paid' : item.type}
                     className={cn(
                       'flex items-center justify-between gap-x-3 rounded-md border border-border px-3 py-2',
                       item.isPaid && 'hover:bg-muted/40 transition-colors',

@@ -158,38 +158,44 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
 
       {showWelcome && <OnboardingWelcome status={onboardingStatus} autoStartTour={autoStartTour} />}
 
-      <DismissableCurrencyHint show={!isOriginalSelected} />
-      <WarningHint show={isOriginalSelected} parentGap={16}>
-        {t.rich('currencyFallback', {
-          currency,
-          bold: (chunks) => <strong>{chunks}</strong>,
-        })}
-      </WarningHint>
-
-      {/*
-       * Teaches the truth-snaps as one habit, where the number they protect is shown. Gated on
-       * holding something rather than on a non-zero figure (offsetting holdings net to zero, and a
-       * new account's opening balance defaults to zero), and withheld while the first-run welcome
-       * occupies this slot so the two teaching blocks never stack.
-       */}
-      <ConceptHint
-        storageKey="dashboard-truth-snap-hint-dismissed"
-        anchor={HELP_ANCHORS.accuracy}
-        show={!showWelcome && overview.hasHoldings}
-      >
-        {t('truthSnapHint')}
-      </ConceptHint>
-
-      {/*
-       * Fail-loud, and the one place the dashboard never had it: every total here already reports the
-       * currencies it had to exclude for want of a stored rate, and the page dropped that report on
-       * the floor. A net worth quietly missing a whole account is the figure a person acts on.
-       */}
-      <WarningHint show={skippedCurrencies.length > 0} parentGap={16}>
-        {t('skippedCurrencies', { currencies: fmt.list(skippedCurrencies) })}
-      </WarningHint>
-
-      <DashboardMetricCards overview={overview} provenance={provenance} />
+      <DashboardMetricCards
+        overview={overview}
+        provenance={provenance}
+        currencyNote={<DismissableCurrencyHint show={!isOriginalSelected} />}
+        fallbackWarning={
+          <WarningHint show={isOriginalSelected} parentGap={16}>
+            {t.rich('currencyFallback', {
+              currency,
+              bold: (chunks) => <strong>{chunks}</strong>,
+            })}
+          </WarningHint>
+        }
+        /*
+         * Teaches the truth-snaps as one habit, where the number they protect is shown. Gated on
+         * holding something rather than on a non-zero figure (offsetting holdings net to zero, and a
+         * new account's opening balance defaults to zero), and withheld while the first-run welcome
+         * occupies this slot so the two teaching blocks never stack.
+         */
+        accuracyNote={
+          <ConceptHint
+            storageKey="dashboard-truth-snap-hint-dismissed"
+            anchor={HELP_ANCHORS.accuracy}
+            show={!showWelcome && overview.hasHoldings}
+          >
+            {t('truthSnapHint')}
+          </ConceptHint>
+        }
+        /*
+         * Fail-loud, and the one place the dashboard never had it: every total here already reports the
+         * currencies it had to exclude for want of a stored rate, and the page dropped that report on
+         * the floor. A net worth quietly missing a whole account is the figure a person acts on.
+         */
+        skippedWarning={
+          <WarningHint show={skippedCurrencies.length > 0} parentGap={16}>
+            {t('skippedCurrencies', { currencies: fmt.list(skippedCurrencies) })}
+          </WarningHint>
+        }
+      />
 
       <div className="flex flex-col gap-6 lg:flex-row">
         <DashboardEvolutionChart

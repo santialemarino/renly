@@ -28,6 +28,7 @@ import { EmptyState } from '@/components/empty-state';
 import { SectionHeader } from '@/components/section-header';
 import { TruncatingTooltip } from '@/components/truncating-tooltip';
 import { HELP_ANCHORS } from '@/config/routes';
+import { DesignSlot } from '@/designs/design-slot';
 import type { Account } from '@/lib/api/accounts';
 import type {
   GroupBalances,
@@ -282,32 +283,45 @@ function BucketCard({ bucket, displayCurrency, mySeatId, onSettle, onWriteOff }:
        * reads as a ranking rather than in seat order. A member who is square has no row: they have
        * nothing outstanding, and a line of zeros on every screen says nothing.
        */}
-      <dl className="flex flex-col gap-y-2">
-        {bucket.balances.map((balance) => {
-          const memberStanding = balanceStanding(balance.amount);
-          return (
-            <div key={balance.memberId} className="flex items-baseline justify-between gap-x-3">
-              {/*
-               * The name truncates on its own, with the full name in a tooltip, and "(you)" stays
-               * whole beside it: truncating the pair cut the tag first and gave no way to read either.
-               */}
-              <dt className="flex min-w-0 items-baseline gap-x-1 text-paragraph-sm text-foreground">
-                <TruncatingTooltip text={balance.displayName} className="min-w-0" />
-                {balance.isSelf && (
-                  <span className="shrink-0 text-paragraph-xs text-muted-foreground">
-                    {t('members.you')}
-                  </span>
-                )}
-              </dt>
-              <dd className="shrink-0 text-paragraph-sm tabular-nums text-muted-foreground">
-                {t(`balances.position.${memberStanding}`, {
-                  amount: fmt.amount(balanceMagnitude(balance.amount), bucket.currency),
-                })}
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
+      <DesignSlot
+        name="groupPositions"
+        positions={bucket.balances.map((balance) => ({
+          key: balance.memberId,
+          name: balance.displayName,
+          isSelf: balance.isSelf,
+          amount: Number(balance.amount),
+          words: t(`balances.position.${balanceStanding(balance.amount)}`, {
+            amount: fmt.amount(balanceMagnitude(balance.amount), bucket.currency),
+          }),
+        }))}
+      >
+        <dl className="flex flex-col gap-y-2">
+          {bucket.balances.map((balance) => {
+            const memberStanding = balanceStanding(balance.amount);
+            return (
+              <div key={balance.memberId} className="flex items-baseline justify-between gap-x-3">
+                {/*
+                 * The name truncates on its own, with the full name in a tooltip, and "(you)" stays
+                 * whole beside it: truncating the pair cut the tag first and gave no way to read either.
+                 */}
+                <dt className="flex min-w-0 items-baseline gap-x-1 text-paragraph-sm text-foreground">
+                  <TruncatingTooltip text={balance.displayName} className="min-w-0" />
+                  {balance.isSelf && (
+                    <span className="shrink-0 text-paragraph-xs text-muted-foreground">
+                      {t('members.you')}
+                    </span>
+                  )}
+                </dt>
+                <dd className="shrink-0 text-paragraph-sm tabular-nums text-muted-foreground">
+                  {t(`balances.position.${memberStanding}`, {
+                    amount: fmt.amount(balanceMagnitude(balance.amount), bucket.currency),
+                  })}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      </DesignSlot>
 
       <div className="flex flex-col gap-y-2">
         <span className="text-paragraph-xs-medium text-muted-foreground">

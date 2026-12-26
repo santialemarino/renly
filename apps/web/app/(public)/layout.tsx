@@ -12,7 +12,7 @@ interface PublicLayoutProps {
 // adapts its CTAs to the session instead.
 export default function PublicLayout({ children }: PublicLayoutProps) {
   return (
-    <div className="flex flex-col min-h-screen bg-background">
+    <div data-public="" className="flex flex-col min-h-screen bg-background">
       <SkipLink />
       <PublicHeader />
       <main id={MAIN_CONTENT_ID} tabIndex={-1} className="flex-1 flex flex-col w-full outline-none">

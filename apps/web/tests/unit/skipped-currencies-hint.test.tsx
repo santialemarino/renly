@@ -106,7 +106,8 @@ vi.mock('@/app/(protected)/dashboard/_components/dashboard-footer', () => ({
   DashboardFooter: () => null,
 }));
 vi.mock('@/app/(protected)/dashboard/_components/dashboard-metric-cards', () => ({
-  DashboardMetricCards: () => null,
+  // The page hands it the warning, to stand right above the figures it is about.
+  DashboardMetricCards: ({ skippedWarning }: { skippedWarning: ReactNode }) => skippedWarning,
 }));
 vi.mock('@/app/(protected)/dashboard/_components/onboarding-welcome', () => ({
   OnboardingWelcome: () => null,

@@ -101,9 +101,12 @@ export function ReconciliationFormDialog({
         toast.error(result.conflictDetail);
         return;
       }
-      toast.success(isReplace ? t('form.replaceSuccess') : t('form.createSuccess'));
-      onSuccess();
       const { saved } = result;
+      // The moment says it itself.
+      if (!moment.isDrawn || !saved) {
+        toast.success(isReplace ? t('form.replaceSuccess') : t('form.createSuccess'));
+      }
+      onSuccess();
       moment.finish(
         saved && {
           kind: 'card',

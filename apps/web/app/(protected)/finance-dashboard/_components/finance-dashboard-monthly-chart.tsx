@@ -134,6 +134,7 @@ export function FinanceDashboardMonthlyChart({ monthly }: FinanceDashboardMonthl
         ...point,
         isOpen: point.date.startsWith(openMonth),
       }))}
+      currency={monthly.currency}
     >
       {chart}
     </DesignSlot>
