@@ -49,13 +49,18 @@ function renderCards(
   design: 'current' | 'trazo',
   overview: Partial<DashboardOverview> = {},
   balances: Provenance[] = [checked],
+  shared: Provenance[] = [],
 ) {
   return render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
       <DesignSlotsContext value={design === 'trazo' ? { netWorthHero: NetWorthHero } : null}>
         <DashboardMetricCards
           overview={{ ...OVERVIEW, ...overview }}
-          provenance={summarizeProvenance(balances)}
+          provenance={summarizeProvenance([...balances, ...shared])}
+          provenanceByScope={{
+            yours: summarizeProvenance(balances),
+            shared: summarizeProvenance(shared),
+          }}
           currencyNote={<p>currency note</p>}
           fallbackWarning={<p>fallback warning</p>}
           accuracyNote={<p>accuracy note</p>}
@@ -110,5 +115,13 @@ describe('DashboardMetricCards', () => {
     renderCards('trazo', {}, [checked]);
     expect(within(screen.getByTestId('trazo-hero-figure')).queryByText(about)).toBeNull();
     expect(within(total()).queryByText(about)).toBeNull();
+  });
+
+  it('marks only the half of the split whose balances were not checked', () => {
+    const { container } = renderCards('trazo', { hasShared: true }, [checked], [never]);
+    const marks = [...container.querySelectorAll('.tz-hero-split dd')].map((half) =>
+      Boolean(half.querySelector('.tz-mark-pen')),
+    );
+    expect(marks).toEqual([false, true]);
   });
 });

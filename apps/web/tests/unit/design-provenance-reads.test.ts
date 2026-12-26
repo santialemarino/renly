@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { readAccountsProvenance } from '@/designs/provenance-reads';
+import { readAccountsProvenance, readAccountsProvenanceByScope } from '@/designs/provenance-reads';
 
 /*
  * The one read the preview adds. Off, it must not be made; on, it must cover every account the cash
@@ -51,5 +51,28 @@ describe('readAccountsProvenance', () => {
   it('is null when the read fails', async () => {
     getAccounts.mockRejectedValue(new Error('down'));
     expect(await readAccountsProvenance()).toBeNull();
+  });
+});
+
+describe('readAccountsProvenanceByScope', () => {
+  it('keeps the pots’ accounts apart from the reader’s own', async () => {
+    getAccounts.mockResolvedValue([
+      { ...CHECKED, scope: 'private' },
+      { lastReconciledDate: null, scope: 'shared' },
+    ]);
+    expect(await readAccountsProvenanceByScope()).toMatchObject({
+      yours: { checked: 1, estimated: 0 },
+      shared: { checked: 0, estimated: 1 },
+    });
+  });
+
+  it('speaks fully for neither half of a list that was cut off', async () => {
+    getAccounts.mockResolvedValue(
+      Array.from({ length: 500 }, () => ({ ...CHECKED, scope: 'private' })),
+    );
+    expect(await readAccountsProvenanceByScope()).toMatchObject({
+      yours: { unknown: 1 },
+      shared: { unknown: 1 },
+    });
   });
 });

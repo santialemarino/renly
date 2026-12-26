@@ -1,7 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
-import type { Provenance, ProvenanceSummary } from '@/designs/provenance';
+import type { Provenance, ProvenanceByScope, ProvenanceSummary } from '@/designs/provenance';
 import type { DashboardLiquidity, DashboardOverview } from '@/lib/api/dashboard';
 import type { AppNotification } from '@/lib/api/notifications';
 import type { SignupMode } from '@/lib/auth-api';
@@ -136,6 +136,8 @@ export interface NetWorthHeroSlotProps {
   netCashFlow: number;
   // Of every account in the cash total; null when it could not be read. Cards and holdings carry none.
   provenance: ProvenanceSummary | null;
+  // The same accounts, apart for each half of the "yours / shared" split.
+  provenanceByScope: ProvenanceByScope | null;
   // What the reader must know before trusting the figures (a missing rate). Never below them.
   warnings: ReactNode;
   // The page's dismissible teaching notes, wherever they read best.
