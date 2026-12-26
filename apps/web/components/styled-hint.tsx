@@ -75,6 +75,8 @@ export function StyledHint({
     >
       {separator && <Separator />}
       <div
+        data-slot="hint"
+        data-variant={variant}
         data-testid={testId}
         className={cn(
           'flex items-center gap-x-2',

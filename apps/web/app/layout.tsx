@@ -42,6 +42,9 @@ export const metadata: Metadata = {
   },
 };
 
+// How long (ms) a message stays up in a preview design, where it can also be closed.
+const DESIGN_TOAST_MS = 5000;
+
 // Browser/PWA chrome tint = the app's white surface, not the brand blue: iOS Safari ignores a custom
 // theme-color (it tints from the page background) and an iOS home-screen app's status bar has no
 // custom-color option — so white is what most users actually see. Keeps the chrome consistent
@@ -114,7 +117,14 @@ export default async function RootLayout({ children }: Readonly<RootLayoutProps>
                 children
               )}
               <CookieConsent />
-              <Toaster richColors />
+              <Toaster
+                richColors
+                {...(design && {
+                  closeButton: true,
+                  duration: DESIGN_TOAST_MS,
+                  toastOptions: { closeButtonAriaLabel: t('close') },
+                })}
+              />
             </UiLabelsProvider>
           </NextIntlClientProvider>
         </MotionProvider>

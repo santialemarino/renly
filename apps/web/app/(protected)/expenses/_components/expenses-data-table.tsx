@@ -220,7 +220,7 @@ export function ExpensesDataTable({
   return (
     <div className="flex flex-col gap-y-4">
       <div className={isPending ? 'opacity-60 pointer-events-none transition-opacity' : ''}>
-        <Table label={t('title')}>
+        <Table label={t('title')} data-list="expenses">
           <TableHeader>
             <TableRow>
               <SortableTableHead
@@ -388,10 +388,10 @@ function ExpenseRow({
         )}
       </TableCell>
       <TableCell>{expense.category ? tCommon(`categories.${expense.category}`) : '—'}</TableCell>
-      <TableCell>
+      <TableCell data-empty={!expense.paymentMethod || undefined}>
         {expense.paymentMethod ? t(`paymentMethods.${expense.paymentMethod}`) : '—'}
       </TableCell>
-      <TableCell className="text-muted-foreground">
+      <TableCell className="text-muted-foreground" data-empty={!expense.notes || undefined}>
         <TruncatingTooltip text={expense.notes ?? '—'} className="block max-w-48" />
       </TableCell>
       <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>

@@ -172,7 +172,7 @@ export function IncomeDataTable({
   return (
     <div className="flex flex-col gap-y-4">
       <div className={isPending ? 'opacity-60 pointer-events-none transition-opacity' : ''}>
-        <Table label={t('title')}>
+        <Table label={t('title')} data-list="income">
           <TableHeader>
             <TableRow>
               <SortableTableHead
@@ -309,7 +309,7 @@ function IncomeRow({
         )}
       </TableCell>
       <TableCell>{entry.category ? tCommon(`categories.${entry.category}`) : '—'}</TableCell>
-      <TableCell className="text-muted-foreground">
+      <TableCell className="text-muted-foreground" data-empty={!entry.notes || undefined}>
         <TruncatingTooltip text={entry.notes ?? '—'} className="block max-w-48" />
       </TableCell>
       <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>

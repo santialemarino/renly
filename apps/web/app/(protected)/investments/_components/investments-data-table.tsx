@@ -229,7 +229,7 @@ export function InvestmentsDataTable({
   return (
     <div className="flex flex-col gap-y-4">
       <div className={isPending ? 'opacity-60 pointer-events-none transition-opacity' : ''}>
-        <Table label={t('title')}>
+        <Table label={t('title')} data-list="investments">
           <TableHeader>
             <TableRow>
               <TableHead className="w-12">{t('table.id')}</TableHead>
@@ -360,7 +360,7 @@ function InvestmentRow({
           )}
         </span>
       </TableCell>
-      <TableCell>
+      <TableCell data-empty={investment.collections.length === 0 || undefined}>
         {investment.collections.length > 0 ? (
           <div className="flex flex-wrap gap-x-1 gap-y-1">
             {investment.collections.map((c) => (
@@ -378,8 +378,18 @@ function InvestmentRow({
       </TableCell>
       <TableCell>{tCommon(`categories.${investment.category}`)}</TableCell>
       <TableCell>{investment.baseCurrency}</TableCell>
-      <TableCell className="text-muted-foreground font-mono">{investment.ticker ?? '—'}</TableCell>
-      <TableCell className="text-muted-foreground">{investment.broker ?? '—'}</TableCell>
+      <TableCell
+        className="text-muted-foreground font-mono"
+        data-empty={investment.ticker === null || undefined}
+      >
+        {investment.ticker ?? '—'}
+      </TableCell>
+      <TableCell
+        className="text-muted-foreground"
+        data-empty={investment.broker === null || undefined}
+      >
+        {investment.broker ?? '—'}
+      </TableCell>
       <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
         <RowActions
           investment={investment}
