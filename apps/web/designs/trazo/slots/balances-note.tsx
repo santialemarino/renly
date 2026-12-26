@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 
 import { ROUTES } from '@/config/routes';
-import type { ProvenanceSummary } from '@/designs/provenance';
+import { CHECK_WINDOW_DAYS, type ProvenanceSummary } from '@/designs/provenance';
 import { Approx, Tick } from '@/designs/trazo/marks/marks';
 import type { StrokeState } from '@/designs/trazo/marks/wordmark-stroke';
 import { useFormatters } from '@/lib/i18n/formatters';
@@ -32,7 +32,7 @@ export function BalancesNote({ provenance }: BalancesNoteProps) {
     <Link href={ROUTES.accounts} className="tz-balances-note">
       {stroke === 'pencil' ? <Approx /> : <Tick />}
       {stroke === 'pencil'
-        ? t('estimated', { count: provenance.estimated })
+        ? t('estimated', { count: provenance.estimated, days: CHECK_WINDOW_DAYS })
         : t('checked', { date: fmt.date(provenance.oldestChecked ?? '') })}
     </Link>
   );

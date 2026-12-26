@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 
 import {
   Popover,
@@ -24,6 +24,7 @@ interface PaperMenuProps {
   active: boolean;
   // From which tab rank the bar has room for the page on screen; the bar marks this trigger below it.
   activeRank?: number;
+  // `close` puts the keyboard back on the trigger, so a dialog opened from a row returns there.
   children: (close: () => void) => ReactNode;
 }
 
@@ -44,13 +45,19 @@ export function PaperMenu({
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
 
-  const close = () => setOpen(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  function close() {
+    triggerRef.current?.focus();
+    setOpen(false);
+  }
 
   function handleClick(event: MouseEvent<HTMLElement>) {
-    if ((event.target as HTMLElement).closest('a[href]')) close();
+    if ((event.target as HTMLElement).closest('a[href]')) setOpen(false);
   }
 
   const triggerProps = {
+    ref: triggerRef,
     'aria-label': title,
     className: triggerClassName,
     'data-active': active || undefined,

@@ -4411,7 +4411,7 @@
         "shared": "Shared"
       },
       "balances": {
-        "estimated": "{count, plural, one {# balance not checked} other {# balances not checked}}",
+        "estimated": "{count, plural, one {# balance} other {# balances}} not checked in the last {days} days",
         "checked": "Balances checked, the oldest on {date}"
       },
       "mark": {

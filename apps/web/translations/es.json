@@ -4411,7 +4411,7 @@
         "shared": "Grupos"
       },
       "balances": {
-        "estimated": "{count, plural, one {# saldo sin verificar} other {# saldos sin verificar}}",
+        "estimated": "{count, plural, one {# saldo} other {# saldos}} sin verificar en los últimos {days} días",
         "checked": "Saldos verificados, el más viejo el {date}"
       },
       "mark": {

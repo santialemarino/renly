@@ -5,6 +5,7 @@ import { Loader2, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { useQuickAddControls } from '@/app/(protected)/_components/quick-add-context';
+import { CHECK_WINDOW_DAYS } from '@/designs/provenance';
 import { Approx } from '@/designs/trazo/marks/marks';
 import { MenuList } from '@/designs/trazo/slots/menu-list';
 import { PaperMenu } from '@/designs/trazo/slots/paper-menu';
@@ -50,7 +51,7 @@ export function SheetTabs({ sheets, disclosure, estimatedCount, labelFor }: Shee
                 <Approx />
                 <span aria-hidden>{estimatedCount}</span>
                 <span className="sr-only">
-                  {t('balances.estimated', { count: estimatedCount })}
+                  {t('balances.estimated', { count: estimatedCount, days: CHECK_WINDOW_DAYS })}
                 </span>
               </span>
             )}

@@ -727,7 +727,14 @@
 
 /* --- Widths --- */
 
-@media (min-width: 700px) {
+/* No room for the note, so no tick either: a tick never goes without its date. */
+@media (max-width: 899px) {
+  [data-design='trazo'] .tz-top .tz-stroke[data-stroke='ruled'] {
+    clip-path: inset(-4px 21.5% -4px -4px);
+  }
+}
+
+@media (min-width: 900px) {
   [data-design='trazo'] .tz-balances-note {
     display: inline-flex;
   }
