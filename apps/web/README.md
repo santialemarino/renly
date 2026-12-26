@@ -44,6 +44,19 @@ In CI, `.github/workflows/ci.web-e2e.yml` runs the whole suite against a product
 
 For full conventions (selectors, auth, fixtures, `playwright-cli` workflow), see the `e2e-testing` skill in `.claude/skills/e2e-testing/SKILL.md`.
 
+## Design preview
+
+The same screens drawn in another look, on a developer's machine only. Off by default; off, nothing of it reaches the browser.
+
+**Turn it on:** set `DESIGN_PREVIEW=true` in `apps/web/.env` with a local `NEXTAUTH_URL`, and restart the server. A round button at the right edge opens the switcher: the design, light or dark, and a replay of the page's motion. The choice is kept in two cookies.
+
+**Add a design:** create `designs/<slug>/` and add its one line to `designs/registry.ts` (`tests/unit/design-registry.test.ts` fails when the two disagree).
+
+- `index.ts` exports the manifest (`DesignManifest` in `designs/types.ts`): slug, label, themes, every file the browser may ask for (`assets`), which of them are stylesheets, and `loadSlots`.
+- `design.css` is plain CSS outside any `@layer`, so it wins over Tailwind's utilities. Every selector carries `[data-design='<slug>']`, and the token block is `:root[data-design='<slug>']` so it outranks the app's `:root`. Dark is `[data-theme='dark']`, never a `dark:` utility. Restyle through the tokens and the components' `data-slot` attributes. A font's `@font-face` points at `/design-assets/<slug>/<file>`.
+- `slots/index.tsx` exports `slots`: the components this design draws in place of the app's, typed by `DesignSlots`. A slot left out keeps the app's look. Each gets data and handlers its container already worked out, plus the app's own rendering as `children`; it never fetches, writes or calculates money.
+- `designs/provenance.ts` says whether a figure is confirmed or estimated. When it answers `unknown`, show nothing.
+
 ## Structure
 
 - **`app/`** — App Router: `(auth)/` (login, signup), `(protected)/` (dashboard, etc.). One `page.tsx` per route; route-specific components in `_components/` next to the page. No protected route has a `loading.tsx`: a navigation keeps the old page until the new one is ready, while the shell marks the destination in the sidebar at once and, past 150 ms, shows a progress bar and dims the page (`NavigationPendingProvider`), and every page starts its reads as early as their inputs allow. Unit tests refuse a route loading state and pin how many rounds of reads each page takes. A failed read lands in an error boundary drawn inside its own surface — each route group has an `error.tsx`, `app/error.tsx` catches the group layouts and `app/global-error.tsx` the root layout — all translated, with a retry that re-fetches the server data. Each protected page's `lib/api` reads are classified (a unit test fails on an unclassified bare read); the error boundaries' copy lives in `translations/error-boundary/`.
