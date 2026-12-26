@@ -80,14 +80,14 @@ class TestDolarApiDatesEachQuoteByItsOwnTimestamp:
 
     # The date is Argentina's (UTC-3): a quote stamped 01:30 UTC was quoted the evening before.
     def test_the_date_is_the_argentine_calendar_day(self):
-        body = [{"casa": "blue", "compra": 10, "venta": 20, "fechaActualizacion": "2026-11-06T01:30:00.000Z"}]
+        body = [{"casa": "blue", "compra": 14, "venta": 16, "fechaActualizacion": "2026-11-06T01:30:00.000Z"}]
 
         assert providers.parse_dolarapi(body, _RECORDED_ON) == [ExchangeRateQuote(_BLUE, Decimal("15"), date(2026, 11, 5))]
 
     # Without a readable timestamp the server's date is the only date left.
     @pytest.mark.parametrize("stamp", [None, "not a date"])
     def test_falls_back_to_the_server_date_without_a_timestamp(self, stamp):
-        body = [{"casa": "oficial", "compra": 10, "venta": 20, "fechaActualizacion": stamp}]
+        body = [{"casa": "oficial", "compra": 14, "venta": 16, "fechaActualizacion": stamp}]
 
         assert providers.parse_dolarapi(body, _RECORDED_ON)[0].quote_date == _RECORDED_ON
 
@@ -212,13 +212,13 @@ class TestAMalformedValueSkipsOnlyItsQuote:
     def test_dolarapi(self, bad):
         body = [
             {"casa": "oficial", "compra": bad, "venta": 20, "fechaActualizacion": "2026-11-06T15:00:00.000Z"},
-            {"casa": "blue", "compra": 10, "venta": 20, "fechaActualizacion": "2026-11-06T15:00:00.000Z"},
+            {"casa": "blue", "compra": 14, "venta": 16, "fechaActualizacion": "2026-11-06T15:00:00.000Z"},
         ]
 
         assert providers.parse_dolarapi(body, _RECORDED_ON) == [ExchangeRateQuote(_BLUE, Decimal("15"), date(2026, 11, 6))]
 
     def test_argentinadatos(self):
-        body = [{"compra": "x", "venta": 2, "fecha": "2026-11-05"}, {"compra": 1, "venta": 3, "fecha": "2026-11-06"}]
+        body = [{"compra": "x", "venta": 2, "fecha": "2026-11-05"}, {"compra": 1.9, "venta": 2.1, "fecha": "2026-11-06"}]
 
         assert providers.parse_argentinadatos(_BLUE, body, date(2026, 11, 1), _RECORDED_ON) == [
             ExchangeRateQuote(_BLUE, Decimal("2"), date(2026, 11, 6))
@@ -228,6 +228,47 @@ class TestAMalformedValueSkipsOnlyItsQuote:
         quotes = providers.parse_frankfurter_latest({"date": "2026-11-06", "rates": {"BRL": "bad", "EUR": 0.9}}, _RECORDED_ON)
 
         assert quotes == [ExchangeRateQuote(ExchangeRatePair.USD_EUR, Decimal("0.9"), date(2026, 11, 6))]
+
+
+class TestAQuoteWithAnImplausibleSpreadIsSkipped:
+    # The MEP both sources published for 2026-12-24: its midpoint, 1762.9, sat 6% above the day before.
+    _BAD = {"compra": 1597, "venta": 1928.8}
+
+    def test_dolarapi_skips_it_and_keeps_the_other_pairs(self, caplog):
+        stamp = "2026-12-24T18:55:00.000Z"
+        body = [
+            {"casa": "bolsa", **self._BAD, "fechaActualizacion": stamp},
+            {"casa": "blue", "compra": 1685, "venta": 1705, "fechaActualizacion": stamp},
+        ]
+
+        with caplog.at_level("WARNING"):
+            quotes = providers.parse_dolarapi(body, _RECORDED_ON)
+
+        assert quotes == [ExchangeRateQuote(_BLUE, Decimal("1695"), date(2026, 12, 24))]
+        assert "too far apart" in caplog.text
+
+    # The history path skips it too, or the gap fill would write back the day the latest fetch refused.
+    # The weekend after it repeats the bad quote, and is skipped with it.
+    def test_argentinadatos_skips_it_and_its_weekend_repeats(self):
+        good = {"compra": 1655.9, "venta": 1663.1}
+        body = [{**good, "fecha": "2026-12-23"}, *({**self._BAD, "fecha": f"2026-12-{day}"} for day in (24, 25, 26, 27))]
+
+        assert providers.parse_argentinadatos(_MEP, body, date(2026, 12, 20), date(2026, 12, 31)) == [
+            ExchangeRateQuote(_MEP, Decimal("1659.5"), date(2026, 12, 23))
+        ]
+
+    # Real quotes that must survive: the widest gap of each series, the blue at 11%, and the 2012 rows
+    # whose two sides are swapped (a gap of 22% the other way).
+    @pytest.mark.parametrize(
+        ("pair", "compra", "venta", "rate"),
+        [(_MEP, 817.87, 850.8, "834.335"), (_OFICIAL, 8, 9, "8.5"), (_BLUE, 18, 20, "19"), (_OFICIAL, 5, 4, "4.5")],
+    )
+    def test_the_widest_real_quotes_are_kept(self, pair, compra, venta, rate):
+        body = [{"compra": compra, "venta": venta, "fecha": "2026-11-05"}]
+
+        assert providers.parse_argentinadatos(pair, body, date(2026, 11, 1), _RECORDED_ON) == [
+            ExchangeRateQuote(pair, Decimal(rate), date(2026, 11, 5))
+        ]
 
 
 class TestHistoryRegistry:

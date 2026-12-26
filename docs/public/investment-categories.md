@@ -11,7 +11,7 @@ Renly supports 10 investment categories. Each one represents a different type of
 | Stocks             | Yes         | Yahoo Finance       | USD              |
 | CEDEARs            | Yes         | Yahoo Finance (.BA) | ARS              |
 | Crypto             | Yes         | CoinGecko           | USD              |
-| Government Bonds   | Yes         | Yahoo Finance (.BA) | ARS or USD       |
+| Government Bonds   | Yes         | data912 (.BA)       | ARS or USD       |
 | Corporate Bonds    | No          | Manual              | ARS or USD       |
 | FCI (Mutual Funds) | Yes         | CAFCI               | ARS or USD       |
 | Dollars            | No          | Manual              | USD              |
@@ -56,10 +56,10 @@ Cryptocurrencies like Bitcoin (BTC), Ethereum (ETH), Solana (SOL), etc. Prices a
 
 Argentine sovereign bonds traded on BYMA, such as AL30 (Bonar 2030) and GD30 (Global 2030). These are denominated in ARS or USD depending on the series.
 
-Renly fetches bond prices from Yahoo Finance using the `.BA` suffix (e.g., `AL30.BA`), falling back to Argentine market data when Yahoo is unavailable.
+Renly fetches bond prices from data912, an Argentine market data source, using the `.BA` suffix. The plain ticker is the peso price (`AL30.BA`); the one ending in D or C is the dollar price (`AL30D.BA`, `AL30C.BA`). Prices are per 100 of face value, the way the exchange quotes them.
 
 **Ticker:** Yes (e.g., `AL30.BA`, `GD30.BA`)
-**Price history:** Yes -- daily historical prices are available.
+**Price history:** Only the latest price is fetched, once a day. A past price has to be entered by hand.
 
 ## Corporate Bonds
 
@@ -114,9 +114,9 @@ Anything that doesn't fit the categories above: collectibles, private equity, lo
 
 For investments with a ticker (stocks, CEDEARs, crypto, government bonds, FCIs), Renly:
 
-1. **Fetches prices daily** from the relevant market data provider (Yahoo Finance, CoinGecko or CAFCI). Each category also has a backup source, used only when the main one cannot be reached, so a single provider having a bad day does not leave your portfolio on yesterday's prices.
+1. **Fetches prices daily** from the relevant market data provider (Yahoo Finance, data912, CoinGecko or CAFCI). Each category also has a backup source, used only when the main one cannot be reached, so a single provider having a bad day does not leave your portfolio on yesterday's prices.
 2. **Generates automatic snapshots** at the end of each month. If you hold 50 shares of AAPL and the price on January 31st is $182.50, the app creates a snapshot with a value of $9,125.00 automatically.
-3. **Lets you look up prices** when entering past data, where the provider keeps a history (stocks, CEDEARs and government bonds through Yahoo Finance, and crypto); an FCI's value is published daily only, so a past cuotaparte has to be entered by hand. If you're entering a snapshot for November 2025, the app can fetch the price from that date so you don't have to look it up yourself.
+3. **Lets you look up prices** when entering past data, where the provider keeps a history (stocks and CEDEARs through Yahoo Finance, and crypto); an FCI's value and a government bond's price are published for the current day only, so a past one has to be entered by hand. If you're entering a snapshot for November 2025, the app can fetch the price from that date so you don't have to look it up yourself.
 
 ## What "manual entry" means
 

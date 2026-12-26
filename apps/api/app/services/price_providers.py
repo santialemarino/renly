@@ -14,12 +14,14 @@ import asyncio
 import logging
 import math
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
 from datetime import date as date_type
-from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from typing import NamedTuple
 
 import httpx
+
+from app.utils.dates import ARGENTINA_TZ
 
 logger = logging.getLogger(__name__)
 
@@ -251,9 +253,20 @@ FINNHUB_TOKEN_HEADER = "X-Finnhub-Token"
 
 # data912: free, keyless Argentine market data — one call returns every symbol on that board.
 DATA912_BASE = "https://data912.com/live"
-DATA912_BOARDS = ("arg_stocks", "arg_cedears", "arg_bonds")
+DATA912_BOND_BOARD = "arg_bonds"
+DATA912_BOARDS = ("arg_stocks", "arg_cedears", DATA912_BOND_BOARD)
 DATA912_TIMEOUT = 20.0
 DATA912_BYMA_SUFFIX = ".BA"
+
+# BYMA lists one bond several times, once per settlement currency: AL30 in pesos, AL30D in dollars (MEP)
+# and AL30C in dollars (cable). The board has no currency field, so the symbol's last letter is the sign —
+# but not proof, because some peso listings end in D by name (BA37D is Buenos Aires 2037, at 109,690).
+# The price tells the two apart: a dollar quote is per 100 of face value, so it stays near or below 100,
+# while those peso listings trade in the tens of thousands. The bound sits far from both.
+DATA912_DOLLAR_SUFFIXES = ("D", "C")
+DATA912_DOLLAR_QUOTE_MAX = Decimal("1000")
+# Dollar listings whose symbol does not end in D or C: CO2D7 is the dollar listing of CO27D.
+DATA912_DOLLAR_SYMBOLS = frozenset({"CO2D7"})
 
 # Coinbase's public spot price. No key, and it accepts a date for a historical close.
 COINBASE_SPOT_URL = "https://api.coinbase.com/v2/prices"
@@ -306,8 +319,14 @@ async def fetch_finnhub(
     return [(date_type.today(), current, "USD")]
 
 
+# One data912 quote: the last price and the currency it is quoted in.
+class Data912Quote(NamedTuple):
+    price: Decimal
+    currency: str
+
+
 # One cached snapshot of every data912 board, keyed by symbol. Cleared per refresh cycle like CAFCI's.
-_data912_prices: dict[str, Decimal] | None = None
+_data912_quotes: dict[str, Data912Quote] | None = None
 _data912_lock: asyncio.Lock | None = None
 # Whether this cycle's download already failed, which is a SEPARATE fact from the cache being empty.
 # Without it every ticker falling back to data912 re-attempts the download: measured at 60 requests to
@@ -324,9 +343,27 @@ def _get_data912_lock() -> asyncio.Lock:
     return _data912_lock
 
 
-# Downloads every data912 board once and caches the last price per symbol.
+# The currency a data912 quote is in. Only the bond board is read by suffix: on the stock and CEDEAR
+# boards a final D or C is as often part of the company's own symbol (AMD), and Renly prices those in ARS.
+def _data912_currency(board: str, symbol: str, price: Decimal) -> str:
+    if board != DATA912_BOND_BOARD:
+        return "ARS"
+    if symbol in DATA912_DOLLAR_SYMBOLS:
+        return "USD"
+    return "USD" if symbol.endswith(DATA912_DOLLAR_SUFFIXES) and price < DATA912_DOLLAR_QUOTE_MAX else "ARS"
+
+
+# The day a board read at `now` is stored under. The board carries no date and keeps showing Friday's
+# close over the weekend, so a weekend reading belongs to that Friday. The day is Argentina's: a refresh
+# at 22:30 there is already tomorrow in UTC. A holiday is not known here and keeps its own date.
+def _data912_quote_date(now: datetime) -> date_type:
+    day = now.astimezone(ARGENTINA_TZ).date()
+    return day - timedelta(days=max(0, day.weekday() - 4))
+
+
+# Downloads every data912 board once and caches the last quote per symbol.
 async def _load_data912_cache() -> None:
-    global _data912_prices, _data912_load_failed
+    global _data912_quotes, _data912_load_failed
 
     async def _board(name: str) -> list[dict]:
         async with httpx.AsyncClient(timeout=DATA912_TIMEOUT) as client:
@@ -344,24 +381,24 @@ async def _load_data912_cache() -> None:
         _data912_load_failed = True
         raise PriceProviderUnavailable(f"data912 board download failed: {_describe_http_failure(exc)}") from exc
 
-    prices: dict[str, Decimal] = {}
-    for rows in boards:
+    quotes: dict[str, Data912Quote] = {}
+    for board, rows in zip(DATA912_BOARDS, boards):
         for row in rows:
             symbol = (row.get("symbol") or "").strip().upper()
             # One bad close costs its own symbol, never the board.
             close = _quoted_price(row.get("c"))
             if symbol and close is not None:
-                prices[symbol] = close
-    _data912_prices = prices
-    logger.info("data912 cache loaded: %d symbols across %d boards.", len(prices), len(DATA912_BOARDS))
+                quotes[symbol] = Data912Quote(close, _data912_currency(board, symbol, close))
+    _data912_quotes = quotes
+    logger.info("data912 cache loaded: %d symbols across %d boards.", len(quotes), len(DATA912_BOARDS))
 
 
 # Fetches an Argentine listing's price from data912 (stocks, CEDEARs and bonds).
 #
-# Covers exactly the tickers Yahoo serves with a `.BA` suffix, which is the gap the other fallbacks
-# leave: the US-equity providers know nothing about BYMA. Prices are ARS and the board is a LIVE quote
-# carrying no date of its own, so it answers for today only — hence supports_history=False, and the
-# chain will not call it for a backdated lookup rather than answering the wrong question.
+# The primary for government bonds, which Yahoo does not price, and the fallback for CEDEARs, where the
+# US-equity providers know nothing about BYMA. The board is a LIVE quote carrying no date of its own, so
+# it answers for the latest trading day only (see _data912_quote_date) — hence supports_history=False,
+# and the chain will not call it for a backdated lookup rather than answering the wrong question.
 async def fetch_data912(
     ticker: str,
     start_date: date_type | None = None,
@@ -370,25 +407,25 @@ async def fetch_data912(
     # Renly stores a BYMA listing the way Yahoo spells it (AAPL.BA); data912 uses the bare symbol.
     symbol = ticker.strip().upper().removesuffix(DATA912_BYMA_SUFFIX)
 
-    if _data912_prices is None:
+    if _data912_quotes is None:
         async with _get_data912_lock():
             # Re-check after the lock — another coroutine may have populated the cache meanwhile, or
             # already discovered the service is down, in which case this ticker must not retry it.
             if _data912_load_failed:
                 raise PriceProviderUnavailable("data912 is unavailable for this refresh cycle.")
-            if _data912_prices is None:
+            if _data912_quotes is None:
                 await _load_data912_cache()
 
-    price = (_data912_prices or {}).get(symbol)
-    if price is None:
+    quote = (_data912_quotes or {}).get(symbol)
+    if quote is None:
         return []
-    return [(date_type.today(), price, "ARS")]
+    return [(_data912_quote_date(datetime.now(UTC)), quote.price, quote.currency)]
 
 
 # Clears the data912 cache so the next refresh cycle re-downloads the boards.
 def clear_data912_cache() -> None:
-    global _data912_prices, _data912_load_failed
-    _data912_prices = None
+    global _data912_quotes, _data912_load_failed
+    _data912_quotes = None
     _data912_load_failed = False
 
 

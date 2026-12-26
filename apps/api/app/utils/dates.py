@@ -2,13 +2,17 @@
 
 import calendar
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from datetime import date as date_type
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEZONE = "UTC"
+
+# Argentina has had a fixed UTC-3 offset (no daylight saving) since 2009. A fixed offset rather than
+# a zoneinfo key, so dating an Argentine market quote never depends on the host having tz data installed.
+ARGENTINA_TZ = timezone(timedelta(hours=-3))
 
 # Subscription billing cycles understood by the auto-generation scheduler.
 BILLING_CYCLE_MONTHLY = "monthly"

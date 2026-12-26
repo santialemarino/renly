@@ -74,7 +74,7 @@ All currency conversions go through USD as a pivot. For example, to convert from
 
 ### Asset Prices
 
-For investments with a ticker (stocks, CEDEARs, crypto, government bonds), Renly stores historical prices fetched from external providers like Yahoo Finance and CoinGecko. These prices power automatic snapshots and let you look up past prices when entering historical data.
+For investments with a ticker (stocks, CEDEARs, crypto, government bonds), Renly stores historical prices fetched from external providers like Yahoo Finance, data912 and CoinGecko. These prices power automatic snapshots and let you look up past prices when entering historical data.
 
 ### CEDEAR Ratios
 

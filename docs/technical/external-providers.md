@@ -57,7 +57,7 @@ Infinity ratio skips its row rather than the whole Comafi sheet.
 _CATEGORY_PROVIDERS: dict[InvestmentCategory, tuple[PriceProviderInfo, ...]] = {
     InvestmentCategory.stocks:           (_YFINANCE, _FINNHUB),
     InvestmentCategory.cedears:          (_YFINANCE, _DATA912),
-    InvestmentCategory.government_bonds: (_YFINANCE, _DATA912),
+    InvestmentCategory.government_bonds: (_DATA912, _YFINANCE),
     InvestmentCategory.crypto:           (coingecko, coinbase),
     InvestmentCategory.fci:              (cafci, argentinadatos),
 }
@@ -145,15 +145,15 @@ Used by the investment form to show/hide the ticker field and display category-s
 
 ### Price providers
 
-| Provider       | Role     | Categories                        | History          | Key | Notes                                                                                                                       |
-| -------------- | -------- | --------------------------------- | ---------------- | --- | --------------------------------------------------------------------------------------------------------------------------- |
-| yfinance       | primary  | stocks, cedears, government_bonds | Yes              | No  | `.BA` suffix for Argentine assets. Scrapes an endpoint it does not own, so it breaks independently of Yahoo.                |
-| Finnhub        | fallback | stocks                            | No (quote only)  | Yes | `FINNHUB_API_KEY`, free tier 60/min. The only price source independent of Yahoo. Unset = dropped from the chain.            |
-| data912        | fallback | cedears, government_bonds         | No (live board)  | No  | One call returns every BYMA symbol; cached per refresh cycle. Renly's `.BA` suffix is stripped for the lookup. Prices ARS.  |
-| CoinGecko      | primary  | crypto                            | No (last 7 days) | No  | Addressed by coin id. Reports a rate limit as **HTTP 200 with the error in the body** — read the body, not the status.      |
-| Coinbase       | fallback | crypto                            | Yes (dated spot) | No  | Addressed by symbol. Far more headroom than CoinGecko's free tier. 404 = asset not listed, which is an answer.              |
-| CAFCI          | primary  | fci                               | No (daily only)  | No  | Public xlsx at `api.pub.cafci.org.ar/pb_get`. Ticker = CAFCI code (e.g., 2409). Direct row lookup.                          |
-| ArgentinaDatos | fallback | fci                               | No (daily only)  | No  | Resolves a fund by NAME from the registry CAFCI's download builds — so it covers "CAFCI lacks this fund", not "CAFCI down". |
+| Provider       | Role                        | Categories                        | History          | Key | Notes                                                                                                                                                                                                     |
+| -------------- | --------------------------- | --------------------------------- | ---------------- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| yfinance       | primary (bonds: fallback)   | stocks, cedears, government_bonds | Yes              | No  | `.BA` suffix for Argentine assets. Scrapes an endpoint it does not own, so it breaks independently of Yahoo. Returns no rows for Argentine government bonds.                                              |
+| Finnhub        | fallback                    | stocks                            | No (quote only)  | Yes | `FINNHUB_API_KEY`, free tier 60/min. The only price source independent of Yahoo. Unset = dropped from the chain.                                                                                          |
+| data912        | primary (cedears: fallback) | cedears, government_bonds         | No (live board)  | No  | One call returns every BYMA symbol; cached per refresh cycle. Renly's `.BA` suffix is stripped for the lookup. ARS, except dollar bond listings (see [asset-price-handling.md](asset-price-handling.md)). |
+| CoinGecko      | primary                     | crypto                            | No (last 7 days) | No  | Addressed by coin id. Reports a rate limit as **HTTP 200 with the error in the body** — read the body, not the status.                                                                                    |
+| Coinbase       | fallback                    | crypto                            | Yes (dated spot) | No  | Addressed by symbol. Far more headroom than CoinGecko's free tier. 404 = asset not listed, which is an answer.                                                                                            |
+| CAFCI          | primary                     | fci                               | No (daily only)  | No  | Public xlsx at `api.pub.cafci.org.ar/pb_get`. Ticker = CAFCI code (e.g., 2409). Direct row lookup.                                                                                                        |
+| ArgentinaDatos | fallback                    | fci                               | No (daily only)  | No  | Resolves a fund by NAME from the registry CAFCI's download builds — so it covers "CAFCI lacks this fund", not "CAFCI down".                                                                               |
 
 **Crypto tickers:** the two crypto providers disagree about what a ticker is — CoinGecko wants the coin
 id (`bitcoin`), Coinbase the symbol (`BTC`) — and nothing validates it on entry, so both spellings exist
@@ -184,11 +184,11 @@ The service fetches both in parallel (`asyncio.gather`). Selection: newer source
 
 ### Exchange rate providers
 
-| Provider       | Kind             | Pairs                      | Notes                                                                                                                                                                    |
-| -------------- | ---------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| DolarApi       | latest           | USD/ARS oficial, MEP, blue | Midpoint of compra/venta; dated by `fechaActualizacion` (Argentine day, UTC-3)                                                                                           |
-| ArgentinaDatos | history          | USD/ARS oficial, MEP, blue | `/v1/cotizaciones/dolares/{oficial,blue,bolsa}`, whole series per call; oficial/blue from 2011-01-03, MEP from 2018-10-29; weekend repeats of the day before are dropped |
-| Frankfurter    | latest + history | USD/BRL, USD/EUR, USD/GBP  | ECB data; `/latest` is dated by its `date`, `/{start}..{end}` returns business days only                                                                                 |
+| Provider       | Kind             | Pairs                      | Notes                                                                                                                                                                                                |
+| -------------- | ---------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DolarApi       | latest           | USD/ARS oficial, MEP, blue | Midpoint of compra/venta, skipped when venta is over 15% above compra; dated by `fechaActualizacion` (Argentine day, UTC-3)                                                                          |
+| ArgentinaDatos | history          | USD/ARS oficial, MEP, blue | `/v1/cotizaciones/dolares/{oficial,blue,bolsa}`, whole series per call; oficial/blue from 2011-01-03, MEP from 2018-10-29; same midpoint and 15% rule; weekend repeats of the day before are dropped |
+| Frankfurter    | latest + history | USD/BRL, USD/EUR, USD/GBP  | ECB data; `/latest` is dated by its `date`, `/{start}..{end}` returns business days only                                                                                                             |
 
 ## Adding a new provider
 

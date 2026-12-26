@@ -9,7 +9,7 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from datetime import date as date_type
 from decimal import Decimal, InvalidOperation
 from typing import NamedTuple
@@ -17,6 +17,7 @@ from typing import NamedTuple
 import httpx
 
 from app.models.exchange_rate import ExchangeRatePair
+from app.utils.dates import ARGENTINA_TZ
 
 logger = logging.getLogger(__name__)
 
@@ -56,19 +57,26 @@ class ExchangeRateHistoryProviderInfo(NamedTuple):
     fetch: Callable[[date_type, date_type, tuple[ExchangeRatePair, ...]], Awaitable[ExchangeRateResult]]
 
 
-# Argentina has had a fixed UTC-3 offset (no daylight saving) since 2009. A fixed offset rather than
-# a zoneinfo key, so the quote date never depends on the host having tz data installed.
-_ARGENTINA_TZ = timezone(timedelta(hours=-3))
+# The widest buy/sell gap a quote may have, as a share of its midpoint. A wider one is a bad reading, not a
+# market: across every daily quote since 2011 (MEP since 2018) the gap has never passed 12%, except the MEP
+# of 2026-12-24 (1597 / 1928.8, 18.8%), whose midpoint sat 6% above the day before.
+_MAX_SPREAD = Decimal("0.15")
 
 
 # The midpoint of a buy/sell quote, the figure stored for every ARS pair. None when either side is not a
-# number (a malformed value skips that quote rather than failing the whole response).
+# number, or when the sell side is implausibly far above the buy side: that quote is skipped, and lookups
+# carry the earlier rate forward. Only that direction is checked, because the 2012-2014 history is rounded
+# to whole pesos and has the two sides swapped on some days (5 / 4), whose midpoint is still right.
 def _midpoint(compra: object, venta: object) -> Decimal | None:
     buy = _decimal(compra)
     sell = _decimal(venta)
     if buy is None or sell is None:
         return None
-    return (buy + sell) / 2
+    midpoint = (buy + sell) / 2
+    if sell - buy > midpoint * _MAX_SPREAD:
+        logger.warning("Buy/sell quote %s / %s is too far apart to be a real quote; skipped.", buy, sell)
+        return None
+    return midpoint
 
 
 # A provider's number as a finite Decimal, or None when it is missing or not a finite number.
@@ -105,7 +113,7 @@ def _dolarapi_quote_date(raw: object) -> date_type | None:
         return None
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=UTC)
-    return stamp.astimezone(_ARGENTINA_TZ).date()
+    return stamp.astimezone(ARGENTINA_TZ).date()
 
 
 # Parses a DolarApi /dolares body into quotes dated by each item's `fechaActualizacion`. An item
