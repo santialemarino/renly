@@ -6,6 +6,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components';
 import { DonutLegend, DonutLegendLayout } from '@/components/donut-legend';
+import { DesignSlot } from '@/designs/design-slot';
 import { ANIMATION_DEFAULT } from '@/lib/constants/animations';
 import {
   CHART_ANIMATION_DURATION,
@@ -88,7 +89,7 @@ export function DistributionDonut({
     return () => observer.disconnect();
   }, [hasData]);
 
-  return (
+  const chart = (
     <Card className="flex-1">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 px-6">
         <CardTitle className="text-paragraph-sm text-muted-foreground">{title}</CardTitle>
@@ -176,5 +177,19 @@ export function DistributionDonut({
         )}
       </CardContent>
     </Card>
+  );
+
+  return (
+    <DesignSlot
+      name="distributionChart"
+      title={title}
+      emptyLabel={emptyLabel}
+      slices={slices}
+      dataKey={dataKey}
+      toggle={toggle}
+      footer={footer}
+    >
+      {chart}
+    </DesignSlot>
   );
 }

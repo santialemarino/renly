@@ -7,21 +7,25 @@ import { cn } from '@repo/ui/lib';
 import { DashboardSharedBreakdown } from '@/app/(protected)/dashboard/_components/dashboard-shared-breakdown';
 import { MetricCard, MetricCardGrid } from '@/components/metric-card';
 import { MoneyFigure } from '@/components/money-figure';
+import { DesignSlot } from '@/designs/design-slot';
+import type { ProvenanceSummary } from '@/designs/provenance';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 import { valueColor } from '@/lib/i18n/format';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 interface DashboardMetricCardsProps {
   overview: DashboardOverview;
+  // How much of the cash is checked; null when no design asks for it.
+  provenance: ProvenanceSummary | null;
 }
 
-export function DashboardMetricCards({ overview }: DashboardMetricCardsProps) {
+export function DashboardMetricCards({ overview, provenance }: DashboardMetricCardsProps) {
   const fmt = useFormatters();
   const t = useTranslations('dashboard');
 
   const netCashFlow = overview.totalIncome - overview.totalExpenses;
 
-  return (
+  const cards = (
     <MetricCardGrid count={5} testId="dashboard-metrics">
       {/* Net Worth */}
       <MetricCard label={t('cards.netWorth')} amount={overview.netWorth}>
@@ -111,5 +115,16 @@ export function DashboardMetricCards({ overview }: DashboardMetricCardsProps) {
         </span>
       </MetricCard>
     </MetricCardGrid>
+  );
+
+  return (
+    <DesignSlot
+      name="netWorthHero"
+      overview={overview}
+      netCashFlow={netCashFlow}
+      provenance={provenance}
+    >
+      {cards}
+    </DesignSlot>
   );
 }

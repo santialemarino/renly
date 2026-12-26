@@ -80,6 +80,7 @@ vi.mock('@/lib/api/dashboard', () => ({
   getDashboardLiquidity: async () => ({}),
 }));
 vi.mock('@/lib/api/accounts', () => ({ getAccounts: async () => [] }));
+vi.mock('@/designs/provenance-reads', () => ({ readAccountsProvenance: async () => null }));
 vi.mock('@/lib/api/exchange-rates', () => ({ getSupportedCurrencies: async () => [] }));
 vi.mock('@/lib/api/groups', () => ({ getGroups: async () => [] }));
 vi.mock('@/lib/api/installments', () => ({ getInstallments: async () => [] }));

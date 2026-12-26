@@ -18,6 +18,7 @@ import {
   Textarea,
 } from '@repo/ui/components';
 import { CurrencyCombobox } from '@/app/(protected)/_components/currency-combobox';
+import { EntryFormLead } from '@/app/(protected)/_components/entry-form-lead';
 import { EntryScopeField, PRIVATE_SCOPE } from '@/app/(protected)/_components/entry-scope-field';
 import { EntryTypeField } from '@/app/(protected)/_components/entry-type-field';
 import { resolveCursorToast } from '@/app/(protected)/expenses/_components/cursor-toast';
@@ -629,99 +630,115 @@ export function ExpenseFormDialog({
               onSubmit={form.handleSubmit(onSubmit)}
               noValidate
             >
-              {/* Which KIND of entry — the quick-add's other swap, on the same create-only terms. */}
-              {onEntryTypeChange && !isEdit && !prefillFromObligation && (
-                <EntryTypeField
-                  value="expense"
-                  onValueChange={(type) => onEntryTypeChange(type, toHandover(form.getValues()))}
-                  disabled={form.formState.isSubmitting}
-                />
-              )}
-
-              {/*
-               * Who the expense is for. Create-only: turning an existing private entry into a shared
-               * one would delete a record of the user's own and write a different one a whole group
-               * can see, which is its own act rather than a side effect of editing an amount. Absent
-               * for a Mark-Paid prefill too — that entry pays a private obligation.
-               */}
-              {scopeGroups && !isEdit && !prefillFromObligation && onScopeChange && (
-                <EntryScopeField
-                  groups={scopeGroups}
-                  value={PRIVATE_SCOPE}
-                  hint={tCommon('entryScope.expenseHint')}
-                  onValueChange={(scope) => onScopeChange(scope, toHandover(form.getValues()))}
-                  disabled={form.formState.isSubmitting}
-                />
-              )}
-
-              <FormField
-                control={form.control}
-                name="date"
-                render={({ field }) => (
-                  <FormItem required>
-                    <FormLabel>{t('form.date.label')}</FormLabel>
-                    <FormControl>
-                      <DatePickerInput
-                        value={field.value || undefined}
-                        onChange={field.onChange}
-                        placeholder={t('form.date.placeholder')}
-                        data-testid="expense-form-date"
+              <EntryFormLead
+                entryType="expense"
+                controls={
+                  <>
+                    {/* Which KIND of entry — the quick-add's other swap, on the same create-only terms. */}
+                    {onEntryTypeChange && !isEdit && !prefillFromObligation && (
+                      <EntryTypeField
+                        value="expense"
+                        onValueChange={(type) =>
+                          onEntryTypeChange(type, toHandover(form.getValues()))
+                        }
+                        disabled={form.formState.isSubmitting}
                       />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                    )}
+
+                    {/*
+                     * Who the expense is for. Create-only: turning an existing private entry into a shared
+                     * one would delete a record of the user's own and write a different one a whole group
+                     * can see, which is its own act rather than a side effect of editing an amount. Absent
+                     * for a Mark-Paid prefill too — that entry pays a private obligation.
+                     */}
+                    {scopeGroups && !isEdit && !prefillFromObligation && onScopeChange && (
+                      <EntryScopeField
+                        groups={scopeGroups}
+                        value={PRIVATE_SCOPE}
+                        hint={tCommon('entryScope.expenseHint')}
+                        onValueChange={(scope) =>
+                          onScopeChange(scope, toHandover(form.getValues()))
+                        }
+                        disabled={form.formState.isSubmitting}
+                      />
+                    )}
+                  </>
+                }
+                date={
+                  <FormField
+                    control={form.control}
+                    name="date"
+                    render={({ field }) => (
+                      <FormItem required>
+                        <FormLabel>{t('form.date.label')}</FormLabel>
+                        <FormControl>
+                          <DatePickerInput
+                            value={field.value || undefined}
+                            onChange={field.onChange}
+                            placeholder={t('form.date.placeholder')}
+                            data-testid="expense-form-date"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                }
+                currency={
+                  <FormField
+                    control={form.control}
+                    name="currency"
+                    render={({ field }) => (
+                      <FormItem required className="flex-1 min-w-0">
+                        <FormLabel>{t('form.currency.label')}</FormLabel>
+                        <FormControl>
+                          <CurrencyCombobox
+                            data-testid="expense-form-currency"
+                            compact
+                            value={field.value || null}
+                            exclude={[]}
+                            preferredCurrencies={preferredCurrencies}
+                            codes={supportedCurrencies}
+                            placeholder={t('form.currency.placeholder')}
+                            searchPlaceholder={t('form.currency.searchPlaceholder')}
+                            noResults={t('form.currency.noResults')}
+                            onChange={field.onChange}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                }
+                amount={
+                  <FormField
+                    control={form.control}
+                    name="amount"
+                    render={({ field }) => (
+                      <FormItem required className="flex-1">
+                        <FormLabel>
+                          {cyclesToAdvanceNum > 1
+                            ? t('form.amount.perCycleLabel')
+                            : t('form.amount.label')}
+                        </FormLabel>
+                        <FormControl>
+                          <LocaleAmountInput
+                            {...field}
+                            currency={watchedCurrency || undefined}
+                            placeholder={t('form.amount.placeholder')}
+                            data-testid="expense-form-amount"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                }
+                getAmount={() => form.getValues('amount')}
+                setAmount={(amount) =>
+                  form.setValue('amount', amount, { shouldDirty: true, shouldValidate: true })
+                }
               />
-
-              <div className="flex min-w-0 items-start gap-x-3">
-                <FormField
-                  control={form.control}
-                  name="currency"
-                  render={({ field }) => (
-                    <FormItem required className="flex-1 min-w-0">
-                      <FormLabel>{t('form.currency.label')}</FormLabel>
-                      <FormControl>
-                        <CurrencyCombobox
-                          data-testid="expense-form-currency"
-                          compact
-                          value={field.value || null}
-                          exclude={[]}
-                          preferredCurrencies={preferredCurrencies}
-                          codes={supportedCurrencies}
-                          placeholder={t('form.currency.placeholder')}
-                          searchPlaceholder={t('form.currency.searchPlaceholder')}
-                          noResults={t('form.currency.noResults')}
-                          onChange={field.onChange}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="amount"
-                  render={({ field }) => (
-                    <FormItem required className="flex-1">
-                      <FormLabel>
-                        {cyclesToAdvanceNum > 1
-                          ? t('form.amount.perCycleLabel')
-                          : t('form.amount.label')}
-                      </FormLabel>
-                      <FormControl>
-                        <LocaleAmountInput
-                          {...field}
-                          currency={watchedCurrency || undefined}
-                          placeholder={t('form.amount.placeholder')}
-                          data-testid="expense-form-amount"
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
 
               {/* Cycles to pre-pay slides in horizontally next to Category on the Mark Paid */}
               {/* recurring path (Phase 3, follow-up Item 2). Category expands to full width */}

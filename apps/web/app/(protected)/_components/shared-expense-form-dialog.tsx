@@ -16,6 +16,7 @@ import {
   Textarea,
 } from '@repo/ui/components';
 import { CurrencyCombobox } from '@/app/(protected)/_components/currency-combobox';
+import { EntryFormLead } from '@/app/(protected)/_components/entry-form-lead';
 import { EntryScopeField } from '@/app/(protected)/_components/entry-scope-field';
 import { EntrySplitRows } from '@/app/(protected)/_components/entry-split-rows';
 import { EntryTypeField } from '@/app/(protected)/_components/entry-type-field';
@@ -408,110 +409,124 @@ export function SharedExpenseFormDialog({
             onSubmit={form.handleSubmit(onSubmit)}
             noValidate
           >
-            {/* Which KIND of entry — the quick-add's other swap, on the same create-only terms. */}
-            {onEntryTypeChange && !expense && (
-              <EntryTypeField
-                value="expense"
-                onValueChange={(type) => onEntryTypeChange(type, toHandover(form.getValues()))}
-                disabled={form.formState.isSubmitting}
-              />
-            )}
+            <EntryFormLead
+              entryType="expense"
+              isShared
+              controls={
+                <>
+                  {/* Which KIND of entry — the quick-add's other swap, on the same create-only terms. */}
+                  {onEntryTypeChange && !expense && (
+                    <EntryTypeField
+                      value="expense"
+                      onValueChange={(type) =>
+                        onEntryTypeChange(type, toHandover(form.getValues()))
+                      }
+                      disabled={form.formState.isSubmitting}
+                    />
+                  )}
 
-            {scopeGroups && !expense && onScopeChange && (
-              <EntryScopeField
-                groups={scopeGroups}
-                value={String(group.id)}
-                hint={tCommon('entryScope.expenseHint')}
-                onValueChange={(scope) => onScopeChange(scope, toHandover(form.getValues()))}
-                disabled={form.formState.isSubmitting}
-              />
-            )}
-
-            <div className="flex min-w-0 items-start gap-x-3">
-              <FormField
-                control={form.control}
-                name="date"
-                render={({ field }) => (
-                  <FormItem required className="flex-1 min-w-0">
-                    <FormLabel>{t('expenses.form.date.label')}</FormLabel>
-                    <FormControl>
-                      <DatePickerInput
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder={t('expenses.form.date.placeholder')}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="currency"
-                render={({ field }) => (
-                  <FormItem required className="flex-1 min-w-0">
-                    <FormLabel>{t('expenses.form.currency.label')}</FormLabel>
-                    <FormControl>
-                      <CurrencyCombobox
-                        value={field.value || null}
-                        exclude={[]}
-                        codes={supportedCurrencies}
-                        preferredCurrencies={preferredCurrencies}
-                        placeholder={t('expenses.form.currency.placeholder')}
-                        searchPlaceholder={t('expenses.form.currency.searchPlaceholder')}
-                        noResults={t('expenses.form.currency.noResults')}
-                        onChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div className="flex min-w-0 items-start gap-x-3">
-              <FormField
-                control={form.control}
-                name="amount"
-                render={({ field }) => (
-                  <FormItem required className="flex-1 min-w-0">
-                    <FormLabel>{t('expenses.form.amount.label')}</FormLabel>
-                    <FormControl>
-                      <LocaleAmountInput
-                        {...field}
-                        currency={watchedCurrency || undefined}
-                        placeholder={t('expenses.form.amount.placeholder')}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="category"
-                render={({ field }) => (
-                  <FormItem className="flex-1 min-w-0">
-                    <FormLabel>{t('expenses.form.category.label')}</FormLabel>
-                    <FormControl>
-                      <FormCombobox
-                        value={field.value ?? ''}
-                        onValueChange={field.onChange}
-                        placeholder={t('expenses.form.category.placeholder')}
-                        className="w-full"
-                        options={sortedCategories.map((category) => ({
-                          value: category,
-                          label: tCommon(`categories.${category}`),
-                        }))}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+                  {scopeGroups && !expense && onScopeChange && (
+                    <EntryScopeField
+                      groups={scopeGroups}
+                      value={String(group.id)}
+                      hint={tCommon('entryScope.expenseHint')}
+                      onValueChange={(scope) => onScopeChange(scope, toHandover(form.getValues()))}
+                      disabled={form.formState.isSubmitting}
+                    />
+                  )}
+                </>
+              }
+              date={
+                <FormField
+                  control={form.control}
+                  name="date"
+                  render={({ field }) => (
+                    <FormItem required className="flex-1 min-w-0">
+                      <FormLabel>{t('expenses.form.date.label')}</FormLabel>
+                      <FormControl>
+                        <DatePickerInput
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder={t('expenses.form.date.placeholder')}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              }
+              currency={
+                <FormField
+                  control={form.control}
+                  name="currency"
+                  render={({ field }) => (
+                    <FormItem required className="flex-1 min-w-0">
+                      <FormLabel>{t('expenses.form.currency.label')}</FormLabel>
+                      <FormControl>
+                        <CurrencyCombobox
+                          value={field.value || null}
+                          exclude={[]}
+                          codes={supportedCurrencies}
+                          preferredCurrencies={preferredCurrencies}
+                          placeholder={t('expenses.form.currency.placeholder')}
+                          searchPlaceholder={t('expenses.form.currency.searchPlaceholder')}
+                          noResults={t('expenses.form.currency.noResults')}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              }
+              amount={
+                <FormField
+                  control={form.control}
+                  name="amount"
+                  render={({ field }) => (
+                    <FormItem required className="flex-1 min-w-0">
+                      <FormLabel>{t('expenses.form.amount.label')}</FormLabel>
+                      <FormControl>
+                        <LocaleAmountInput
+                          {...field}
+                          currency={watchedCurrency || undefined}
+                          placeholder={t('expenses.form.amount.placeholder')}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              }
+              category={
+                <FormField
+                  control={form.control}
+                  name="category"
+                  render={({ field }) => (
+                    <FormItem className="flex-1 min-w-0">
+                      <FormLabel>{t('expenses.form.category.label')}</FormLabel>
+                      <FormControl>
+                        <FormCombobox
+                          value={field.value ?? ''}
+                          onValueChange={field.onChange}
+                          placeholder={t('expenses.form.category.placeholder')}
+                          className="w-full"
+                          options={sortedCategories.map((category) => ({
+                            value: category,
+                            label: tCommon(`categories.${category}`),
+                          }))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              }
+              getAmount={() => form.getValues('amount')}
+              setAmount={(amount) =>
+                form.setValue('amount', amount, { shouldDirty: true, shouldValidate: true })
+              }
+            />
 
             {/*
              * Who fronted it. Offered as a choice only while the group HAS a shared account in this

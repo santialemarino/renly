@@ -32,11 +32,14 @@ import { SortableTableHead } from '@/components/sortable-table-head';
 import { TableEmptyRow } from '@/components/table-empty-row';
 import { TableSectionRow } from '@/components/table-section-row';
 import { accountLedgerPath, ROUTES } from '@/config/routes';
+import { DesignSlot } from '@/designs/design-slot';
+import { accountProvenance } from '@/designs/provenance';
 import type { Account, AccountSortField } from '@/lib/api/accounts';
 import type { ListSection } from '@/lib/api/types';
 import { useTableSort } from '@/lib/hooks/use-table-sort';
 import { useFormatters } from '@/lib/i18n/formatters';
 import { bySectionPot, sectionedRows } from '@/lib/list-scope';
+import { todayInTimezone } from '@/lib/utils/dates';
 
 const COLUMN_COUNT = 8;
 /*
@@ -113,6 +116,7 @@ export function AccountsTable({
     }
   }
 
+  const today = todayInTimezone(timeZone);
   const rendered = sectionedRows(accounts, sections, {
     rowKey: (account) => String(account.id),
     scopeKey: (account) => account.potId,
@@ -233,6 +237,11 @@ export function AccountsTable({
                         </button>
                       </TableCell>
                       <TableCell className="whitespace-normal wrap-anywhere md:whitespace-nowrap md:wrap-normal text-paragraph-sm-medium">
+                        <DesignSlot
+                          name="tableRowMark"
+                          kind="account"
+                          provenance={accountProvenance(a, today)}
+                        />
                         {a.name}
                         {/* Below `md` the balance, type and currency columns are hidden; they ride
                             here, the balance first. */}

@@ -1,9 +1,10 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components';
+import { DesignSlot } from '@/designs/design-slot';
 import type { FinanceMonthly } from '@/lib/api/finance-metrics';
 import {
   AXIS_FONT_SIZE,
@@ -27,6 +28,7 @@ import {
   Y_AXIS_WIDTH,
 } from '@/lib/constants/charts';
 import { useFormatters } from '@/lib/i18n/formatters';
+import { todayInTimezone } from '@/lib/utils/dates';
 
 const BAR_COLOR_INCOME = CHART_COLOR_POSITIVE;
 const BAR_COLOR_EXPENSES = CHART_COLOR_NEGATIVE;
@@ -40,9 +42,13 @@ export function FinanceDashboardMonthlyChart({ monthly }: FinanceDashboardMonthl
   const fmt = useFormatters();
   const t = useTranslations('financeDashboard');
 
-  const hasData = monthly.points.length > 0;
+  const timeZone = useTimeZone();
 
-  return (
+  const hasData = monthly.points.length > 0;
+  // The month still running, as `YYYY-MM`.
+  const openMonth = todayInTimezone(timeZone).slice(0, 7);
+
+  const chart = (
     <Card>
       <CardHeader className="px-6">
         <CardTitle className="text-paragraph-sm text-muted-foreground">
@@ -115,5 +121,21 @@ export function FinanceDashboardMonthlyChart({ monthly }: FinanceDashboardMonthl
         )}
       </CardContent>
     </Card>
+  );
+
+  return (
+    <DesignSlot
+      name="monthlyChart"
+      title={t('monthlyChart.title')}
+      emptyLabel={t('noData')}
+      incomeLabel={t('monthlyChart.tooltipIncome')}
+      expensesLabel={t('monthlyChart.tooltipExpenses')}
+      points={monthly.points.map((point) => ({
+        ...point,
+        isOpen: point.date.startsWith(openMonth),
+      }))}
+    >
+      {chart}
+    </DesignSlot>
   );
 }

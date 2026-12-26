@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components';
+import { DesignSlot } from '@/designs/design-slot';
 import type { PortfolioEvolution } from '@/lib/api/metrics';
 import {
   AREA_CURVE_TYPE,
@@ -53,7 +54,7 @@ export function InvestorDashboardEvolution({ evolution }: InvestorDashboardEvolu
 
   const hasData = evolution.points.length > 0;
 
-  return (
+  const chart = (
     <Card>
       <CardHeader className="px-6">
         <CardTitle className="text-paragraph-sm text-muted-foreground">
@@ -130,5 +131,24 @@ export function InvestorDashboardEvolution({ evolution }: InvestorDashboardEvolu
         )}
       </CardContent>
     </Card>
+  );
+
+  return (
+    <DesignSlot
+      name="netWorthChart"
+      kind="portfolio"
+      title={t('chart.title')}
+      emptyLabel={t('noData')}
+      valueLabel={t('chart.tooltipValue')}
+      ownLabel={null}
+      points={evolution.points.map((point) => ({
+        date: point.date,
+        value: point.totalValue,
+        ownValue: null,
+      }))}
+      provenance={null}
+    >
+      {chart}
+    </DesignSlot>
   );
 }

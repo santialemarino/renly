@@ -28,6 +28,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { LocaleAmountInput } from '@/components/locale-amount-input';
 import { MoneyFigure } from '@/components/money-figure';
 import { StyledHint } from '@/components/styled-hint';
+import { DesignSlot } from '@/designs/design-slot';
+import { useReconcileMoment } from '@/designs/use-reconcile-moment';
 import type { ReconciliationBearer } from '@/lib/api/account-reconciliations';
 import type { Account } from '@/lib/api/accounts';
 import { useFormatters } from '@/lib/i18n/formatters';
@@ -77,6 +79,7 @@ export function AccountReconcileDialog({
   const [replacesExisting, setReplacesExisting] = useState(false);
   const [loadingBalance, setLoadingBalance] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const moment = useReconcileMoment(open, onOpenChange);
 
   const asOfDate = useWatch({ control: form.control, name: 'asOfDate' });
   const statementBalanceRaw = useWatch({ control: form.control, name: 'statementBalance' });
@@ -165,10 +168,36 @@ export function AccountReconcileDialog({
     }
     toast.success(replacesExisting ? t('form.replaceSuccess') : t('form.success'));
     onSuccess();
-    onOpenChange(false);
+    moment.finish({
+      kind: 'account',
+      accountName: account.name,
+      currencyCode: account.currency,
+      asOf: values.asOfDate,
+      before: computedBalance ?? '0',
+      after: values.statementBalance,
+      difference: String(diff),
+    });
   }
 
   if (!account) return null;
+
+  if (moment.figures) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('form.title', { name: account.name })}</DialogTitle>
+            <DialogDescription className="sr-only">{t('form.description')}</DialogDescription>
+          </DialogHeader>
+          <DesignSlot
+            name="reconcileMoment"
+            {...moment.figures}
+            onDone={() => onOpenChange(false)}
+          />
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

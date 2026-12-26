@@ -1,3 +1,5 @@
+import { DesignSlot } from '@/designs/design-slot';
+
 interface PageHeaderProps {
   title: string;
   subtitle: React.ReactNode;
@@ -7,12 +9,14 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, trailing }: PageHeaderProps) {
   return (
-    <div className="flex flex-col gap-y-1">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="text-heading-2 text-foreground">{title}</h1>
-        {trailing}
+    <DesignSlot name="pageHeader" title={title} subtitle={subtitle} trailing={trailing}>
+      <div className="flex flex-col gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="text-heading-2 text-foreground">{title}</h1>
+          {trailing}
+        </div>
+        <h2 className="text-paragraph text-muted-foreground">{subtitle}</h2>
       </div>
-      <h2 className="text-paragraph text-muted-foreground">{subtitle}</h2>
-    </div>
+    </DesignSlot>
   );
 }

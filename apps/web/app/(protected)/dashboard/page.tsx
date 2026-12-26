@@ -12,6 +12,7 @@ import { ConceptHint } from '@/components/concept-hint';
 import { DismissableCurrencyHint } from '@/components/dismissable-currency-hint';
 import { WarningHint } from '@/components/styled-hint';
 import { HELP_ANCHORS, ROUTES } from '@/config/routes';
+import { readAccountsProvenance } from '@/designs/provenance-reads';
 import {
   getDashboardComposition,
   getDashboardEvolution,
@@ -106,6 +107,9 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     ]),
   );
 
+  // Null, with no read made, unless a preview design is on screen.
+  const provenanceRead = readAccountsProvenance(timeZone);
+
   // The first-run welcome only shows until onboarding is dismissed/completed; fetch its checklist
   // status only in that window so returning users don't pay for the extra read.
   const showWelcome = Boolean(settings) && !settings?.onboardingCompleted;
@@ -127,6 +131,8 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       </div>
     );
   }
+
+  const provenance = await provenanceRead;
 
   // Every read reports what its own totals dropped; the page states the union once rather than three
   // times, because a reader does not care which of the three surfaces could not convert a currency.
@@ -183,11 +189,15 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
         {t('skippedCurrencies', { currencies: fmt.list(skippedCurrencies) })}
       </WarningHint>
 
-      <DashboardMetricCards overview={overview} />
+      <DashboardMetricCards overview={overview} provenance={provenance} />
 
       <div className="flex flex-col gap-6 lg:flex-row">
-        <DashboardEvolutionChart evolution={evolution} hasShared={overview.hasShared} />
-        <DashboardComposition composition={composition.items} />
+        <DashboardEvolutionChart
+          evolution={evolution}
+          hasShared={overview.hasShared}
+          provenance={provenance}
+        />
+        <DashboardComposition composition={composition.items} cashProvenance={provenance} />
       </div>
 
       <DashboardFooter

@@ -5,6 +5,8 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components';
 import { DonutLegend, DonutLegendLayout } from '@/components/donut-legend';
+import { DesignSlot } from '@/designs/design-slot';
+import type { ProvenanceSummary } from '@/designs/provenance';
 import type { CompositionItem } from '@/lib/api/dashboard';
 import {
   CHART_ANIMATION_DURATION,
@@ -33,11 +35,20 @@ const CASH_COLOR = CHART_COLOR_POSITIVE;
 // another lightness — see CHART_COLOR_POSITIVE_SOFT for which, and why it is not the blue one.
 const RECEIVABLE_COLOR = CHART_COLOR_POSITIVE_SOFT;
 
-interface DashboardCompositionProps {
-  composition: CompositionItem[];
+// The labels that are not an investment category.
+function segmentKind(label: string) {
+  return label === 'cash' || label === 'receivable' || label === 'liabilities'
+    ? label
+    : 'investment';
 }
 
-export function DashboardComposition({ composition }: DashboardCompositionProps) {
+interface DashboardCompositionProps {
+  composition: CompositionItem[];
+  // How much of the cash is checked; null when no design asks for it.
+  cashProvenance: ProvenanceSummary | null;
+}
+
+export function DashboardComposition({ composition, cashProvenance }: DashboardCompositionProps) {
   const fmt = useFormatters();
   const t = useTranslations('dashboard');
   const tCommon = useTranslations('common');
@@ -86,7 +97,7 @@ export function DashboardComposition({ composition }: DashboardCompositionProps)
     percentage: entry.percentage,
   }));
 
-  return (
+  const chart = (
     <Card className="flex-1">
       <CardHeader className="px-6">
         <CardTitle className="text-paragraph-sm text-muted-foreground">
@@ -144,5 +155,23 @@ export function DashboardComposition({ composition }: DashboardCompositionProps)
         )}
       </CardContent>
     </Card>
+  );
+
+  return (
+    <DesignSlot
+      name="compositionChart"
+      title={t('composition.title')}
+      emptyLabel={t('noData')}
+      segments={composition.map((item) => ({
+        key: item.label,
+        label: segmentName(item.label),
+        kind: segmentKind(item.label),
+        value: item.value,
+        percentage: item.percentage,
+      }))}
+      cashProvenance={cashProvenance}
+    >
+      {chart}
+    </DesignSlot>
   );
 }

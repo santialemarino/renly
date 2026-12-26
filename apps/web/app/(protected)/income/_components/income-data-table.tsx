@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CircleDollarSign, Lock, Pencil, Trash2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 
 import {
   Badge,
@@ -25,6 +25,8 @@ import { TablePagination } from '@/components/table-pagination';
 import { TableSectionRow } from '@/components/table-section-row';
 import { TruncatingTooltip } from '@/components/truncating-tooltip';
 import { ROUTES } from '@/config/routes';
+import { DesignSlot } from '@/designs/design-slot';
+import { movementProvenance } from '@/designs/provenance';
 import type { Account } from '@/lib/api/accounts';
 import type { IncomeEntry, IncomeListResponse, IncomeSortField } from '@/lib/api/income';
 import { useTableSort } from '@/lib/hooks/use-table-sort';
@@ -32,6 +34,7 @@ import { useFormatters } from '@/lib/i18n/formatters';
 import { bySectionGroup, sectionedRows } from '@/lib/list-scope';
 import { isReconciliationOwned } from '@/lib/reconciliation';
 import { isSystemIncomeCategory } from '@/lib/utils/categories';
+import { todayInTimezone } from '@/lib/utils/dates';
 
 interface RowActionsProps {
   income: IncomeEntry;
@@ -265,10 +268,18 @@ function IncomeRow({
   const fmt = useFormatters();
   const t = useTranslations('income');
   const tCommon = useTranslations('common');
+  const timeZone = useTimeZone();
 
   return (
     <TableRow>
-      <TableCell>{fmt.date(entry.date)}</TableCell>
+      <TableCell>
+        <DesignSlot
+          name="tableRowMark"
+          kind="income"
+          provenance={movementProvenance(entry, todayInTimezone(timeZone))}
+        />
+        {fmt.date(entry.date)}
+      </TableCell>
       <TableCell className="text-paragraph-sm tabular-nums">
         <MoneyFigure>
           {fmt.amount(

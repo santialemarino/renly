@@ -15,6 +15,7 @@ import {
   Textarea,
 } from '@repo/ui/components';
 import { CurrencyCombobox } from '@/app/(protected)/_components/currency-combobox';
+import { EntryFormLead } from '@/app/(protected)/_components/entry-form-lead';
 import { EntryScopeField, PRIVATE_SCOPE } from '@/app/(protected)/_components/entry-scope-field';
 import { EntryTypeField } from '@/app/(protected)/_components/entry-type-field';
 import { createIncome, updateIncome } from '@/app/(protected)/income/income-actions';
@@ -154,86 +155,100 @@ export function IncomeFormDialog({
             onSubmit={form.handleSubmit(onSubmit)}
             noValidate
           >
-            {/* Which KIND of entry — the quick-add's other swap, on the same create-only terms. */}
-            {onEntryTypeChange && !isEdit && (
-              <EntryTypeField
-                value="income"
-                onValueChange={(type) => onEntryTypeChange(type, toHandover(form.getValues()))}
-                disabled={form.formState.isSubmitting}
-              />
-            )}
-
-            {scopeGroups && !isEdit && onScopeChange && (
-              <EntryScopeField
-                groups={scopeGroups}
-                value={PRIVATE_SCOPE}
-                hint={tCommon('entryScope.incomeHint')}
-                onValueChange={(scope) => onScopeChange(scope, toHandover(form.getValues()))}
-                disabled={form.formState.isSubmitting}
-              />
-            )}
-
-            <FormField
-              control={form.control}
-              name="date"
-              render={({ field }) => (
-                <FormItem required>
-                  <FormLabel>{t('form.date.label')}</FormLabel>
-                  <FormControl>
-                    <DatePickerInput
-                      value={field.value || undefined}
-                      onChange={field.onChange}
-                      placeholder={t('form.date.placeholder')}
+            <EntryFormLead
+              entryType="income"
+              controls={
+                <>
+                  {/* Which KIND of entry — the quick-add's other swap, on the same create-only terms. */}
+                  {onEntryTypeChange && !isEdit && (
+                    <EntryTypeField
+                      value="income"
+                      onValueChange={(type) =>
+                        onEntryTypeChange(type, toHandover(form.getValues()))
+                      }
+                      disabled={form.formState.isSubmitting}
                     />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+                  )}
+
+                  {scopeGroups && !isEdit && onScopeChange && (
+                    <EntryScopeField
+                      groups={scopeGroups}
+                      value={PRIVATE_SCOPE}
+                      hint={tCommon('entryScope.incomeHint')}
+                      onValueChange={(scope) => onScopeChange(scope, toHandover(form.getValues()))}
+                      disabled={form.formState.isSubmitting}
+                    />
+                  )}
+                </>
+              }
+              date={
+                <FormField
+                  control={form.control}
+                  name="date"
+                  render={({ field }) => (
+                    <FormItem required>
+                      <FormLabel>{t('form.date.label')}</FormLabel>
+                      <FormControl>
+                        <DatePickerInput
+                          value={field.value || undefined}
+                          onChange={field.onChange}
+                          placeholder={t('form.date.placeholder')}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              }
+              currency={
+                <FormField
+                  control={form.control}
+                  name="currency"
+                  render={({ field }) => (
+                    <FormItem required className="flex-1 min-w-0">
+                      <FormLabel>{t('form.currency.label')}</FormLabel>
+                      <FormControl>
+                        <CurrencyCombobox
+                          compact
+                          value={field.value || null}
+                          exclude={[]}
+                          preferredCurrencies={preferredCurrencies}
+                          codes={supportedCurrencies}
+                          placeholder={t('form.currency.placeholder')}
+                          searchPlaceholder={t('form.currency.searchPlaceholder')}
+                          noResults={t('form.currency.noResults')}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              }
+              amount={
+                <FormField
+                  control={form.control}
+                  name="amount"
+                  render={({ field }) => (
+                    <FormItem required className="flex-1">
+                      <FormLabel>{t('form.amount.label')}</FormLabel>
+                      <FormControl>
+                        <LocaleAmountInput
+                          {...field}
+                          currency={watchedCurrency || undefined}
+                          placeholder={t('form.amount.placeholder')}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              }
+              getAmount={() => form.getValues('amount')}
+              setAmount={(amount) =>
+                form.setValue('amount', amount, { shouldDirty: true, shouldValidate: true })
+              }
             />
-
-            <div className="flex min-w-0 items-start gap-x-3">
-              <FormField
-                control={form.control}
-                name="currency"
-                render={({ field }) => (
-                  <FormItem required className="flex-1 min-w-0">
-                    <FormLabel>{t('form.currency.label')}</FormLabel>
-                    <FormControl>
-                      <CurrencyCombobox
-                        compact
-                        value={field.value || null}
-                        exclude={[]}
-                        preferredCurrencies={preferredCurrencies}
-                        codes={supportedCurrencies}
-                        placeholder={t('form.currency.placeholder')}
-                        searchPlaceholder={t('form.currency.searchPlaceholder')}
-                        noResults={t('form.currency.noResults')}
-                        onChange={field.onChange}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="amount"
-                render={({ field }) => (
-                  <FormItem required className="flex-1">
-                    <FormLabel>{t('form.amount.label')}</FormLabel>
-                    <FormControl>
-                      <LocaleAmountInput
-                        {...field}
-                        currency={watchedCurrency || undefined}
-                        placeholder={t('form.amount.placeholder')}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
 
             <FormField
               control={form.control}

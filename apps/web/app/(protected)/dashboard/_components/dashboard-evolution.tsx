@@ -14,6 +14,8 @@ import {
 } from 'recharts';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components';
+import { DesignSlot } from '@/designs/design-slot';
+import type { ProvenanceSummary } from '@/designs/provenance';
 import type { DashboardEvolution } from '@/lib/api/dashboard';
 import {
   AREA_CURVE_TYPE,
@@ -52,9 +54,15 @@ interface DashboardEvolutionProps {
   evolution: DashboardEvolution;
   // Whether the reader has a shared side at all, which is what makes a second series meaningful.
   hasShared: boolean;
+  // How much of the cash is checked; null when no design asks for it.
+  provenance: ProvenanceSummary | null;
 }
 
-export function DashboardEvolutionChart({ evolution, hasShared }: DashboardEvolutionProps) {
+export function DashboardEvolutionChart({
+  evolution,
+  hasShared,
+  provenance,
+}: DashboardEvolutionProps) {
   const fmt = useFormatters();
   const t = useTranslations('dashboard');
 
@@ -72,7 +80,7 @@ export function DashboardEvolutionChart({ evolution, hasShared }: DashboardEvolu
     privateNetWorth: t('chart.legend.yours'),
   };
 
-  return (
+  const chart = (
     <Card className="flex-1">
       <CardHeader className="px-6">
         <CardTitle className="text-paragraph-sm text-muted-foreground">
@@ -177,5 +185,24 @@ export function DashboardEvolutionChart({ evolution, hasShared }: DashboardEvolu
         )}
       </CardContent>
     </Card>
+  );
+
+  return (
+    <DesignSlot
+      name="netWorthChart"
+      kind="netWorth"
+      title={t('chart.title')}
+      emptyLabel={t('noData')}
+      valueLabel={hasShared ? t('chart.legend.total') : t('chart.tooltipValue')}
+      ownLabel={hasShared ? t('chart.legend.yours') : null}
+      points={evolution.points.map((point) => ({
+        date: point.date,
+        value: point.netWorth,
+        ownValue: hasShared ? point.privateNetWorth : null,
+      }))}
+      provenance={provenance}
+    >
+      {chart}
+    </DesignSlot>
   );
 }

@@ -2,6 +2,7 @@ import { LandingCta } from '@/app/(public)/_components/landing-cta';
 import { LandingFeatures } from '@/app/(public)/_components/landing-features';
 import { LandingHero } from '@/app/(public)/_components/landing-hero';
 import { LandingHowItWorks } from '@/app/(public)/_components/landing-how-it-works';
+import { DesignSlot } from '@/designs/design-slot';
 import { getSignupContext } from '@/lib/api/signup-context';
 import { getSession, isAuthenticatedSession } from '@/lib/auth';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
@@ -20,11 +21,11 @@ export default async function LandingPage() {
   const isAuthenticated = isAuthenticatedSession(session);
 
   return (
-    <>
+    <DesignSlot name="landing" isAuthenticated={isAuthenticated} signupMode={mode}>
       <LandingHero isAuthenticated={isAuthenticated} signupMode={mode} />
       <LandingFeatures />
       <LandingHowItWorks />
       {!isAuthenticated && <LandingCta signupMode={mode} />}
-    </>
+    </DesignSlot>
   );
 }
