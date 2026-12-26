@@ -24,8 +24,8 @@ import { ReconciliationFormDialog } from '@/app/(protected)/credit-cards/_compon
 import { fetchStatements } from '@/app/(protected)/credit-cards/credit-card-actions';
 import { MoneyFigure } from '@/components/money-figure';
 import { RowActionButton } from '@/components/row-action-button';
-import { DesignSlot } from '@/designs/design-slot';
 import { statementProvenance } from '@/designs/provenance';
+import { TableRowMark } from '@/designs/table-row-mark';
 import type { CardReconciliation, StatementPeriod } from '@/lib/api/card-reconciliations';
 import { ANIMATION_FAST, LOADING_DISPLAY_FLOOR_MS } from '@/lib/constants/animations';
 import { useFormatters } from '@/lib/i18n/formatters';
@@ -196,13 +196,11 @@ export function CreditCardReconciliationsSection({
                           return (
                             <TableRow key={`${statement.periodStart}-${statement.periodEnd}`}>
                               <TableCell className="text-paragraph-sm-medium">
-                                <DesignSlot
-                                  name="tableRowMark"
+                                <TableRowMark
                                   kind="statement"
-                                  provenance={statementProvenance(
-                                    statement,
-                                    todayInTimezone(timeZone),
-                                  )}
+                                  getProvenance={() =>
+                                    statementProvenance(statement, todayInTimezone(timeZone))
+                                  }
                                 />
                                 {formatPeriodLabel(statement.periodEnd)}
                               </TableCell>

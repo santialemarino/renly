@@ -19,8 +19,8 @@ import { TableEmptyRow } from '@/components/table-empty-row';
 import { TablePagination } from '@/components/table-pagination';
 import { TableSectionRow } from '@/components/table-section-row';
 import { ROUTES, sharedPotPath } from '@/config/routes';
-import { DesignSlot } from '@/designs/design-slot';
 import { UNKNOWN_PROVENANCE } from '@/designs/provenance';
+import { TableRowMark } from '@/designs/table-row-mark';
 import type { InvestmentCollection } from '@/lib/api/collections';
 import type {
   Investment,
@@ -348,7 +348,7 @@ function InvestmentRow({
       <TableCell className="text-muted-foreground">{investment.id}</TableCell>
       <TableCell className="text-paragraph-sm-medium">
         <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-          <DesignSlot name="tableRowMark" kind="investment" provenance={UNKNOWN_PROVENANCE} />
+          <TableRowMark kind="investment" getProvenance={() => UNKNOWN_PROVENANCE} />
           {investment.name}
           {!investment.isActive && (
             <span

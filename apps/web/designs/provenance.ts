@@ -1,56 +1,57 @@
-import { isReconciliationOwned } from '@/lib/reconciliation';
 import { isIsoDate } from '@/lib/utils/dates';
 
 /*
- * Whether a figure was checked against reality ("confirmed") or is what Renly worked out since the last
- * check ("estimated"), derived only from dates and statuses the web already reads.
+ * What Renly can say about when a figure was last compared with reality, derived only from dates and
+ * statuses the web already reads.
  *
- * `unknown` is its own answer and the default: a figure nobody can vouch for is never called confirmed,
- * and a design shows nothing for it.
+ * `checked` claims one thing: somebody compared this with the real balance on `asOf`. It does not say
+ * the figure is right today: a movement added or backdated since then changes the figure and nothing
+ * marks the check. So a design never shows the mark without its date.
+ *
+ * `estimated` is a figure whose last check is too old, was undone by a later edit, or never happened.
+ * `unknown` is the default: there is nothing on record to say either, and a design shows nothing for it.
  */
 
-// A check older than this no longer vouches for today's figure.
-export const CONFIRMATION_WINDOW_DAYS = 30;
+// How many days after a check a balance still counts as `checked` rather than `estimated`.
+export const CHECK_WINDOW_DAYS = 30;
 
 const MS_PER_DAY = 86_400_000;
 
 export type Provenance =
-  // Checked on `asOf`, `days` ago. The date is part of the fact: say it with the word.
-  | { status: 'confirmed'; asOf: string; days: number }
-  // Worked out since `asOf`, or since the start (`asOf` null) when it was never checked.
+  // Compared with reality on `asOf`, `days` ago.
+  | { status: 'checked'; asOf: string; days: number }
+  // Last compared on `asOf`, or never (`asOf` null).
   | { status: 'estimated'; asOf: string | null; days: number | null }
   | { status: 'unknown' };
 
 export interface ProvenanceSummary {
-  confirmed: number;
+  checked: number;
   estimated: number;
+  // Counted, so a total with a part nobody can speak for never looks fully checked.
   unknown: number;
-  // The oldest check behind the confirmed figures, and the newest check of any.
-  oldestConfirmed: string | null;
+  // The oldest date among the `checked` figures, the one to print beside a mark for all of them.
+  oldestChecked: string | null;
+  // The newest check of any figure, `estimated` ones included.
   latestCheck: string | null;
 }
 
-// A figure with nothing on record to judge it by.
 export const UNKNOWN_PROVENANCE: Provenance = { status: 'unknown' };
 
-// Whole days between two date-only values, on UTC so a clock change never adds or drops one.
-function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(to) - Date.parse(from)) / MS_PER_DAY);
+// Whole days since a date, on UTC so a clock change never adds or drops one. Null for a malformed date
+// or one after `today`: neither can be the date of a check that happened.
+function daysSince(date: string, today: string): number | null {
+  if (!isIsoDate(date) || !isIsoDate(today)) return null;
+  const days = Math.round((Date.parse(today) - Date.parse(date)) / MS_PER_DAY);
+  return days < 0 ? null : days;
 }
 
-// A figure last checked on a date. A check dated after `today`, or a malformed date, proves nothing.
 function fromCheck(checkedOn: string, today: string): Provenance {
-  if (!isIsoDate(checkedOn) || !isIsoDate(today)) return UNKNOWN_PROVENANCE;
-  const days = daysBetween(checkedOn, today);
-  if (days < 0) return UNKNOWN_PROVENANCE;
-  return {
-    status: days <= CONFIRMATION_WINDOW_DAYS ? 'confirmed' : 'estimated',
-    asOf: checkedOn,
-    days,
-  };
+  const days = daysSince(checkedOn, today);
+  if (days === null) return UNKNOWN_PROVENANCE;
+  return { status: days <= CHECK_WINDOW_DAYS ? 'checked' : 'estimated', asOf: checkedOn, days };
 }
 
-// An account's balance: confirmed by its last reconciliation, estimated when it never had one.
+// An account's balance, by the date of its last reconciliation.
 export function accountProvenance(
   account: { lastReconciledDate: string | null },
   today: string,
@@ -59,43 +60,34 @@ export function accountProvenance(
   return fromCheck(account.lastReconciledDate, today);
 }
 
-// A card statement: confirmed once reconciled, until something changes the period underneath it.
+/*
+ * A card statement, by its reconciliation. The API marks that one stale when the period changes under
+ * it, and the period is closed, so the edit is what ends the check and not its age.
+ */
 export function statementProvenance(
   statement: { periodEnd: string; reconciliation: { isStale: boolean } | null },
   today: string,
 ): Provenance {
-  if (!isIsoDate(statement.periodEnd) || !isIsoDate(today)) return UNKNOWN_PROVENANCE;
-  // Of a closed period, so its age does not make it any less checked.
-  const days = Math.max(0, daysBetween(statement.periodEnd, today));
+  const days = daysSince(statement.periodEnd, today);
+  if (days === null) return UNKNOWN_PROVENANCE;
   if (statement.reconciliation === null) return { status: 'estimated', asOf: null, days: null };
   return {
-    status: statement.reconciliation.isStale ? 'estimated' : 'confirmed',
+    status: statement.reconciliation.isStale ? 'estimated' : 'checked',
     asOf: statement.periodEnd,
     days,
   };
 }
 
 /*
- * A movement: only the adjustment a reconciliation posted is backed by a check. The rest are what the user
- * typed, which nothing on the row confirms or denies.
+ * A movement. Only the adjustment an account reconciliation posted comes from a check, on its own date.
+ * A card reconciliation's depends on whether its statement went stale, which the row does not carry, and
+ * the rest is what the user typed: `unknown`.
  */
 export function movementProvenance(
-  entry: { date: string; reconciliationId: number | null; accountReconciliationId: number | null },
+  entry: { date: string; accountReconciliationId: number | null },
   today: string,
 ): Provenance {
-  if (!isReconciliationOwned(entry) || !isIsoDate(entry.date) || !isIsoDate(today)) {
-    return UNKNOWN_PROVENANCE;
-  }
-  return {
-    status: 'confirmed',
-    asOf: entry.date,
-    days: Math.max(0, daysBetween(entry.date, today)),
-  };
-}
-
-// A holding's value: as good as its last snapshot. None on record says nothing either way.
-export function snapshotProvenance(lastSnapshotDate: string | null, today: string): Provenance {
-  return lastSnapshotDate === null ? UNKNOWN_PROVENANCE : fromCheck(lastSnapshotDate, today);
+  return entry.accountReconciliationId === null ? UNKNOWN_PROVENANCE : fromCheck(entry.date, today);
 }
 
 export function summarizeProvenance(items: Provenance[]): ProvenanceSummary {
@@ -104,12 +96,12 @@ export function summarizeProvenance(items: Provenance[]): ProvenanceSummary {
   const checks = items.flatMap((item) =>
     item.status !== 'unknown' && item.asOf !== null ? [item.asOf] : [],
   );
-  const confirmed = items.flatMap((item) => (item.status === 'confirmed' ? [item.asOf] : []));
+  const checked = items.flatMap((item) => (item.status === 'checked' ? [item.asOf] : []));
   return {
-    confirmed: count('confirmed'),
+    checked: count('checked'),
     estimated: count('estimated'),
     unknown: count('unknown'),
-    oldestConfirmed: confirmed.sort()[0] ?? null,
+    oldestChecked: checked.sort()[0] ?? null,
     latestCheck: checks.sort().at(-1) ?? null,
   };
 }

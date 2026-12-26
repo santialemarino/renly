@@ -32,8 +32,8 @@ import { SortableTableHead } from '@/components/sortable-table-head';
 import { TableEmptyRow } from '@/components/table-empty-row';
 import { TableSectionRow } from '@/components/table-section-row';
 import { accountLedgerPath, ROUTES } from '@/config/routes';
-import { DesignSlot } from '@/designs/design-slot';
 import { accountProvenance } from '@/designs/provenance';
+import { TableRowMark } from '@/designs/table-row-mark';
 import type { Account, AccountSortField } from '@/lib/api/accounts';
 import type { ListSection } from '@/lib/api/types';
 import { useTableSort } from '@/lib/hooks/use-table-sort';
@@ -237,10 +237,9 @@ export function AccountsTable({
                         </button>
                       </TableCell>
                       <TableCell className="whitespace-normal wrap-anywhere md:whitespace-nowrap md:wrap-normal text-paragraph-sm-medium">
-                        <DesignSlot
-                          name="tableRowMark"
+                        <TableRowMark
                           kind="account"
-                          provenance={accountProvenance(a, today)}
+                          getProvenance={() => accountProvenance(a, today)}
                         />
                         {a.name}
                         {/* Below `md` the balance, type and currency columns are hidden; they ride

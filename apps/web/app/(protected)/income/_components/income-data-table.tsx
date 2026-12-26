@@ -25,8 +25,8 @@ import { TablePagination } from '@/components/table-pagination';
 import { TableSectionRow } from '@/components/table-section-row';
 import { TruncatingTooltip } from '@/components/truncating-tooltip';
 import { ROUTES } from '@/config/routes';
-import { DesignSlot } from '@/designs/design-slot';
 import { movementProvenance } from '@/designs/provenance';
+import { TableRowMark } from '@/designs/table-row-mark';
 import type { Account } from '@/lib/api/accounts';
 import type { IncomeEntry, IncomeListResponse, IncomeSortField } from '@/lib/api/income';
 import { useTableSort } from '@/lib/hooks/use-table-sort';
@@ -273,10 +273,9 @@ function IncomeRow({
   return (
     <TableRow>
       <TableCell>
-        <DesignSlot
-          name="tableRowMark"
+        <TableRowMark
           kind="income"
-          provenance={movementProvenance(entry, todayInTimezone(timeZone))}
+          getProvenance={() => movementProvenance(entry, todayInTimezone(timeZone))}
         />
         {fmt.date(entry.date)}
       </TableCell>

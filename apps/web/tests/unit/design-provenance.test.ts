@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   accountProvenance,
-  CONFIRMATION_WINDOW_DAYS,
+  CHECK_WINDOW_DAYS,
   movementProvenance,
-  snapshotProvenance,
   statementProvenance,
   summarizeProvenance,
 } from '@/designs/provenance';
@@ -16,14 +15,14 @@ describe('accountProvenance', () => {
   const at = (lastReconciledDate: string | null, today = TODAY) =>
     accountProvenance({ lastReconciledDate }, today);
 
-  it('is confirmed by a recent reconciliation, with its date', () => {
-    expect(at('2026-12-26')).toEqual({ status: 'confirmed', asOf: '2026-12-26', days: 0 });
-    expect(at('2026-12-03')).toEqual({ status: 'confirmed', asOf: '2026-12-03', days: 23 });
+  it('is checked by a recent reconciliation, with its date', () => {
+    expect(at('2026-12-26')).toEqual({ status: 'checked', asOf: '2026-12-26', days: 0 });
+    expect(at('2026-12-03')).toEqual({ status: 'checked', asOf: '2026-12-03', days: 23 });
   });
 
   it('turns estimated the day after the window ends', () => {
-    expect(CONFIRMATION_WINDOW_DAYS).toBe(30);
-    expect(at('2026-11-26')).toEqual({ status: 'confirmed', asOf: '2026-11-26', days: 30 });
+    expect(CHECK_WINDOW_DAYS).toBe(30);
+    expect(at('2026-11-26')).toEqual({ status: 'checked', asOf: '2026-11-26', days: 30 });
     expect(at('2026-11-25')).toEqual({ status: 'estimated', asOf: '2026-11-25', days: 31 });
   });
 
@@ -43,8 +42,8 @@ describe('statementProvenance', () => {
   const at = (reconciliation: { isStale: boolean } | null, periodEnd = '2026-08-20') =>
     statementProvenance({ periodEnd, reconciliation }, TODAY);
 
-  it('stays confirmed however old the period, until something changes it', () => {
-    expect(at({ isStale: false })).toEqual({ status: 'confirmed', asOf: '2026-08-20', days: 128 });
+  it('stays checked however old the period, until something changes it', () => {
+    expect(at({ isStale: false })).toEqual({ status: 'checked', asOf: '2026-08-20', days: 128 });
     expect(at({ isStale: true })).toEqual({ status: 'estimated', asOf: '2026-08-20', days: 128 });
   });
 
@@ -54,19 +53,30 @@ describe('statementProvenance', () => {
   });
 });
 
-describe('snapshotProvenance and movementProvenance', () => {
-  it('says nothing for a holding with no snapshot', () => {
-    expect(snapshotProvenance(null, TODAY)).toEqual(UNKNOWN);
-    expect(snapshotProvenance('2026-12-25', TODAY).status).toBe('confirmed');
-    expect(snapshotProvenance('2026-10-01', TODAY).status).toBe('estimated');
+describe('movementProvenance', () => {
+  const at = (date: string, accountReconciliationId: number | null = 1) =>
+    movementProvenance({ date, accountReconciliationId }, TODAY);
+
+  it('is checked only for the adjustment an account reconciliation posted, within the window', () => {
+    expect(at('2026-12-20')).toEqual({ status: 'checked', asOf: '2026-12-20', days: 6 });
+    expect(at('2026-10-01').status).toBe('estimated');
   });
 
-  it('confirms only the adjustment a reconciliation posted', () => {
-    const entry = { date: '2026-12-20', reconciliationId: null, accountReconciliationId: null };
-    expect(movementProvenance(entry, TODAY)).toEqual(UNKNOWN);
-    const confirmed = { status: 'confirmed', asOf: '2026-12-20', days: 6 };
-    expect(movementProvenance({ ...entry, reconciliationId: 1 }, TODAY)).toEqual(confirmed);
-    expect(movementProvenance({ ...entry, accountReconciliationId: 1 }, TODAY)).toEqual(confirmed);
+  it('says nothing for a card’s adjustment, whose statement may be stale, nor for what was typed', () => {
+    const card = { date: '2026-12-20', reconciliationId: 1, accountReconciliationId: null };
+    expect(movementProvenance(card, TODAY)).toEqual(UNKNOWN);
+    expect(at('2026-12-20', null)).toEqual(UNKNOWN);
+  });
+});
+
+describe('a date after today', () => {
+  it('is unknown in every helper', () => {
+    const date = '2026-12-27';
+    expect(accountProvenance({ lastReconciledDate: date }, TODAY)).toEqual(UNKNOWN);
+    expect(movementProvenance({ date, accountReconciliationId: 1 }, TODAY)).toEqual(UNKNOWN);
+    for (const reconciliation of [null, { isStale: false }, { isStale: true }]) {
+      expect(statementProvenance({ periodEnd: date, reconciliation }, TODAY)).toEqual(UNKNOWN);
+    }
   });
 });
 
@@ -74,27 +84,27 @@ describe('summarizeProvenance', () => {
   it('counts each status and finds the dates', () => {
     expect(
       summarizeProvenance([
-        { status: 'confirmed', asOf: '2026-12-20', days: 6 },
-        { status: 'confirmed', asOf: '2026-12-10', days: 16 },
+        { status: 'checked', asOf: '2026-12-20', days: 6 },
+        { status: 'checked', asOf: '2026-12-10', days: 16 },
         { status: 'estimated', asOf: '2026-09-01', days: 116 },
         { status: 'estimated', asOf: null, days: null },
         { status: 'unknown' },
       ]),
     ).toEqual({
-      confirmed: 2,
+      checked: 2,
       estimated: 2,
       unknown: 1,
-      oldestConfirmed: '2026-12-10',
+      oldestChecked: '2026-12-10',
       latestCheck: '2026-12-20',
     });
   });
 
-  it('confirms nothing when there is nothing', () => {
+  it('calls nothing checked when there is nothing', () => {
     expect(summarizeProvenance([])).toEqual({
-      confirmed: 0,
+      checked: 0,
       estimated: 0,
       unknown: 0,
-      oldestConfirmed: null,
+      oldestChecked: null,
       latestCheck: null,
     });
   });

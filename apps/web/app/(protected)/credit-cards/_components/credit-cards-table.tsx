@@ -43,8 +43,8 @@ import { TableEmptyRow } from '@/components/table-empty-row';
 import { TablePagination } from '@/components/table-pagination';
 import { TruncatingTooltip } from '@/components/truncating-tooltip';
 import { ROUTES } from '@/config/routes';
-import { DesignSlot } from '@/designs/design-slot';
 import { UNKNOWN_PROVENANCE } from '@/designs/provenance';
+import { TableRowMark } from '@/designs/table-row-mark';
 import type { Account } from '@/lib/api/accounts';
 import type { CardSettlement, CreditCard, CreditCardSortField } from '@/lib/api/credit-cards';
 import { ANIMATION_DEFAULT, ANIMATION_FAST } from '@/lib/constants/animations';
@@ -459,11 +459,7 @@ export function CreditCardsTable({
                         </button>
                       </TableCell>
                       <TableCell className="whitespace-normal wrap-anywhere md:whitespace-nowrap md:wrap-normal text-paragraph-sm-medium">
-                        <DesignSlot
-                          name="tableRowMark"
-                          kind="card"
-                          provenance={UNKNOWN_PROVENANCE}
-                        />
+                        <TableRowMark kind="card" getProvenance={() => UNKNOWN_PROVENANCE} />
                         {card.name}
                         {/* Below `md` the balance, day and currency columns are hidden; they ride
                             here, the balance first, as on the accounts table. */}

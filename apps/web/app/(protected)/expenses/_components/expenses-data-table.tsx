@@ -29,8 +29,8 @@ import { TablePagination } from '@/components/table-pagination';
 import { TableSectionRow } from '@/components/table-section-row';
 import { TruncatingTooltip } from '@/components/truncating-tooltip';
 import { ROUTES } from '@/config/routes';
-import { DesignSlot } from '@/designs/design-slot';
 import { movementProvenance } from '@/designs/provenance';
+import { TableRowMark } from '@/designs/table-row-mark';
 import type { Account } from '@/lib/api/accounts';
 import type { CreditCard } from '@/lib/api/credit-cards';
 import type { Expense, ExpenseListResponse, ExpenseSortField } from '@/lib/api/expenses';
@@ -352,10 +352,9 @@ function ExpenseRow({
   return (
     <TableRow>
       <TableCell>
-        <DesignSlot
-          name="tableRowMark"
+        <TableRowMark
           kind="expense"
-          provenance={movementProvenance(expense, todayInTimezone(timeZone))}
+          getProvenance={() => movementProvenance(expense, todayInTimezone(timeZone))}
         />
         {fmt.date(expense.date)}
       </TableCell>
