@@ -23,7 +23,7 @@ export async function LandingCta({ signupMode }: LandingCtaProps) {
     <Section width="narrow" className="pt-16 pb-24">
       <RevealGroup className="flex flex-col items-center gap-y-5 text-center">
         <RevealItem>
-          <h2 className="text-heading-2 text-neutral-950">{t('title')}</h2>
+          <h2 className="text-heading-2 text-foreground">{t('title')}</h2>
         </RevealItem>
         <RevealItem>
           <p className="text-paragraph text-muted-foreground">
@@ -32,14 +32,14 @@ export async function LandingCta({ signupMode }: LandingCtaProps) {
         </RevealItem>
         {inviteOnly ? (
           <RevealItem className="flex flex-wrap items-center justify-center gap-x-3 gap-y-3">
-            <Button asChild blue size="lg">
+            <Button asChild brand size="lg">
               <a href={ROUTES.auth.login}>{tHero('ctaSecondary')}</a>
             </Button>
             <InviteHelp size="lg" />
           </RevealItem>
         ) : (
           <RevealItem>
-            <Button asChild blue size="lg">
+            <Button asChild brand size="lg">
               <a href={ROUTES.auth.signup}>{t('button')}</a>
             </Button>
           </RevealItem>

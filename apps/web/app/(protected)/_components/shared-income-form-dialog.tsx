@@ -838,7 +838,7 @@ export function SharedIncomeFormDialog({
             {t('form.cancel')}
           </Button>
           <Button
-            blue
+            brand
             type="submit"
             form="shared-income-form"
             disabled={form.formState.isSubmitting || blockedNames.length > 0}

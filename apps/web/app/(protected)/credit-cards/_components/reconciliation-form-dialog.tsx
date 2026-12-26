@@ -242,7 +242,7 @@ export function ReconciliationFormDialog({
             {t('form.cancel')}
           </Button>
           <Button
-            blue
+            brand
             type="submit"
             form="reconciliation-form"
             disabled={form.formState.isSubmitting}

@@ -92,7 +92,7 @@ export function WizardShell({
             <span />
           )}
           {primary && (
-            <Button blue onClick={primary.onClick} disabled={pending || primary.disabled}>
+            <Button brand onClick={primary.onClick} disabled={pending || primary.disabled}>
               {pending ? primary.loadingLabel : primary.label}
             </Button>
           )}
@@ -170,8 +170,8 @@ function StepIndicator({ steps, current }: StepIndicatorProps) {
             <span
               className={cn(
                 'grid size-6 shrink-0 place-items-center rounded-full text-paragraph-xs-medium tabular-nums',
-                done && 'bg-blue-800/10 text-blue-800',
-                active && 'bg-blue-800 text-white',
+                done && 'bg-brand/10 text-brand',
+                active && 'bg-brand text-brand-foreground',
                 !done && !active && 'bg-muted text-muted-foreground',
               )}
             >

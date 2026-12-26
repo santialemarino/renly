@@ -34,7 +34,7 @@
 /*
  * Shepherd.js welcome-tour theme (UX-8). Shepherd renders its own DOM outside React, so — like the
  * Recharts treatment above — these are raw selectors mapping its structural classes onto Renly's
- * design tokens (popover surface, border, --radius, type scale, the blue Button look). There is
+ * design tokens (popover surface, border, --radius, type scale, the brand Button look). There is
  * exactly one tour in the app, so styling the base classes directly is unambiguous; the `.renly-tour`
  * class Shepherd adds is kept as a DOM/E2E marker. Motion collapses under reduced-motion at the end.
  */
@@ -115,8 +115,8 @@
   margin: 0;
   padding: 0.5rem 1rem;
   border-radius: var(--radius);
-  background: var(--color-blue-800);
-  color: var(--color-white);
+  background: var(--brand);
+  color: var(--brand-foreground);
   font-size: 0.875rem;
   font-weight: 500;
   transition:
@@ -126,8 +126,8 @@
 }
 
 .shepherd-button:not(:disabled):hover {
-  background: var(--color-blue-900);
-  color: var(--color-white);
+  background: var(--brand-hover);
+  color: var(--brand-foreground);
 }
 
 /* Secondary (Back / Skip) mirrors the app's outline Button so tour CTAs match the checklist CTAs. */
@@ -145,7 +145,7 @@
 /* Keyboard focus parity (ux-motion): every tour button gets a visible ring, none native. */
 .shepherd-button:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-blue-800) 50%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--brand) 50%, transparent);
 }
 
 .shepherd-button.shepherd-button-secondary:focus-visible {

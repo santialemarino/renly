@@ -21,7 +21,7 @@ import { useFormatters } from '@/lib/i18n/formatters';
 // Badge tone per category (outline base — quiet status chips).
 const CATEGORY_CLASS: Record<FeedbackCategory, string> = {
   bug: 'bg-danger-subtle border-danger-border text-danger',
-  idea: 'bg-blue-50 border-blue-200 text-blue-800',
+  idea: 'bg-brand-subtle border-brand-border text-brand',
   question: 'bg-warning-subtle border-warning-border text-warning',
   other: 'text-muted-foreground',
 };

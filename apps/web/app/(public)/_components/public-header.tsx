@@ -19,12 +19,12 @@ export async function PublicHeader() {
   const isAuthenticated = isAuthenticatedSession(session);
 
   return (
-    <header className="sticky top-0 z-40 flex w-full items-center justify-between px-6 py-4 border-b border-neutral-200 bg-background/80 backdrop-blur before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-screen before:bg-background before:content-['']">
+    <header className="sticky top-0 z-40 flex w-full items-center justify-between px-6 py-4 border-b border-border bg-background/80 backdrop-blur before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-screen before:bg-background before:content-['']">
       <Brand name={tCommon('appName')} href={ROUTES.landing} size="md" />
       {/* Named, like every nav landmark: the footer has one too, and two unnamed ones read alike. */}
       <nav aria-label={t('navLabel')} className="flex items-center gap-x-2">
         {isAuthenticated ? (
-          <Button asChild blue size="sm">
+          <Button asChild brand size="sm">
             <a href={ROUTES.home}>{tCommon('goToDashboard')}</a>
           </Button>
         ) : mode === 'invite' ? (
@@ -35,7 +35,7 @@ export async function PublicHeader() {
           </Button>
         ) : (
           <>
-            <Button asChild blue size="sm">
+            <Button asChild brand size="sm">
               <a href={ROUTES.auth.signup}>{t('signup')}</a>
             </Button>
             <Button asChild variant="outline" size="sm">

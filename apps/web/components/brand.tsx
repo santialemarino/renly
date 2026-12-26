@@ -18,7 +18,7 @@ interface BrandProps {
   className?: string;
 }
 
-// Renly wordmark — the blue-800 brand text, shared across the sidebar, public header, and footer.
+// Renly wordmark — the name in the brand colour, shared across the sidebar, public header, and footer.
 export function Brand({ name, href, size = 'md', className }: BrandProps) {
   return (
     <DesignSlot name="wordmark" brandName={name} href={href} size={size}>
@@ -27,7 +27,7 @@ export function Brand({ name, href, size = 'md', className }: BrandProps) {
           {name}
         </InlineLink>
       ) : (
-        <span className={cn('text-blue-800', BRAND_SIZES[size], className)}>{name}</span>
+        <span className={cn('text-brand', BRAND_SIZES[size], className)}>{name}</span>
       )}
     </DesignSlot>
   );

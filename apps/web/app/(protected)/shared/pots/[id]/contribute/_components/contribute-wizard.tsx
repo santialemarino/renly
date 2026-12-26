@@ -344,7 +344,7 @@ export function ContributeWizard({ pot, holdings }: ContributeWizardProps) {
             t('pots.contribute.done.received', { amount: outcome.credited }),
           ]}
           actions={
-            <Button blue asChild>
+            <Button brand asChild>
               <Link href={sharedPotPath(pot.id)}>{t('pots.wizard.openShared')}</Link>
             </Button>
           }

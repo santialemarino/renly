@@ -4,7 +4,7 @@
  * new ✕ picks a kind rather than restyling one; `apps/web/tests/unit/close-controls.test.ts` refuses a
  * lucide X rendered any other way. The ux-motion skill explains why the kinds differ.
  *
- * Every kind shares the icon-button focus language: `outline-none`, a SOLID blue ring for keyboard focus
+ * Every kind shares the icon-button focus language: `outline-none`, a SOLID `ring-ring` for keyboard focus
  * (the same `ring-ring` every button draws) and the focus-bump on the icon, both through the shared
  * `group/close`. What differs is size, colour and hover — and, for a field's ✕, whose ring it is:
  *

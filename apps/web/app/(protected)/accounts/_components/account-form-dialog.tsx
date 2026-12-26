@@ -255,7 +255,7 @@ export function AccountFormDialog({
             {t('form.cancel')}
           </Button>
           <Button
-            blue
+            brand
             type="submit"
             form="account-form"
             disabled={form.formState.isSubmitting}

@@ -147,7 +147,7 @@ export function GroupMoneySettingsDialog({
                       </p>
                     </div>
                     <FormControl>
-                      <Switch blue checked={field.value} onCheckedChange={field.onChange} />
+                      <Switch brand checked={field.value} onCheckedChange={field.onChange} />
                     </FormControl>
                   </div>
                   <FormMessage />
@@ -162,7 +162,7 @@ export function GroupMoneySettingsDialog({
             {t('form.cancel')}
           </Button>
           <Button
-            blue
+            brand
             type="submit"
             form="money-settings-form"
             disabled={form.formState.isSubmitting}

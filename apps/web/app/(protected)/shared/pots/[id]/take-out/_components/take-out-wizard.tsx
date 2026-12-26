@@ -589,7 +589,7 @@ export function TakeOutWizard({
             ...(outcome.movedValue ? [] : [t('pots.takeOut.done.valueWaits')]),
           ]}
           actions={
-            <Button blue asChild>
+            <Button brand asChild>
               <Link href={sharedPotPath(pot.id)}>{t('pots.wizard.openShared')}</Link>
             </Button>
           }

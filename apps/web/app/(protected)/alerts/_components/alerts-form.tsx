@@ -283,7 +283,7 @@ export function AlertsForm({ initialSettings }: AlertsFormProps) {
         </div>
 
         <Button
-          blue
+          brand
           type="submit"
           className="w-full max-w-md lg:max-w-full"
           disabled={form.formState.isSubmitting}

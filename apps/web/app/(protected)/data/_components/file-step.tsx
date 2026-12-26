@@ -54,18 +54,18 @@ export function FileStep({ entity, onSelect, loading }: FileStepProps) {
         disabled={loading}
         className={cn(
           'group/dropzone flex flex-col items-center justify-center w-full p-10 gap-y-3 border-2 border-dashed rounded-xl outline-none transition-colors duration-200',
-          // Focus-visible mirrors hover's blue border but without the bg tint (and no ring), so the
+          // Focus-visible mirrors hover's brand border but without the bg tint (and no ring), so the
           // keyboard cue is clearly present yet distinct from the hover state.
-          'hover:border-blue-700 hover:bg-blue-50/40 focus-visible:border-blue-700 disabled:opacity-50 disabled:pointer-events-none',
-          dragging ? 'border-blue-700 bg-blue-50/40' : 'border-border',
+          'hover:border-brand-interactive hover:bg-brand-subtle/40 focus-visible:border-brand-interactive disabled:opacity-50 disabled:pointer-events-none',
+          dragging ? 'border-brand-interactive bg-brand-subtle/40' : 'border-border',
         )}
       >
         {loading ? (
           <Loader2 className="size-8 text-muted-foreground animate-spin" />
         ) : (
-          // Icon tints to the buttons' blue on hover (animated both ways) — an extra hover-only cue
+          // Icon tints to the brand buttons' colour on hover (animated both ways) — an extra hover-only cue
           // on top of the bg tint, so hover reads even more distinct from focus.
-          <FileUp className="size-8 text-muted-foreground transition-colors duration-200 group-hover/dropzone:text-blue-800" />
+          <FileUp className="size-8 text-muted-foreground transition-colors duration-200 group-hover/dropzone:text-brand" />
         )}
         <span className="text-paragraph-sm-medium">
           {loading ? t('import.upload.loading') : t('import.upload.cta')}
@@ -84,7 +84,7 @@ export function FileStep({ entity, onSelect, loading }: FileStepProps) {
 
       <InlineLink
         href={TEMPLATE_HREFS[entity]}
-        color="blue"
+        color="link"
         download
         className="text-paragraph-xs-medium"
       >

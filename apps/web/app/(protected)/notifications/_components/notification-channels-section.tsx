@@ -146,7 +146,7 @@ export function NotificationChannelsSection({
                   return (
                     <td key={channel} className="py-3 text-center">
                       <Switch
-                        blue
+                        brand
                         surface
                         checked={toggles.value(cell)}
                         onCheckedChange={(next) => toggles.set(cell, next)}
@@ -175,7 +175,7 @@ export function NotificationChannelsSection({
           </span>
         </div>
         <Switch
-          blue
+          brand
           surface
           id={DIGEST_SWITCH_ID}
           data-testid="notification-digest-switch"

@@ -20,7 +20,7 @@ import { describe, expect, it } from 'vitest';
  *      its HSL hue (blue brand values and greys pass);
  *   3. a reference to a palette variable (`var(--color-red-500)`, `text-(--color-red-500)`).
  *
- * Brand blue and the neutrals are other systems and are not policed here.
+ * Brand blue and the neutrals are other systems, policed by `brand-colour-tokens.test.ts`.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));

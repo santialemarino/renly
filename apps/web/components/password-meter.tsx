@@ -35,16 +35,13 @@ const CheckItem = ({ checked, label, isInvalid }: CheckItemProps) => (
       <div
         className={cn(
           'size-2 rounded-full shrink-0 transition-opacity duration-200',
-          isInvalid ? 'bg-destructive' : 'bg-neutral-400',
+          isInvalid ? 'bg-destructive' : 'bg-mid-soft',
           !checked ? 'opacity-100' : 'opacity-0 absolute',
         )}
       />
     </div>
     <span
-      className={cn(
-        'text-paragraph-xs text-neutral-600',
-        isInvalid && !checked && 'text-destructive',
-      )}
+      className={cn('text-paragraph-xs text-mid-alt', isInvalid && !checked && 'text-destructive')}
     >
       {label}
     </span>
@@ -76,14 +73,14 @@ export function PasswordMeter({
   const percentage = STRENGTH_COMPLETION_MAP[strength];
 
   const strengthColors: Record<PasswordStrength, string> = {
-    empty: 'bg-neutral-300',
+    empty: 'bg-accent-3',
     weak: 'bg-warning',
     moderate: 'bg-info',
     strong: 'bg-success',
   };
 
   const strengthTextColors: Record<PasswordStrength, string> = {
-    empty: 'text-neutral-400',
+    empty: 'text-mid-soft',
     weak: 'text-warning',
     moderate: 'text-info',
     strong: 'text-success',
@@ -92,8 +89,8 @@ export function PasswordMeter({
   return (
     <div className={cn('w-full flex flex-col gap-y-3', className)}>
       <div className="flex items-center gap-x-2 text-paragraph-sm">
-        <span className="shrink-0 text-paragraph-xs-medium text-neutral-700">{t('title')}</span>
-        <div className="flex-1 h-1.5 rounded-full bg-neutral-200 overflow-hidden">
+        <span className="shrink-0 text-paragraph-xs-medium text-mid-strong">{t('title')}</span>
+        <div className="flex-1 h-1.5 rounded-full bg-accent-2 overflow-hidden">
           <div
             className={cn(
               'h-full rounded-full transition-all duration-300',
@@ -110,7 +107,7 @@ export function PasswordMeter({
       </div>
 
       <div className="flex flex-col gap-y-1.5">
-        <span className="text-paragraph-xs-medium text-neutral-600">{t('requirements.title')}</span>
+        <span className="text-paragraph-xs-medium text-mid-alt">{t('requirements.title')}</span>
         <div className="flex flex-col gap-y-1">
           {(Object.keys(passingChecks) as PasswordCheck[]).map((check) => (
             <CheckItem

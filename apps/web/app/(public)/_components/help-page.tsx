@@ -15,7 +15,7 @@ export async function HelpPage() {
   return (
     <article className="flex flex-col w-full max-w-3xl self-center px-6 py-16 gap-y-8">
       <header className="flex flex-col gap-y-2">
-        <h1 className="text-heading-2 text-neutral-950">{t('title')}</h1>
+        <h1 className="text-heading-2 text-foreground">{t('title')}</h1>
         <p className="text-paragraph text-muted-foreground">{t('intro')}</p>
       </header>
       <HelpToc

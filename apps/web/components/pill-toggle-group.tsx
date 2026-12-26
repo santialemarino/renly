@@ -22,7 +22,7 @@ interface PillToggleGroupProps {
 }
 
 /*
- * Blue pill-style toggle group used across the dashboard (period picker, distribution, currency).
+ * Brand-filled pill-style toggle group used across the dashboard (period picker, distribution, currency).
  *
  * `shrink-0` is load-bearing. The root needs `overflow-hidden` to clip the items' backgrounds to the
  * pill, and an element with `overflow` other than visible has an automatic minimum size of ZERO in a
@@ -58,7 +58,7 @@ export function PillToggleGroup({
           key={item.value}
           value={item.value}
           className={cn(
-            'border-0 data-[state=on]:bg-blue-800 data-[state=on]:text-white transition-all duration-200 focus-visible:outline-none focus-visible:bg-accent focus-visible:animate-pulse-scale',
+            'border-0 data-[state=on]:bg-brand data-[state=on]:text-brand-foreground transition-all duration-200 focus-visible:outline-none focus-visible:bg-accent focus-visible:animate-pulse-scale',
             itemClassName,
           )}
         >

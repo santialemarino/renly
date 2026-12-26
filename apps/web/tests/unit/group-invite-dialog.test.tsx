@@ -24,10 +24,10 @@ vi.mock('@repo/ui/components', () => {
     return <input ref={ref} {...props} />;
   });
   return {
-    Button: (props: ComponentProps<'button'> & { blue?: boolean }) => (
+    Button: (props: ComponentProps<'button'> & { brand?: boolean }) => (
       <button
         type="button"
-        {...Object.fromEntries(Object.entries(props).filter(([name]) => name !== 'blue'))}
+        {...Object.fromEntries(Object.entries(props).filter(([name]) => name !== 'brand'))}
       />
     ),
     Dialog: ({ open, children }: { open: boolean; children: ReactNode }) =>

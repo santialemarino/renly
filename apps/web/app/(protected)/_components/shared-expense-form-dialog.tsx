@@ -714,7 +714,7 @@ export function SharedExpenseFormDialog({
             {t('form.cancel')}
           </Button>
           <Button
-            blue
+            brand
             type="submit"
             form="shared-expense-form"
             disabled={form.formState.isSubmitting || blockedNames.length > 0}

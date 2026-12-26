@@ -13,14 +13,14 @@ function Calendar({
   showOutsideDays = true,
   captionLayout = 'label',
   buttonVariant = 'ghost',
-  blue = false,
+  brand = false,
   locale,
   formatters,
   components,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>['variant'];
-  blue?: boolean;
+  brand?: boolean;
 }) {
   const defaultClassNames = getDefaultClassNames();
 
@@ -95,22 +95,22 @@ function Calendar({
         ),
         range_start: cn(
           'relative rounded-(--cell-radius)',
-          blue ? 'bg-blue-50' : 'bg-muted',
+          brand ? 'bg-brand-subtle' : 'bg-muted',
           defaultClassNames.range_start,
         ),
         range_middle: cn(
           'rounded-(--cell-radius)',
-          blue ? 'bg-blue-50' : 'bg-muted',
+          brand ? 'bg-brand-subtle' : 'bg-muted',
           defaultClassNames.range_middle,
         ),
         range_end: cn(
           'relative rounded-(--cell-radius)',
-          blue ? 'bg-blue-50' : 'bg-muted',
+          brand ? 'bg-brand-subtle' : 'bg-muted',
           defaultClassNames.range_end,
         ),
         today: cn(
           'rounded-(--cell-radius) text-foreground data-[selected=true]:rounded-none',
-          blue ? 'bg-blue-50' : 'bg-muted',
+          brand ? 'bg-brand-subtle' : 'bg-muted',
           defaultClassNames.today,
         ),
         outside: cn(
@@ -136,7 +136,7 @@ function Calendar({
 
           return <ChevronDownIcon className={cn('size-4', className)} {...props} />;
         },
-        DayButton: ({ ...props }) => <CalendarDayButton locale={locale} blue={blue} {...props} />,
+        DayButton: ({ ...props }) => <CalendarDayButton locale={locale} brand={brand} {...props} />,
         WeekNumber: ({ children, ...props }) => {
           return (
             <td {...props}>
@@ -158,9 +158,9 @@ function CalendarDayButton({
   day,
   modifiers,
   locale,
-  blue = false,
+  brand = false,
   ...props
-}: React.ComponentProps<typeof DayButton> & { locale?: Partial<Locale>; blue?: boolean }) {
+}: React.ComponentProps<typeof DayButton> & { locale?: Partial<Locale>; brand?: boolean }) {
   const defaultClassNames = getDefaultClassNames();
 
   const ref = React.useRef<HTMLButtonElement>(null);
@@ -186,17 +186,17 @@ function CalendarDayButton({
       className={cn(
         'relative z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal transition-all duration-200 [&>span]:text-xs [&>span]:opacity-70',
         'group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-20',
-        blue
-          ? 'group-data-[focused=true]/day:border-blue-700 group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-blue-700/30'
+        brand
+          ? 'group-data-[focused=true]/day:border-brand-interactive group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-brand-interactive/30'
           : 'group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring',
         'data-[range-middle=true]:text-foreground',
-        blue
+        brand
           ? [
-              'data-[range-end=true]:bg-blue-800 data-[range-end=true]:text-white',
-              'data-[range-start=true]:bg-blue-800 data-[range-start=true]:text-white',
-              'data-[range-middle=true]:bg-blue-50',
-              'data-[selected-single=true]:bg-blue-800 data-[selected-single=true]:text-white',
-              'hover:bg-blue-50',
+              'data-[range-end=true]:bg-brand data-[range-end=true]:text-brand-foreground',
+              'data-[range-start=true]:bg-brand data-[range-start=true]:text-brand-foreground',
+              'data-[range-middle=true]:bg-brand-subtle',
+              'data-[selected-single=true]:bg-brand data-[selected-single=true]:text-brand-foreground',
+              'hover:bg-brand-subtle',
             ]
           : [
               'data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground',

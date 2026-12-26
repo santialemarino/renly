@@ -351,7 +351,7 @@ export function PaymentObligationFormDialog({
             {t('form.cancel')}
           </Button>
           <Button
-            blue
+            brand
             type="submit"
             form="payment-obligation-form"
             disabled={form.formState.isSubmitting}

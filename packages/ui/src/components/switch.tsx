@@ -7,14 +7,14 @@ import { cn } from '@repo/ui/lib';
 
 interface SwitchProps extends React.ComponentProps<typeof SwitchPrimitive.Root> {
   thumbClassName?: string;
-  blue?: boolean;
+  brand?: boolean;
   surface?: boolean;
 }
 
 function Switch({
   className,
   thumbClassName,
-  blue = false,
+  brand = false,
   surface = false,
   ...props
 }: SwitchProps) {
@@ -26,8 +26,8 @@ function Switch({
         surface
           ? 'data-[state=unchecked]:bg-muted data-[state=unchecked]:border-border'
           : 'data-[state=unchecked]:bg-input data-[state=unchecked]:border-transparent',
-        blue
-          ? 'data-[state=checked]:bg-blue-800 data-[state=checked]:border-blue-800 data-[state=checked]:focus-visible:ring-blue-800/20 data-[state=checked]:focus-visible:border-blue-800/50'
+        brand
+          ? 'data-[state=checked]:bg-brand data-[state=checked]:border-brand data-[state=checked]:focus-visible:ring-brand/20 data-[state=checked]:focus-visible:border-brand/50'
           : 'data-[state=checked]:bg-primary data-[state=checked]:border-primary',
         className,
       )}

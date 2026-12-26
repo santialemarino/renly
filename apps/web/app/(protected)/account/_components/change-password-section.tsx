@@ -91,7 +91,7 @@ export function ChangePasswordSection() {
                     passwordToggleLabel={tCommon('form.togglePassword')}
                     autoComplete="current-password"
                     surface
-                    blueEye
+                    brandEye
                   />
                 </FormControl>
                 <FormMessage />
@@ -111,7 +111,7 @@ export function ChangePasswordSection() {
                     type="password"
                     autoComplete="new-password"
                     surface
-                    blueEye
+                    brandEye
                     passwordToggleLabel={tCommon('form.togglePassword')}
                   />
                 </FormControl>
@@ -137,7 +137,7 @@ export function ChangePasswordSection() {
                     type="password"
                     autoComplete="new-password"
                     surface
-                    blueEye
+                    brandEye
                     passwordToggleLabel={tCommon('form.togglePassword')}
                   />
                 </FormControl>
@@ -146,7 +146,7 @@ export function ChangePasswordSection() {
             )}
           />
 
-          <Button blue type="submit" className="self-start" disabled={form.formState.isSubmitting}>
+          <Button brand type="submit" className="self-start" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? t('password.cta.loading') : t('password.cta.label')}
           </Button>
         </form>

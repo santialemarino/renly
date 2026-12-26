@@ -286,7 +286,7 @@ export function TransferFormDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {tForm('cancel')}
           </Button>
-          <Button blue type="submit" form="transfer-form" disabled={form.formState.isSubmitting}>
+          <Button brand type="submit" form="transfer-form" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? t('form.saveLoading') : t('form.saveLabel')}
           </Button>
         </DialogFooter>

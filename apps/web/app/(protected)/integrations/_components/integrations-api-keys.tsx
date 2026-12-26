@@ -139,11 +139,11 @@ export function IntegrationsApiKeys({ initialKeys }: IntegrationsApiKeysProps) {
 
             <DialogFooter>
               {rawKey ? (
-                <Button blue onClick={() => handleDialogClose(false)}>
+                <Button brand onClick={() => handleDialogClose(false)}>
                   {t('apiKeys.dialog.done')}
                 </Button>
               ) : (
-                <Button blue onClick={handleCreate} disabled={creating}>
+                <Button brand onClick={handleCreate} disabled={creating}>
                   {creating ? t('apiKeys.dialog.creating') : t('apiKeys.dialog.create')}
                 </Button>
               )}

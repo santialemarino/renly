@@ -116,7 +116,7 @@ export function AccountDangerZone({ email }: AccountDangerZoneProps) {
                 onChange={(e) => setPassword(e.target.value)}
                 surface
                 autoComplete="current-password"
-                blueEye
+                brandEye
               />
             </div>
             <div className="flex flex-col gap-y-1.5">

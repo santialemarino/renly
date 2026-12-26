@@ -8,11 +8,11 @@ import { cn } from '@repo/ui/lib';
 
 function Checkbox({
   className,
-  blue = false,
+  brand = false,
   onKeyDown,
   onCheckedChange,
   ...props
-}: React.ComponentProps<typeof CheckboxPrimitive.Root> & { blue?: boolean }) {
+}: React.ComponentProps<typeof CheckboxPrimitive.Root> & { brand?: boolean }) {
   // Radix checkbox only responds to Space. Add Enter key support.
   const handleKeyDown = React.useCallback(
     (e: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -33,8 +33,8 @@ function Checkbox({
       onCheckedChange={onCheckedChange}
       className={cn(
         'peer bg-input size-4 shrink-0 rounded-sm border shadow-xs transition-all duration-200 outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-destructive/20 aria-invalid:border-destructive',
-        blue
-          ? 'border-blue-800/50 data-[state=checked]:bg-blue-800 data-[state=checked]:text-white data-[state=checked]:border-blue-800 focus-visible:border-blue-800 focus-visible:ring-blue-800/50'
+        brand
+          ? 'border-brand/50 data-[state=checked]:bg-brand data-[state=checked]:text-brand-foreground data-[state=checked]:border-brand focus-visible:border-brand focus-visible:ring-brand/50'
           : 'border-border-3 data-[state=checked]:bg-contrast data-[state=checked]:text-background data-[state=checked]:border-contrast focus-visible:border-ring focus-visible:ring-ring',
         className,
       )}

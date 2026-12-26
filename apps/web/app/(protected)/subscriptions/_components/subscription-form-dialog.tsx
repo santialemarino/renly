@@ -269,7 +269,7 @@ export function SubscriptionFormDialog({
             {t('form.cancel')}
           </Button>
           <Button
-            blue
+            brand
             type="submit"
             form="subscription-form"
             disabled={form.formState.isSubmitting}

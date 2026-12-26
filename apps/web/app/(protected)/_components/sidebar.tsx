@@ -54,7 +54,7 @@ import { ANIMATION_DEFAULT, ANIMATION_FAST } from '@/lib/constants/animations';
 
 /** Shared interactive states for all nav items (main buttons and sub-buttons). */
 const NAV_ITEM_STYLES =
-  'hover:bg-gray-100 active:bg-gray-200 focus-visible:bg-gray-100 focus-visible:outline-none focus-visible:ring-0 data-[active=true]:bg-blue-800 data-[active=true]:text-white data-[active=true]:hover:bg-blue-900 data-[active=true]:active:bg-blue-950 data-[active=true]:focus-visible:bg-blue-900';
+  'hover:bg-sidebar-hover active:bg-sidebar-pressed focus-visible:bg-sidebar-hover focus-visible:outline-none focus-visible:ring-0 data-[active=true]:bg-brand data-[active=true]:text-brand-foreground data-[active=true]:hover:bg-brand-hover data-[active=true]:active:bg-brand-active data-[active=true]:focus-visible:bg-brand-hover';
 
 /** Extra styles for SidebarMenuSubButton: hover text color (matching the main button primitive), transition, and svg icon animation. */
 const SUB_BUTTON_EXTRAS =
@@ -227,8 +227,8 @@ export function AppSidebar({
         {/* The global quick-add's trigger (X4) — the forms it opens are owned by the layout's
             QuickAddProvider, outside this sidebar, so they survive the mobile sheet closing. Its own
             group above the nav and separated from it, because it is an ACTION rather than a
-            destination: an always-blue row sitting inside the nav list would read as the item that is
-            currently active, which is what the same blue means one line below. Its label is centred
+            destination: an always brand-filled row sitting inside the nav list would read as the item that is
+            currently active, which is what the same fill means one line below. Its label is centred
             like every other Add button in the app for the same reason — the nav items are left-aligned
             icon+label rows. Never behind progressive disclosure: recording an expense is the first
             thing a newcomer does. */}
@@ -274,7 +274,7 @@ export function AppSidebar({
                         NAV_ITEM_STYLES,
                         !finances.active &&
                           'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
-                        finances.active && 'bg-gray-100',
+                        finances.active && 'bg-sidebar-hover',
                       )}
                     >
                       <Wallet />
@@ -309,7 +309,7 @@ export function AppSidebar({
                                 'h-8 text-paragraph-sm-medium cursor-pointer',
                                 NAV_ITEM_STYLES,
                                 SUB_BUTTON_EXTRAS,
-                                commitments.active && 'bg-gray-100',
+                                commitments.active && 'bg-sidebar-hover',
                                 !commitments.active &&
                                   'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
                               )}
@@ -350,7 +350,7 @@ export function AppSidebar({
                         NAV_ITEM_STYLES,
                         !portfolio.active &&
                           'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
-                        portfolio.active && 'bg-gray-100',
+                        portfolio.active && 'bg-sidebar-hover',
                       )}
                     >
                       <TrendingUp />
@@ -390,7 +390,7 @@ export function AppSidebar({
                         NAV_ITEM_STYLES,
                         !shared.active &&
                           'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
-                        shared.active && 'bg-gray-100',
+                        shared.active && 'bg-sidebar-hover',
                       )}
                     >
                       <Users />
@@ -425,7 +425,7 @@ export function AppSidebar({
                         NAV_ITEM_STYLES,
                         !settings.active &&
                           'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
-                        settings.active && 'bg-gray-100',
+                        settings.active && 'bg-sidebar-hover',
                       )}
                     >
                       <Settings />
@@ -461,7 +461,7 @@ export function AppSidebar({
                           NAV_ITEM_STYLES,
                           !admin.active &&
                             'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
-                          admin.active && 'bg-gray-100',
+                          admin.active && 'bg-sidebar-hover',
                         )}
                       >
                         <ShieldCheck />
