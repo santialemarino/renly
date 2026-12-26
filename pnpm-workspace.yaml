@@ -7,7 +7,12 @@ packages:
 #
 # glob arrives only through Sentry's bundler plugins, which ask for ^13: every 13.x has an open advisory and
 # the first clean release is a 14. Scoped to those two parents, and to be dropped once Sentry moves on.
+#
+# css-select and css-what arrive only through svgo 3 (the SVG loader's optimiser), whose ranges stop short of
+# the releases that fix css-what and domutils. Scoped to svgo, and to be dropped once svgr takes a newer svgo.
 overrides:
-  vite: ^6.4.5
+  vite: ^6.4.6
   '@sentry/bundler-plugin-core>glob': ^14.0.6
   '@sentry/bundler-plugins>glob': ^14.0.6
+  'svgo>css-select': ^7.0.0
+  'svgo>css-what': ^8.1.0
