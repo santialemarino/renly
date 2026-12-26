@@ -46,16 +46,16 @@ For full conventions (selectors, auth, fixtures, `playwright-cli` workflow), see
 
 ## Design preview
 
-The same screens drawn in another look, on a developer's machine only. Off by default; off, nothing of it reaches the browser.
+The same screens drawn in another look, on a developer's machine only. Off by default. Off, the browser requests no design's code, stylesheet or font, and not the switcher. What it still gets is the plumbing: the small modules that mark where a design may draw and return the app's look, and the switcher's translated labels.
 
 **Turn it on:** set `DESIGN_PREVIEW=true` in `apps/web/.env` with a local `NEXTAUTH_URL`, and restart the server. A round button at the right edge opens the switcher: the design, light or dark, and a replay of the page's motion. The choice is kept in two cookies.
 
-**Add a design:** create `designs/<slug>/` and add its one line to `designs/registry.ts` (`tests/unit/design-registry.test.ts` fails when the two disagree).
+**Add a design:** create `designs/<slug>/`, then add one line to `designs/registry.ts` (the manifest, which the server reads) and one to `designs/slot-loaders.ts` (`'<slug>': () => import('@/designs/<slug>/slots')`, which only the browser's preview code reads). `tests/unit/design-registry.test.ts` fails when folder and lists disagree.
 
-- `index.ts` exports the manifest (`DesignManifest` in `designs/types.ts`): slug, label, themes, every file the browser may ask for (`assets`), which of them are stylesheets, and `loadSlots`.
+- `index.ts` exports the manifest (`DesignManifest` in `designs/types.ts`): slug, label, themes, every file the browser may ask for (`assets`), and which of them are stylesheets. It never imports the slots: the server reads the manifest on every page, and would put them among every visitor's scripts.
 - `design.css` is plain CSS outside any `@layer`, so it wins over Tailwind's utilities. Every selector carries `[data-design='<slug>']`, and the token block is `:root[data-design='<slug>']` so it outranks the app's `:root`. Dark is `[data-theme='dark']`, never a `dark:` utility. Restyle through the tokens and the components' `data-slot` attributes. A font's `@font-face` points at `/design-assets/<slug>/<file>`.
-- `slots/index.tsx` exports `slots`: the components this design draws in place of the app's, typed by `DesignSlots`. A slot left out keeps the app's look. Each gets data and handlers its container already worked out, plus the app's own rendering as `children`; it never fetches, writes or calculates money.
-- `designs/provenance.ts` says whether a figure is confirmed or estimated. When it answers `unknown`, show nothing.
+- `slots/index.tsx` starts with `'use client';` on its first line, as does every file under `slots/` that uses a hook or a handler, and exports `slots`: the components this design draws in place of the app's, typed by `DesignSlots`. A slot left out keeps the app's look. Each gets data and handlers its container already worked out, plus the app's own rendering as `children`; it never fetches, writes or calculates money.
+- `designs/provenance.ts` says when a figure was last compared with reality. `checked` means that and no more (later movements do not undo it), so print its date beside the mark, always. When it answers `unknown`, show nothing; a total with an `unknown` part is never shown as all checked.
 
 ## Structure
 

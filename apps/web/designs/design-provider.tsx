@@ -6,7 +6,7 @@ import { COOKIE_MAX_AGE_1_YEAR } from '@/config/constants';
 import { CURRENT_DESIGN, DESIGN_COOKIE, DESIGN_THEME_COOKIE } from '@/designs/constants';
 import { DesignSlotsContext } from '@/designs/design-context';
 import { DesignSwitcher } from '@/designs/design-switcher';
-import { DESIGNS } from '@/designs/registry';
+import { SLOT_LOADERS } from '@/designs/slot-loaders';
 import type { DesignOption, DesignTheme } from '@/designs/types';
 
 interface SlotsProviderProps {
@@ -18,10 +18,10 @@ interface SlotsProviderProps {
  * design's slots arrive together: a slot that first appears later (a dialog) never suspends the page.
  */
 const SLOT_PROVIDERS = new Map(
-  DESIGNS.map((design) => [
-    design.slug,
+  Object.entries(SLOT_LOADERS).map(([slug, loadSlots]) => [
+    slug,
     lazy(async () => {
-      const { slots } = await design.loadSlots();
+      const { slots } = await loadSlots();
       return {
         default: ({ children }: SlotsProviderProps) => (
           <DesignSlotsContext.Provider value={slots}>{children}</DesignSlotsContext.Provider>

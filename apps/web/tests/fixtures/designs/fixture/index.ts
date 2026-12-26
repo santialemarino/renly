@@ -7,5 +7,4 @@ export const fixtureDesign: DesignManifest = {
   themes: ['light', 'dark'],
   assets: [{ path: 'design.css', contentType: 'text/css; charset=utf-8' }],
   stylesheets: ['design.css'],
-  loadSlots: () => import('./slots'),
 };

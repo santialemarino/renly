@@ -7,13 +7,14 @@ import { DESIGN_COOKIE, DESIGN_THEME_COOKIE } from '@/designs/constants';
 import { DesignSlotsContext } from '@/designs/design-context';
 import { DesignProvider } from '@/designs/design-provider';
 import { DesignSlot } from '@/designs/design-slot';
+import { TableRowMark } from '@/designs/table-row-mark';
 import type { DesignSlots } from '@/designs/types';
 import { useReconcileMoment } from '@/designs/use-reconcile-moment';
 import messages from '../../translations/en.json';
 import { slots as fixtureSlots } from '../fixtures/designs/fixture/slots';
 
-vi.mock('@/designs/registry', async () => ({
-  DESIGNS: [(await import('../fixtures/designs/fixture')).fixtureDesign],
+vi.mock('@/designs/slot-loaders', () => ({
+  SLOT_LOADERS: { fixture: () => import('../fixtures/designs/fixture/slots') },
 }));
 
 // The running jsdom, which Vitest leaves on the global.
@@ -68,6 +69,22 @@ describe('DesignSlot', () => {
   });
 });
 
+describe('TableRowMark', () => {
+  const getProvenance = vi.fn(() => ({ status: 'checked', asOf: '2026-12-20', days: 6 }) as const);
+  const mark = <TableRowMark kind="account" getProvenance={getProvenance} />;
+
+  it('works nothing out, and adds nothing, with no design to draw it', () => {
+    expect(render(mark).container.innerHTML).toBe('');
+    expect(render(withSlots({}, mark)).container.innerHTML).toBe('');
+    expect(getProvenance).not.toHaveBeenCalled();
+  });
+
+  it('hands the design the row’s provenance', () => {
+    render(withSlots(fixtureSlots, mark));
+    expect(screen.getByTestId('fixture-mark').textContent).toBe('account 2026-12-20');
+  });
+});
+
 describe('EntryFormLead', () => {
   const fields = {
     controls: <u>controls</u>,
@@ -118,6 +135,13 @@ describe('useReconcileMoment', () => {
     act(() => result.current.finish(figures));
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
     expect(result.current.figures).toBeNull();
+  });
+
+  it('closes it when the save came back with no figures, design or not', () => {
+    const onOpenChange = vi.fn();
+    const { result } = moment({ reconcileMoment: () => null }, onOpenChange);
+    act(() => result.current.finish(null));
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it('keeps it open on the figures when one does, and forgets them on the next opening', () => {

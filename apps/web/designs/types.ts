@@ -14,6 +14,10 @@ import type { EntryType } from '@/lib/constants/entries';
  * them through `useFormatters` inside a `MoneyFigure`), translated labels, and handlers. It never
  * fetches, writes or works out money. Props cross from server components, so what a server component
  * passes must be serialisable: an element, not a component; no function.
+ *
+ * Provenance: a mark for `checked` prints its date (`asOf`, or a summary's `oldestChecked`) beside it,
+ * always, and a summary with anything `estimated` or `unknown` is never shown as all checked. For
+ * `unknown` alone, show nothing.
  */
 
 export type DesignTheme = 'light' | 'dark';
@@ -24,6 +28,7 @@ export interface DesignAsset {
   contentType: string;
 }
 
+// Read by the server too, so it never leads to a component: the slots go in `slot-loaders.ts`.
 export interface DesignManifest {
   // The folder's name, the cookie's value and the `data-design` attribute.
   slug: string;
@@ -34,7 +39,6 @@ export interface DesignManifest {
   assets: readonly DesignAsset[];
   // Which of the assets the root layout links as stylesheets.
   stylesheets: readonly string[];
-  loadSlots: () => Promise<{ slots: DesignSlots }>;
 }
 
 // What the switcher needs to know about a design.
@@ -88,7 +92,7 @@ export interface AppShellSlotProps {
   notifications: { items: AppNotification[]; unread: number };
   feedback: { open: boolean; onOpenChange: (open: boolean) => void };
   logout: { pending: boolean; onLogout: () => void };
-  // The accounts' provenance; null when it could not be read.
+  // Of every account in the cash total; null when it could not be read.
   provenance: ProvenanceSummary | null;
   // The bar that answers a slow navigation: sticky and zero height, so it goes at the top of the column.
   progress: ReactNode;
@@ -119,6 +123,7 @@ export interface WordmarkSlotProps {
 
 export interface TableRowMarkSlotProps {
   kind: 'account' | 'card' | 'statement' | 'investment' | 'expense' | 'income';
+  // Never a bare mark: `checked` goes with its date.
   provenance: Provenance;
 }
 
@@ -128,7 +133,7 @@ export interface NetWorthHeroSlotProps {
   overview: DashboardOverview;
   // Income minus expenses over the period on screen.
   netCashFlow: number;
-  // The accounts' provenance; null when it could not be read. Cards and holdings carry none here.
+  // Of every account in the cash total; null when it could not be read. Cards and holdings carry none.
   provenance: ProvenanceSummary | null;
 }
 
@@ -148,7 +153,7 @@ export interface NetWorthChartSlotProps {
   // Null when the chart draws one series.
   ownLabel: string | null;
   points: NetWorthChartPoint[];
-  // The accounts' provenance; null when it could not be read or does not apply (`portfolio`).
+  // Of every account in the cash total; null when it could not be read or does not apply (`portfolio`).
   provenance: ProvenanceSummary | null;
 }
 
@@ -165,7 +170,7 @@ export interface CompositionChartSlotProps {
   title: string;
   emptyLabel: string;
   segments: CompositionSegment[];
-  // Of the accounts, so of the `cash` segment only; null when it could not be read.
+  // Of every account in the `cash` segment; null when it could not be read.
   cashProvenance: ProvenanceSummary | null;
 }
 
@@ -217,7 +222,7 @@ export interface ReconcileMomentSlotProps {
   accountName: string | null;
   currencyCode: string;
   asOf: string;
-  // What Renly had worked out, what the user confirmed, and `after - before` as the form showed it.
+  // What Renly had worked out, what the user typed, and `after - before`, as the API saved them.
   before: string;
   after: string;
   difference: string;
