@@ -1,0 +1,347 @@
+/*
+ * Trazo: the public pages. The landing is a drawing being finished; the help and legal pages keep their
+ * own layout on the same paper.
+ */
+
+[data-design='trazo'][data-theme='dark'] [data-public] {
+  --background: var(--tz-ground);
+}
+
+[data-design='trazo'] .tz-landing {
+  --tz-side: clamp(20px, 6vw, 96px);
+
+  display: grid;
+  overflow: clip;
+}
+
+[data-design='trazo'] .tz-landing h2 {
+  font-size: clamp(1.625rem, 3vw, 2.5rem);
+  font-weight: 740;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+[data-design='trazo'] .tz-land-hero {
+  position: relative;
+  display: flex;
+  min-height: min(88svh, 860px);
+  padding: clamp(48px, 9vh, 104px) var(--tz-side) clamp(200px, 26vw, 330px);
+  isolation: isolate;
+  background: var(--tz-trace);
+}
+
+[data-design='trazo'][data-theme='dark'] .tz-land-hero {
+  background: var(--tz-ground);
+}
+
+[data-design='trazo'] .tz-land-hero .tz-elevation {
+  right: var(--tz-side);
+  left: auto;
+}
+
+[data-design='trazo'] .tz-land-promise {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+}
+
+[data-design='trazo'] .tz-land-promise h1 {
+  font-size: clamp(2.375rem, 7.4vw, 6.75rem);
+  font-weight: 780;
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+[data-design='trazo'] .tz-land-promise h1 > span {
+  display: block;
+  text-wrap: balance;
+}
+
+[data-design='trazo'] .tz-land-promise h1 .tz-pen {
+  color: var(--tz-pencil);
+  font-variation-settings: var(--tz-pen);
+  font-weight: 380;
+}
+
+[data-design='trazo'] .tz-land-promise p {
+  max-width: 54ch;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+[data-design='trazo'] .tz-land-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+
+/* --- The sample sheet --- */
+
+[data-design='trazo'] .tz-land-account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  padding: clamp(64px, 11vw, 144px) var(--tz-side);
+  gap: 40px clamp(40px, 8vw, 128px);
+  border-top: 2px solid var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-land-aside {
+  align-self: start;
+}
+
+[data-design='trazo'] .tz-land-aside > p {
+  max-width: 46ch;
+  margin-block: 16px 22px;
+  color: var(--tz-pencil);
+}
+
+[data-design='trazo'] .tz-land-aside ul {
+  display: grid;
+  max-width: 46ch;
+  gap: 8px;
+  color: var(--tz-pencil);
+  font-size: 0.9375rem;
+}
+
+[data-design='trazo'] .tz-land-aside li > span {
+  margin-right: 8px;
+  font-size: 1.0625rem;
+}
+
+[data-design='trazo'] .tz-land-pencil {
+  font-variation-settings: var(--tz-pen);
+}
+
+[data-design='trazo'] .tz-land-ink {
+  color: var(--tz-ink);
+  font-weight: 740;
+}
+
+[data-design='trazo'] .tz-land-ink .tz-mark {
+  vertical-align: -1px;
+}
+
+[data-design='trazo'] .tz-land-sheet figcaption {
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--tz-ink);
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+}
+
+[data-design='trazo'] .tz-land-sheet dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: clamp(12px, 2vw, 22px) 0;
+  gap: 0 16px;
+  border-bottom: 1px solid var(--tz-hair);
+  font-size: clamp(1.0625rem, 2.1vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+[data-design='trazo'] .tz-land-sheet dt > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+[data-design='trazo'] .tz-land-sheet dt .tz-mark {
+  width: 13px;
+  height: 13px;
+}
+
+[data-design='trazo'] .tz-land-ink small {
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+[data-design='trazo'] .tz-land-sheet dd {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+[data-design='trazo'] .tz-land-sheet [data-owed] dd {
+  color: var(--tz-red);
+}
+
+[data-design='trazo'] .tz-land-sheet dl > [data-total] {
+  border-top: 1.5px solid var(--tz-ink);
+  border-bottom: 5px double var(--tz-ink);
+  margin-top: -1px;
+  font-size: clamp(1.25rem, 3vw, 2.5rem);
+  font-weight: 780;
+}
+
+[data-design='trazo'] .tz-land-sheet small {
+  color: var(--tz-pencil);
+  font-size: 0.45em;
+  font-weight: 560;
+}
+
+/* Each line is inked as it is scrolled past. Where that cannot be done, the sheet is already in ink. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-design='trazo'] .tz-land-sheet dl > div {
+      view-timeline: --tz-line block;
+    }
+
+    [data-design='trazo'] .tz-land-sheet dl > div > :is(dt, dd) {
+      animation: tz-inked linear both;
+      animation-timeline: --tz-line;
+      animation-range: cover 18% cover 42%;
+    }
+
+    [data-design='trazo'] .tz-land-sheet dt > span {
+      animation: tz-show linear both;
+      animation-timeline: --tz-line;
+      animation-range: cover 36% cover 46%;
+    }
+  }
+}
+
+@keyframes tz-inked {
+  from {
+    color: var(--tz-pencil);
+    font-variation-settings: var(--tz-pen);
+    font-weight: 400;
+  }
+}
+
+/* --- Reasons and steps --- */
+
+[data-design='trazo'] :is(.tz-land-rows, .tz-land-steps) {
+  padding: clamp(56px, 8vw, 104px) var(--tz-side);
+  border-top: 1px solid var(--tz-line);
+}
+
+[data-design='trazo'] .tz-land-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+  gap: 32px clamp(32px, 5vw, 80px);
+}
+
+[data-design='trazo'] .tz-land-rows dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  padding: 18px 0;
+  gap: 4px 32px;
+  border-top: 1px solid var(--tz-hair);
+}
+
+[data-design='trazo'] .tz-land-rows dl > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+[data-design='trazo'] .tz-land-rows dt {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+[data-design='trazo'] :is(.tz-land-rows dd, .tz-land-steps p) {
+  max-width: 62ch;
+  color: var(--tz-pencil);
+  line-height: 1.6;
+}
+
+[data-design='trazo'] .tz-land-steps {
+  background: var(--tz-ground);
+}
+
+[data-design='trazo'][data-theme='dark'] .tz-land-steps {
+  background: var(--tz-sheet);
+}
+
+[data-design='trazo'] .tz-land-steps ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 40px;
+  gap: 32px 0;
+}
+
+[data-design='trazo'] .tz-land-steps li {
+  padding: 18px 24px 0 0;
+  border-top: 2px solid var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-land-steps li > span {
+  position: relative;
+  display: block;
+  font-size: 2.5rem;
+  font-weight: 780;
+  line-height: 1;
+}
+
+/* The step stands on the line, like a measure. */
+[data-design='trazo'] .tz-land-steps li > span::before {
+  content: '';
+  position: absolute;
+  top: -26px;
+  left: 0;
+  height: 14px;
+  border-left: 2px solid var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-land-steps h3 {
+  margin: 14px 0 6px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+[data-design='trazo'] .tz-land-steps p {
+  font-size: 0.9375rem;
+}
+
+[data-design='trazo'] .tz-land-close {
+  display: grid;
+  justify-items: start;
+  padding: clamp(56px, 9vw, 120px) var(--tz-side);
+  gap: 18px;
+  border-top: 2px solid var(--tz-ink);
+  background: var(--tz-trace);
+}
+
+[data-design='trazo'][data-theme='dark'] .tz-land-close {
+  background: var(--tz-ground);
+}
+
+[data-design='trazo'] .tz-land-close p {
+  max-width: 58ch;
+}
+
+@media (max-width: 1023px) {
+  [data-design='trazo'] .tz-land-account,
+  [data-design='trazo'] .tz-land-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-design='trazo'] .tz-land-steps ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  [data-design='trazo'] .tz-land-hero {
+    min-height: 0;
+    padding-bottom: 200px;
+  }
+
+  [data-design='trazo'] .tz-land-hero .tz-elevation {
+    width: calc(100% - 2 * var(--tz-side));
+    max-width: none;
+  }
+
+  [data-design='trazo'] .tz-land-rows dl > div,
+  [data-design='trazo'] .tz-land-steps ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

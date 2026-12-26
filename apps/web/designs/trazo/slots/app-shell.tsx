@@ -9,6 +9,7 @@ import { AccountMenu } from '@/designs/trazo/slots/account-menu';
 import { BalancesNote, strokeFor } from '@/designs/trazo/slots/balances-note';
 import { CurrencyControl } from '@/designs/trazo/slots/currency-control';
 import { PageTabs } from '@/designs/trazo/slots/page-tabs';
+import { MomentReplay } from '@/designs/trazo/slots/reconcile-moment';
 import { SheetTabs } from '@/designs/trazo/slots/sheet-tabs';
 import { toSheets } from '@/designs/trazo/slots/sheets';
 import { Wordmark } from '@/designs/trazo/slots/wordmark';
@@ -79,6 +80,7 @@ export function AppShell({
         <PageTabs label={pages.label} items={pages.items} labelFor={labelFor} />
       )}
       {main}
+      <MomentReplay />
       <FeedbackDialog open={feedback.open} onOpenChange={feedback.onOpenChange} />
     </div>
   );

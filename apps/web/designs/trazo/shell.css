@@ -239,6 +239,55 @@
   margin-left: -11px;
 }
 
+[data-design='trazo'] .tz-page-fold {
+  display: none;
+  margin: 8px var(--tz-gutter) 0;
+  border-bottom: 1px solid var(--tz-line);
+}
+
+[data-design='trazo'] .tz-page-fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-weight: 660;
+  cursor: pointer;
+  list-style: none;
+}
+
+[data-design='trazo'] .tz-page-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+[data-design='trazo'] .tz-page-fold summary svg {
+  width: 18px;
+  transition: transform var(--tz-quick) var(--tz-ease);
+}
+
+[data-design='trazo'] .tz-page-fold[open] summary svg {
+  transform: rotate(180deg);
+}
+
+[data-design='trazo'] .tz-page-fold a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-top: 1px solid var(--tz-hair);
+  color: var(--tz-pencil);
+}
+
+[data-design='trazo'] .tz-page-fold a[aria-current='page'] {
+  color: var(--tz-ink);
+  font-weight: 660;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+/* The one drawing of the app in its old blue. */
+[data-design='trazo'] [data-testid='not-found'] svg {
+  filter: grayscale(1);
+}
+
 /* --- Tabs along the bottom edge --- */
 
 [data-design='trazo'] .tz-dock {
@@ -883,9 +932,27 @@
     padding-top: 8px;
   }
 
-  /* Past two rows they push the page off the screen; the menu they come from has them all. */
+  [data-design='trazo'] .tz-page-tabs {
+    margin-left: -5px;
+  }
+
+  [data-design='trazo'] .tz-page-tabs > a {
+    min-width: 0;
+    padding-inline: 5px;
+    font-size: 0.8125rem;
+  }
+
+  [data-design='trazo'] .tz-page-tabs > a::after {
+    inset-inline: 4px;
+  }
+
+  /* Past two rows they push the page off the screen, so they fold. */
   [data-design='trazo'] .tz-page-tabs[data-many] {
     display: none;
+  }
+
+  [data-design='trazo'] .tz-page-fold {
+    display: block;
   }
 
   [data-design='trazo'] .tz-auth {

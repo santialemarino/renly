@@ -1,0 +1,1011 @@
+/*
+ * Trazo: the screens that draw their own content. The net worth and its ledger, the readings under it, the
+ * top of an entry form and the moment a balance is checked.
+ */
+
+/* The first screen gives each drawing the whole width. */
+[data-design='trazo'] div:has(> [data-testid='trazo-chart-composition']) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+
+[data-design='trazo'] div > [data-testid='trazo-chart-distribution'] {
+  flex: 1 1 0;
+}
+
+/* --- Net worth --- */
+
+[data-design='trazo'] .tz-hero {
+  display: grid;
+  gap: 20px;
+}
+
+[data-design='trazo'] .tz-hero-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 32px clamp(32px, 5vw, 80px);
+}
+
+[data-design='trazo'] .tz-hero-lead {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+
+[data-design='trazo'] .tz-ledger {
+  grid-row: span 2;
+}
+
+[data-design='trazo'] .tz-hero-notes {
+  display: grid;
+  align-self: end;
+  gap: 12px;
+}
+
+[data-design='trazo'] .tz-hero-notes:empty {
+  display: none;
+}
+
+[data-design='trazo'] .tz-hero-name {
+  color: var(--tz-pencil);
+  font-size: 0.9375rem;
+  font-weight: 560;
+}
+
+[data-design='trazo'] .tz-hero-figure {
+  display: flex;
+  align-items: center;
+  margin: 2px 0 6px;
+  font-size: clamp(1.75rem, calc(100cqi / (var(--tz-chars) * 0.61 + 1.75)), 5rem);
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+[data-design='trazo'] .tz-hero-figure [data-money] {
+  font-weight: 780;
+}
+
+[data-design='trazo'] .tz-hero-figure small {
+  color: var(--tz-pencil);
+  font-size: 0.34em;
+  font-weight: 560;
+  letter-spacing: 0;
+}
+
+[data-design='trazo'] .tz-hero-figure .tz-mark {
+  width: 0.58em;
+  height: 0.58em;
+  margin-right: 0.08em;
+}
+
+[data-design='trazo'] .tz-hero-doubt {
+  max-width: 56ch;
+  color: var(--tz-pencil);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+[data-design='trazo'] .tz-hero-doubt[data-voice='pencil'] {
+  font-variation-settings: var(--tz-pen);
+}
+
+[data-design='trazo'] .tz-hero-doubt .tz-mark {
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+[data-design='trazo'] :is(.tz-hero-doubt a, .tz-hero-pot, .tz-hero-split a) {
+  color: var(--tz-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--tz-line);
+  text-underline-offset: 4px;
+}
+
+[data-design='trazo'] :is(.tz-hero-doubt a, .tz-hero-pot, .tz-hero-split a):hover {
+  text-decoration-color: currentcolor;
+  text-decoration-thickness: 2px;
+}
+
+[data-design='trazo'] .tz-hero-change {
+  margin-top: 22px;
+  font-size: 1.125rem;
+}
+
+[data-design='trazo'] .tz-hero-change .tz-soft {
+  font-size: 0.875rem;
+}
+
+[data-design='trazo'] .tz-hero-change [data-money] {
+  font-weight: 660;
+}
+
+[data-design='trazo'] :is(.tz-hero-change, .tz-ledger-note span)[data-tone='up'] {
+  color: var(--tz-green);
+}
+
+[data-design='trazo'] :is(.tz-hero-change, .tz-ledger-note span)[data-tone='down'] {
+  color: var(--tz-red);
+}
+
+[data-design='trazo'] .tz-hero-split {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 22px;
+  gap: 10px 36px;
+}
+
+[data-design='trazo'] .tz-hero-split > div {
+  padding-left: 12px;
+  border-left: 1.5px solid var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-hero-split dt {
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+}
+
+[data-design='trazo'] .tz-hero-split dd {
+  font-size: 1.0625rem;
+}
+
+[data-design='trazo'] .tz-hero-pot {
+  margin-top: 14px;
+  font-size: 0.875rem;
+}
+
+[data-design='trazo'] .tz-ledger h3 {
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--tz-ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+[data-design='trazo'] :is(.tz-ledger dl > div, .tz-ledger-flow) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 9px 0;
+  gap: 16px;
+  border-bottom: 1px solid var(--tz-hair);
+  font-size: 0.9375rem;
+}
+
+[data-design='trazo'] .tz-ledger dd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+[data-design='trazo'] .tz-ledger-note {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+[data-design='trazo'] .tz-ledger [data-voice='pencil'] dd {
+  color: var(--tz-pencil);
+  font-variation-settings: var(--tz-pen);
+}
+
+[data-design='trazo'] .tz-ledger [data-owed] dd {
+  color: var(--tz-red);
+}
+
+[data-design='trazo'] .tz-ledger dl > .tz-ledger-total {
+  border-bottom: 0;
+  font-weight: 640;
+}
+
+[data-design='trazo'] .tz-ledger-total .tz-ledger-note {
+  font-weight: 450;
+}
+
+[data-design='trazo'] .tz-ledger-total [data-money] {
+  font-weight: 720;
+}
+
+/* Ruled off twice, as a sum that closes is. */
+[data-design='trazo'] .tz-ledger dl > .tz-ledger-total[data-adds-up] {
+  border-top: 1.5px solid var(--tz-ink);
+  border-bottom: 4px double var(--tz-ink);
+  margin-top: -1px;
+}
+
+[data-design='trazo'] .tz-ledger-flow {
+  margin-top: 10px;
+  border-bottom: 0;
+  color: var(--tz-pencil);
+}
+
+[data-design='trazo'] .tz-ledger-flow-figure {
+  color: var(--tz-ink);
+  white-space: nowrap;
+}
+
+/* --- Readings --- */
+
+[data-design='trazo'] .tz-footer {
+  display: grid;
+  gap: 40px;
+}
+
+[data-design='trazo'] .tz-readings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px clamp(24px, 4vw, 56px);
+}
+
+[data-design='trazo'] .tz-reading {
+  --tz-level: var(--tz-pencil);
+
+  padding-top: 14px;
+  border-top: 2px solid var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-reading[data-level='good'] {
+  --tz-level: var(--tz-green);
+}
+
+[data-design='trazo'] .tz-reading[data-level='fair'] {
+  --tz-level: var(--tz-ochre);
+}
+
+[data-design='trazo'] .tz-reading[data-level='low'] {
+  --tz-level: var(--tz-red);
+}
+
+[data-design='trazo'] .tz-reading h3 {
+  font-size: 0.9375rem;
+  font-weight: 660;
+}
+
+[data-design='trazo'] .tz-reading-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  font-size: 1.875rem;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+}
+
+[data-design='trazo'] .tz-reading-word {
+  color: var(--tz-level);
+  font-size: 0.875rem;
+  font-weight: 620;
+  letter-spacing: 0;
+}
+
+[data-design='trazo'] .tz-reading-note {
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+[data-design='trazo'] .tz-ruler {
+  position: relative;
+  height: 58px;
+  margin: 14px 0 8px;
+}
+
+[data-design='trazo'] .tz-ruler svg {
+  position: absolute;
+  top: 14px;
+  width: 100%;
+  height: 16px;
+  border-bottom: 1.5px solid var(--tz-ink);
+  overflow: visible;
+}
+
+[data-design='trazo'] .tz-ruler path {
+  stroke: var(--tz-line);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-design='trazo'] .tz-ruler-mark {
+  position: absolute;
+  top: 31px;
+  padding-top: 8px;
+  color: var(--tz-pencil);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+[data-design='trazo'] .tz-ruler-mark::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 8px;
+  border-left: 1.5px solid var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-ruler-needle {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 31px;
+  margin-left: -1px;
+  background: var(--tz-level);
+}
+
+[data-design='trazo'] .tz-ruler-needle::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -5px;
+  border: 6px solid transparent;
+  border-top: 9px solid var(--tz-level);
+  border-bottom: 0;
+}
+
+[data-design='trazo'] .tz-onward {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(24px, 4vw, 56px);
+}
+
+[data-design='trazo'] .tz-onward-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 72px;
+  padding: 12px 0;
+  gap: 16px;
+  border-block: 1px solid var(--tz-line);
+}
+
+[data-design='trazo'] .tz-onward-link > span {
+  display: grid;
+}
+
+[data-design='trazo'] .tz-onward-link b {
+  font-size: 1.0625rem;
+  font-weight: 680;
+}
+
+[data-design='trazo'] .tz-onward-link span span {
+  color: var(--tz-pencil);
+  font-size: 0.875rem;
+}
+
+[data-design='trazo'] .tz-onward-link svg {
+  flex: none;
+  width: 20px;
+  transition: transform var(--tz-quick) var(--tz-ease);
+}
+
+[data-design='trazo'] .tz-onward-link:hover {
+  border-color: var(--tz-ink);
+  background: var(--tz-wash);
+}
+
+[data-design='trazo'] .tz-onward-link:hover svg {
+  transform: translateX(-6px);
+}
+
+/* --- Adding an entry: how much, first and large --- */
+
+[data-design='trazo'] .tz-quick {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+[data-design='trazo'] .tz-quick-amount {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(104px, 128px);
+  align-items: end;
+  gap: 14px;
+}
+
+[data-design='trazo'] .tz-quick-figure {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+[data-design='trazo']
+  .tz-quick-figure
+  div:has(> input:is([data-slot='input'], [data-slot='form-control'])) {
+  height: 72px;
+  padding-inline: 0;
+  border-width: 0 0 2px;
+  border-color: var(--tz-ink);
+  background: transparent;
+}
+
+[data-design='trazo'] .tz-quick-figure input:is([data-slot='input'], [data-slot='form-control']) {
+  height: 100%;
+  padding-inline: 0;
+  font-size: clamp(1.5rem, calc(100cqi / (var(--tz-chars) * 0.64 + 0.4)), 3.5rem);
+  font-weight: 740;
+  letter-spacing: -0.02em;
+}
+
+[data-design='trazo'] .tz-quick-controls {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+[data-design='trazo'] .tz-quick-row {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 12px;
+}
+
+/* --- The moment a balance is checked --- */
+
+[data-design='trazo'] .tz-moment {
+  display: grid;
+  gap: 24px;
+}
+
+[data-design='trazo'] .tz-moment-sheet {
+  container-type: inline-size;
+}
+
+[data-design='trazo'] .tz-moment-name {
+  color: var(--tz-pencil);
+  font-size: 0.9375rem;
+}
+
+[data-design='trazo'] .tz-moment-figure {
+  display: grid;
+  font-size: clamp(1.5rem, calc(100cqi / (var(--tz-chars) * 0.62 + 1.6)), 3.5rem);
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+[data-design='trazo'] .tz-moment-figure > :is(.tz-moment-before, .tz-moment-after) {
+  grid-area: 1 / 1;
+}
+
+[data-design='trazo'] .tz-moment-before {
+  color: var(--tz-pencil);
+  font-variation-settings: var(--tz-pen);
+  font-weight: 420;
+  clip-path: inset(-10% 0 -10% 100%);
+  animation: tz-moment-out 1s var(--tz-ease);
+}
+
+[data-design='trazo'] .tz-moment-after [data-money] {
+  font-weight: 780;
+}
+
+[data-design='trazo'] .tz-moment-after {
+  animation: tz-moment-in 1s var(--tz-ease) backwards;
+}
+
+[data-design='trazo'] .tz-moment-after small {
+  color: var(--tz-pencil);
+  font-size: 0.36em;
+  font-weight: 560;
+  letter-spacing: 0;
+}
+
+[data-design='trazo'] .tz-moment-stroke {
+  position: relative;
+  height: 28px;
+  font-size: 2.375rem;
+}
+
+[data-design='trazo'] .tz-moment-stroke .tz-stroke {
+  bottom: 4px;
+}
+
+[data-design='trazo'] .tz-moment-check {
+  display: flex;
+  align-items: center;
+  margin-top: 14px;
+  gap: 8px;
+  font-weight: 620;
+}
+
+[data-design='trazo'] .tz-moment-check .tz-mark path {
+  stroke-dasharray: 1;
+  animation: tz-tick 260ms var(--tz-ease) 620ms backwards;
+}
+
+[data-design='trazo'] .tz-moment-ledger {
+  margin-top: 18px;
+  border-top: 2px solid var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-moment-ledger > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 8px 0;
+  gap: 2px 16px;
+  border-bottom: 1px solid var(--tz-hair);
+  font-size: 0.9375rem;
+}
+
+[data-design='trazo'] .tz-moment-ledger dd {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 4px;
+}
+
+[data-design='trazo'] .tz-moment-ledger dd[data-voice='pencil'] {
+  color: var(--tz-pencil);
+  font-variation-settings: var(--tz-pen);
+}
+
+[data-design='trazo'] .tz-moment-ledger > .tz-moment-gap {
+  border-bottom: 4px double var(--tz-ink);
+  font-weight: 640;
+  animation: tz-show 240ms linear 760ms backwards;
+}
+
+[data-design='trazo'] .tz-moment-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* One edge crosses the figure: what was pencil is behind it, what is ink ahead of it. */
+@keyframes tz-moment-out {
+  0%,
+  22% {
+    clip-path: inset(-10% 0 -10% 0);
+  }
+
+  58%,
+  100% {
+    clip-path: inset(-10% 0 -10% 100%);
+  }
+}
+
+@keyframes tz-moment-in {
+  0%,
+  22% {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+
+  58%,
+  100% {
+    clip-path: inset(-10% 0 -10% 0);
+  }
+}
+
+/* --- Payments of a month --- */
+
+[data-design='trazo'] .tz-calendar {
+  display: grid;
+  padding: 6px 0 14px;
+  gap: 20px;
+}
+
+[data-design='trazo'] .tz-month {
+  display: grid;
+  border-bottom: 2px solid var(--tz-ink);
+  padding-bottom: 0;
+  margin-bottom: 22px;
+}
+
+[data-design='trazo'] .tz-month > div {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 72px;
+  border-left: 1px solid var(--tz-hair);
+}
+
+[data-design='trazo'] .tz-month > [data-today] {
+  background: var(--tz-wash);
+  box-shadow: inset 0 3px 0 var(--tz-red);
+}
+
+[data-design='trazo'] .tz-month-marks {
+  display: grid;
+  justify-items: center;
+  padding: 10px 2px 2px;
+  gap: 3px;
+}
+
+[data-design='trazo'] :is(.tz-month-marks, .tz-calendar dt) i {
+  display: block;
+  width: min(100%, 22px);
+  height: 7px;
+  border: 1.5px solid var(--tz-ink);
+}
+
+[data-design='trazo'] :is(.tz-month-marks, .tz-calendar dt) i[data-kind='card'] {
+  border-color: var(--tz-red);
+  background: var(--tz-red);
+}
+
+[data-design='trazo'] :is(.tz-month-marks, .tz-calendar dt) i[data-kind='paid'] {
+  border-style: dashed;
+  border-color: var(--tz-line);
+}
+
+[data-design='trazo'] .tz-month-day {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  color: var(--tz-pencil);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  transform: translateX(-50%);
+}
+
+[data-design='trazo'] .tz-month > [data-today] .tz-month-day {
+  color: var(--tz-red);
+  font-weight: 720;
+}
+
+[data-design='trazo'] .tz-calendar-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+}
+
+[data-design='trazo'] .tz-calendar-totals dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+}
+
+[data-design='trazo'] .tz-calendar-totals dt i {
+  flex: none;
+  width: 16px;
+}
+
+[data-design='trazo'] .tz-calendar-totals dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  font-size: 1.375rem;
+  letter-spacing: -0.01em;
+}
+
+[data-design='trazo'] .tz-calendar-totals dd [data-money] {
+  font-weight: 700;
+}
+
+[data-design='trazo'] .tz-calendar-totals small {
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+[data-design='trazo'] .tz-calendar-note {
+  max-width: 72ch;
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+}
+
+[data-design='trazo'] [data-calendar-day] {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  gap: 0 24px;
+  border-top: 1.5px solid var(--tz-ink);
+}
+
+[data-design='trazo'] [data-calendar-day] > div:first-child {
+  padding-top: 11px;
+  color: var(--tz-ink);
+  font-size: 0.9375rem;
+  font-weight: 660;
+}
+
+[data-design='trazo'] [data-calendar-day='today'] > div:first-child {
+  color: var(--tz-red);
+}
+
+[data-design='trazo'] [data-calendar-day] > div:last-child {
+  gap: 0;
+}
+
+[data-design='trazo'] [data-calendar-row] {
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--tz-hair);
+}
+
+/* What kind it is, always in the same place, and then its name. */
+[data-design='trazo'] [data-calendar-row] > div:first-child {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 172px minmax(0, 1fr);
+  align-items: baseline;
+}
+
+[data-design='trazo'] [data-calendar-row] [data-slot='badge'] {
+  justify-self: start;
+}
+
+[data-design='trazo'] [data-calendar-day] > div > :last-child [data-calendar-row] {
+  border-bottom: 0;
+}
+
+[data-design='trazo'] [data-calendar-row='paid']:hover {
+  background: var(--tz-wash);
+}
+
+/* --- The days of the cards --- */
+
+[data-design='trazo'] .tz-cycles {
+  padding: 14px 0 18px;
+  border-top: 2px solid var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-cycles h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+[data-design='trazo'] .tz-cycles-scale,
+[data-design='trazo'] .tz-cycles li {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 220px) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 20px;
+}
+
+[data-design='trazo'] .tz-cycles-board {
+  position: relative;
+}
+
+[data-design='trazo'] .tz-cycles-scale {
+  position: absolute;
+  inset: 0;
+  align-items: stretch;
+}
+
+[data-design='trazo'] .tz-cycles-scale > div {
+  position: relative;
+  grid-column: 3;
+}
+
+[data-design='trazo'] .tz-cycles-scale span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid var(--tz-hair);
+  color: var(--tz-pencil);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-indent: 4px;
+}
+
+[data-design='trazo'] .tz-cycles-scale i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--tz-red);
+}
+
+[data-design='trazo'] .tz-cycles-scale span:last-of-type {
+  text-indent: -17px;
+}
+
+[data-design='trazo'] .tz-cycles ul {
+  position: relative;
+  padding-top: 20px;
+}
+
+[data-design='trazo'] .tz-cycles li {
+  min-height: 38px;
+  font-size: 0.9375rem;
+}
+
+[data-design='trazo'] .tz-cycles-name {
+  font-weight: 620;
+}
+
+[data-design='trazo'] .tz-cycles-words {
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+}
+
+[data-design='trazo'] .tz-cycles-track {
+  position: relative;
+  height: 14px;
+}
+
+[data-design='trazo'] .tz-cycles-track b {
+  position: absolute;
+  top: 6px;
+  height: 0;
+  border-top: 2px dashed var(--tz-pencil);
+}
+
+[data-design='trazo'] .tz-cycles :is(.tz-cycles-track, .tz-key) i[data-kind='close'] {
+  width: 12px;
+  height: 14px;
+  border: 2px solid var(--tz-ink);
+  border-top: 0;
+  background: var(--tz-ground);
+}
+
+[data-design='trazo'] .tz-cycles :is(.tz-cycles-track, .tz-key) i[data-kind='due'] {
+  width: 10px;
+  height: 10px;
+  background: var(--tz-red);
+}
+
+[data-design='trazo'] .tz-cycles .tz-cycles-track i {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+[data-design='trazo'] .tz-cycles .tz-cycles-track i[data-kind='due'] {
+  bottom: 3px;
+  z-index: 1;
+  width: 6px;
+  height: 14px;
+}
+
+[data-design='trazo'] .tz-cycles .tz-key i[data-kind='today'] {
+  height: 12px;
+  border-left: 2px solid var(--tz-red);
+}
+
+/* --- Groups --- */
+
+[data-design='trazo'] .tz-group-mark {
+  display: inline-block;
+  margin-right: 12px;
+  vertical-align: -2px;
+}
+
+[data-design='trazo'] .tz-group-mark :is(path, circle) {
+  fill: var(--tz-ground);
+  stroke: var(--tz-ink);
+  stroke-width: 1.5;
+}
+
+[data-design='trazo'] .tz-group-mark circle[data-you='true'] {
+  fill: var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-positions {
+  display: grid;
+}
+
+[data-design='trazo'] .tz-positions > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding: 8px 0 10px;
+  gap: 6px 16px;
+  font-size: 0.9375rem;
+}
+
+[data-design='trazo'] .tz-positions dt {
+  overflow-wrap: anywhere;
+}
+
+[data-design='trazo'] .tz-positions-track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 12px;
+  background: linear-gradient(var(--tz-hair), var(--tz-hair)) 0 50% / 100% 1px no-repeat;
+}
+
+/* Where everybody is square. */
+[data-design='trazo'] .tz-positions-track::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: 50%;
+  border-left: 1.5px solid var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-positions-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  background: var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-positions-track i[data-side='owes'] {
+  right: 50%;
+  left: auto;
+  border: 1.5px solid var(--tz-red);
+  background: repeating-linear-gradient(-45deg, var(--tz-red) 0 1px, transparent 1px 4px);
+}
+
+/* --- Widths --- */
+
+@media (max-width: 1023px) {
+  [data-design='trazo'] .tz-hero-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  [data-design='trazo'] .tz-month-day:not([data-major]) {
+    display: none;
+  }
+
+  [data-design='trazo'] .tz-month > [data-today] .tz-month-day {
+    display: none;
+  }
+
+  [data-design='trazo'] [data-calendar-day] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-design='trazo'] .tz-cycles-scale > div {
+    grid-column: 1;
+  }
+
+  [data-design='trazo'] .tz-group-mark {
+    display: none;
+  }
+
+  [data-design='trazo'] .tz-cycles-board {
+    margin-top: 10px;
+  }
+
+  [data-design='trazo'] .tz-cycles-scale {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-design='trazo'] .tz-cycles li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 8px 0 6px;
+    gap: 6px 12px;
+    border-bottom: 1px solid var(--tz-hair);
+  }
+
+  [data-design='trazo'] .tz-cycles-track {
+    grid-column: 1 / -1;
+  }
+
+  /* The names are in the way of a line down the board: each ruler keeps its own. */
+  [data-design='trazo'] .tz-cycles-scale i {
+    top: -8px;
+    bottom: auto;
+    height: 8px;
+  }
+
+  [data-design='trazo'] [data-calendar-row] > div:first-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-design='trazo'] .tz-cycles-scale span {
+    bottom: auto;
+    height: 14px;
+  }
+
+  [data-design='trazo'] .tz-readings,
+  [data-design='trazo'] .tz-onward {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-design='trazo'] .tz-onward-link + .tz-onward-link {
+    border-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design='trazo'] :is(.tz-moment-before, .tz-moment-after),
+  [data-design='trazo'] .tz-moment-check .tz-mark path,
+  [data-design='trazo'] .tz-moment-ledger > .tz-moment-gap {
+    animation: none;
+  }
+}
