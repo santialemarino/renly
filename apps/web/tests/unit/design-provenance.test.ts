@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   accountProvenance,
   CHECK_WINDOW_DAYS,
-  movementProvenance,
   statementProvenance,
   summarizeProvenance,
 } from '@/designs/provenance';
@@ -39,33 +38,26 @@ describe('accountProvenance', () => {
 });
 
 describe('statementProvenance', () => {
-  const at = (reconciliation: { isStale: boolean } | null, periodEnd = '2026-08-20') =>
-    statementProvenance({ periodEnd, reconciliation }, TODAY);
+  const at = (isStale: boolean, checkedOn = '2026-08-24', periodEnd = '2026-08-20') =>
+    statementProvenance({ periodEnd, reconciliation: { checkedOn, isStale } }, TODAY);
+
+  it('is dated by the day it was reconciled, not by the end of its period', () => {
+    expect(at(false)).toEqual({ status: 'checked', asOf: '2026-08-24', days: 124 });
+  });
 
   it('stays checked however old the period, until something changes it', () => {
-    expect(at({ isStale: false })).toEqual({ status: 'checked', asOf: '2026-08-20', days: 128 });
-    expect(at({ isStale: true })).toEqual({ status: 'estimated', asOf: '2026-08-20', days: 128 });
+    expect(at(false).status).toBe('checked');
+    expect(at(true)).toEqual({ status: 'estimated', asOf: '2026-08-24', days: 124 });
   });
 
   it('is estimated while not reconciled, and nothing on a bad date', () => {
-    expect(at(null)).toEqual({ status: 'estimated', asOf: null, days: null });
-    expect(at({ isStale: false }, 'soon')).toEqual(UNKNOWN);
-  });
-});
-
-describe('movementProvenance', () => {
-  const at = (date: string, accountReconciliationId: number | null = 1) =>
-    movementProvenance({ date, accountReconciliationId }, TODAY);
-
-  it('is checked only for the adjustment an account reconciliation posted, within the window', () => {
-    expect(at('2026-12-20')).toEqual({ status: 'checked', asOf: '2026-12-20', days: 6 });
-    expect(at('2026-10-01').status).toBe('estimated');
-  });
-
-  it('says nothing for a card’s adjustment, whose statement may be stale, nor for what was typed', () => {
-    const card = { date: '2026-12-20', reconciliationId: 1, accountReconciliationId: null };
-    expect(movementProvenance(card, TODAY)).toEqual(UNKNOWN);
-    expect(at('2026-12-20', null)).toEqual(UNKNOWN);
+    expect(statementProvenance({ periodEnd: '2026-08-20', reconciliation: null }, TODAY)).toEqual({
+      status: 'estimated',
+      asOf: null,
+      days: null,
+    });
+    expect(at(false, 'soon')).toEqual(UNKNOWN);
+    expect(at(false, '2026-08-24', 'soon')).toEqual(UNKNOWN);
   });
 });
 
@@ -73,10 +65,13 @@ describe('a date after today', () => {
   it('is unknown in every helper', () => {
     const date = '2026-12-27';
     expect(accountProvenance({ lastReconciledDate: date }, TODAY)).toEqual(UNKNOWN);
-    expect(movementProvenance({ date, accountReconciliationId: 1 }, TODAY)).toEqual(UNKNOWN);
-    for (const reconciliation of [null, { isStale: false }, { isStale: true }]) {
+    for (const isStale of [false, true]) {
+      const reconciliation = { checkedOn: TODAY, isStale };
       expect(statementProvenance({ periodEnd: date, reconciliation }, TODAY)).toEqual(UNKNOWN);
+      const later = { periodEnd: TODAY, reconciliation: { checkedOn: date, isStale } };
+      expect(statementProvenance(later, TODAY)).toEqual(UNKNOWN);
     }
+    expect(statementProvenance({ periodEnd: date, reconciliation: null }, TODAY)).toEqual(UNKNOWN);
   });
 });
 

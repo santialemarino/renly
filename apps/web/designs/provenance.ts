@@ -61,33 +61,23 @@ export function accountProvenance(
 }
 
 /*
- * A card statement, by its reconciliation. The API marks that one stale when the period changes under
- * it, and the period is closed, so the edit is what ends the check and not its age.
+ * A card statement, by its reconciliation, on the day it was saved: `checkedOn`, never the period's end,
+ * which is the date of the figure and not of the check. The API marks it stale when the period changes
+ * under it, and the period is closed, so the edit is what ends the check and not its age.
  */
 export function statementProvenance(
-  statement: { periodEnd: string; reconciliation: { isStale: boolean } | null },
+  statement: {
+    periodEnd: string;
+    reconciliation: { checkedOn: string; isStale: boolean } | null;
+  },
   today: string,
 ): Provenance {
-  const days = daysSince(statement.periodEnd, today);
-  if (days === null) return UNKNOWN_PROVENANCE;
+  if (daysSince(statement.periodEnd, today) === null) return UNKNOWN_PROVENANCE;
   if (statement.reconciliation === null) return { status: 'estimated', asOf: null, days: null };
-  return {
-    status: statement.reconciliation.isStale ? 'estimated' : 'checked',
-    asOf: statement.periodEnd,
-    days,
-  };
-}
-
-/*
- * A movement. Only the adjustment an account reconciliation posted comes from a check, on its own date.
- * A card reconciliation's depends on whether its statement went stale, which the row does not carry, and
- * the rest is what the user typed: `unknown`.
- */
-export function movementProvenance(
-  entry: { date: string; accountReconciliationId: number | null },
-  today: string,
-): Provenance {
-  return entry.accountReconciliationId === null ? UNKNOWN_PROVENANCE : fromCheck(entry.date, today);
+  const { checkedOn, isStale } = statement.reconciliation;
+  const days = daysSince(checkedOn, today);
+  if (days === null) return UNKNOWN_PROVENANCE;
+  return { status: isStale ? 'estimated' : 'checked', asOf: checkedOn, days };
 }
 
 export function summarizeProvenance(items: Provenance[]): ProvenanceSummary {

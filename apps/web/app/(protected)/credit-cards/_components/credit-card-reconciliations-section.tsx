@@ -29,7 +29,7 @@ import { TableRowMark } from '@/designs/table-row-mark';
 import type { CardReconciliation, StatementPeriod } from '@/lib/api/card-reconciliations';
 import { ANIMATION_FAST, LOADING_DISPLAY_FLOOR_MS } from '@/lib/constants/animations';
 import { useFormatters } from '@/lib/i18n/formatters';
-import { todayInTimezone } from '@/lib/utils/dates';
+import { dayInTimezone, todayInTimezone } from '@/lib/utils/dates';
 
 interface CreditCardReconciliationsSectionProps {
   cardId: number;
@@ -56,6 +56,19 @@ export function CreditCardReconciliationsSection({
   const [fetched, setFetched] = useState(false);
   const [activeStatement, setActiveStatement] = useState<StatementPeriod | null>(null);
   const [deleteRec, setDeleteRec] = useState<CardReconciliation | null>(null);
+
+  function statementMark({ periodEnd, reconciliation }: StatementPeriod) {
+    return statementProvenance(
+      {
+        periodEnd,
+        reconciliation: reconciliation && {
+          isStale: reconciliation.isStale,
+          checkedOn: dayInTimezone(new Date(reconciliation.createdAt), timeZone),
+        },
+      },
+      todayInTimezone(timeZone),
+    );
+  }
 
   const loadAll = useCallback(async () => {
     const next: Record<string, StatementPeriod[]> = {};
@@ -198,9 +211,7 @@ export function CreditCardReconciliationsSection({
                               <TableCell className="text-paragraph-sm-medium">
                                 <TableRowMark
                                   kind="statement"
-                                  getProvenance={() =>
-                                    statementProvenance(statement, todayInTimezone(timeZone))
-                                  }
+                                  getProvenance={() => statementMark(statement)}
                                 />
                                 {formatPeriodLabel(statement.periodEnd)}
                               </TableCell>

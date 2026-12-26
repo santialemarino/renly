@@ -122,7 +122,8 @@ export interface WordmarkSlotProps {
 }
 
 export interface TableRowMarkSlotProps {
-  kind: 'account' | 'card' | 'statement' | 'investment' | 'expense' | 'income';
+  // Never a movement: what somebody typed or an adjustment posted is a recorded amount, not an estimate.
+  kind: 'account' | 'card' | 'statement' | 'investment';
   // Never a bare mark: `checked` goes with its date.
   provenance: Provenance;
 }

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, Pencil, Receipt, Trash2 } from 'lucide-react';
-import { useTimeZone, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 
 import {
   Badge,
@@ -29,8 +29,6 @@ import { TablePagination } from '@/components/table-pagination';
 import { TableSectionRow } from '@/components/table-section-row';
 import { TruncatingTooltip } from '@/components/truncating-tooltip';
 import { ROUTES } from '@/config/routes';
-import { movementProvenance } from '@/designs/provenance';
-import { TableRowMark } from '@/designs/table-row-mark';
 import type { Account } from '@/lib/api/accounts';
 import type { CreditCard } from '@/lib/api/credit-cards';
 import type { Expense, ExpenseListResponse, ExpenseSortField } from '@/lib/api/expenses';
@@ -42,7 +40,6 @@ import { useFormatters } from '@/lib/i18n/formatters';
 import { bySectionGroup, sectionedRows } from '@/lib/list-scope';
 import { isReconciliationOwned } from '@/lib/reconciliation';
 import { isSystemExpenseCategory } from '@/lib/utils/categories';
-import { todayInTimezone } from '@/lib/utils/dates';
 
 interface RowActionsProps {
   expense: Expense;
@@ -347,17 +344,10 @@ function ExpenseRow({
   const fmt = useFormatters();
   const t = useTranslations('expenses');
   const tCommon = useTranslations('common');
-  const timeZone = useTimeZone();
 
   return (
     <TableRow>
-      <TableCell>
-        <TableRowMark
-          kind="expense"
-          getProvenance={() => movementProvenance(expense, todayInTimezone(timeZone))}
-        />
-        {fmt.date(expense.date)}
-      </TableCell>
+      <TableCell>{fmt.date(expense.date)}</TableCell>
       <TableCell className="text-paragraph-sm tabular-nums">
         <MoneyFigure>
           {fmt.amount(

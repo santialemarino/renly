@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isIsoDate } from '@/lib/utils/dates';
+import { dayInTimezone, isIsoDate } from '@/lib/utils/dates';
 
 /*
  * The date a guided flow is priced at arrives from a URL, which means it arrives from anywhere. It is
@@ -27,5 +27,13 @@ describe('isIsoDate', () => {
     expect(isIsoDate('2026-08-28T00:00:00Z')).toBe(false);
     expect(isIsoDate('')).toBe(false);
     expect(isIsoDate('nonsense')).toBe(false);
+  });
+});
+
+describe('dayInTimezone', () => {
+  it('is the reader’s day, not the server’s', () => {
+    const instant = new Date('2026-08-25T01:30:00Z');
+    expect(dayInTimezone(instant, 'UTC')).toBe('2026-08-25');
+    expect(dayInTimezone(instant, 'America/Argentina/Buenos_Aires')).toBe('2026-08-24');
   });
 });

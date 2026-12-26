@@ -6,14 +6,11 @@ import { Approx, Tick } from '@/designs/trazo/marks/marks';
 import type { TableRowMarkSlotProps } from '@/designs/types';
 import { useFormatters } from '@/lib/i18n/formatters';
 
-// Rows whose own date is the date of the check, printed in the same cell as the mark.
-const DATED_KINDS: readonly TableRowMarkSlotProps['kind'][] = ['expense', 'income'];
-
 /*
  * The margin of a ruled row. `tables.css` reads `data-tz-mark` to write the row's figures in ink or in
  * pencil. Nothing on record, nothing drawn.
  */
-export function TableRowMark({ kind, provenance }: TableRowMarkSlotProps) {
+export function TableRowMark({ provenance }: TableRowMarkSlotProps) {
   const t = useTranslations('designPreview.trazo.mark');
   const fmt = useFormatters();
 
@@ -28,7 +25,7 @@ export function TableRowMark({ kind, provenance }: TableRowMarkSlotProps) {
   return (
     <span className="tz-row-mark" data-tz-mark={provenance.status}>
       {isChecked ? <Tick /> : <Approx />}
-      <span className={DATED_KINDS.includes(kind) ? 'sr-only' : 'tz-row-note'}>{note}</span>
+      <span className="tz-row-note">{note}</span>
     </span>
   );
 }

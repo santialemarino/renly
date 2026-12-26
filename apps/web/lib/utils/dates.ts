@@ -6,10 +6,15 @@
 // dates ISO-style. An invalid timezone name falls back to the environment default, mirroring
 // the API's today_in_timezone UTC fallback.
 export function todayInTimezone(timeZone?: string): string {
+  return dayInTimezone(new Date(), timeZone);
+}
+
+// The same for any instant, e.g. the day a timestamp from the API falls on for the reader.
+export function dayInTimezone(instant: Date, timeZone?: string): string {
   try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date());
+    return new Intl.DateTimeFormat('en-CA', { timeZone }).format(instant);
   } catch {
-    return new Intl.DateTimeFormat('en-CA').format(new Date());
+    return new Intl.DateTimeFormat('en-CA').format(instant);
   }
 }
 
