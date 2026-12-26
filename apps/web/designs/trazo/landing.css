@@ -7,9 +7,16 @@
   --background: var(--tz-ground);
 }
 
-[data-design='trazo'] .tz-landing {
+/* The bar over the landing stands on the same two edges as the sheet under it. */
+[data-design='trazo'] [data-public]:has(.tz-landing) {
   --tz-side: clamp(20px, 6vw, 96px);
+}
 
+[data-design='trazo'] [data-public]:has(.tz-landing) > header {
+  padding-inline: var(--tz-side);
+}
+
+[data-design='trazo'] .tz-landing {
   display: grid;
   overflow: clip;
 }
