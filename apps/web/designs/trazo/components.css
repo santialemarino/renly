@@ -910,6 +910,18 @@
   box-shadow: none;
 }
 
+/* Two months are taller than a phone: they scroll, and the way to apply the range stays in view. */
+[data-design='trazo'] [data-slot='popover-content']:has(> [data-slot='calendar']) {
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-design='trazo'] [data-slot='popover-content'] > [data-slot='calendar'] + div {
+  position: sticky;
+  bottom: 0;
+  background: var(--tz-sheet);
+  border-top: 1px solid var(--tz-hair);
+}
 [data-design='trazo'] [data-slot='popover-content'][data-state='open'] {
   animation: tz-lift var(--tz-quick) var(--tz-ease);
 }
@@ -1289,6 +1301,8 @@
 }
 
 [data-design='trazo'] .shepherd-title {
+  flex: 1 1 0;
+  min-width: 0;
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: -0.015em;
