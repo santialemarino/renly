@@ -696,6 +696,15 @@
     margin-right: 124px;
   }
 
+  /* A member with an invite pending has a fourth. */
+  [data-design='trazo']
+    [data-slot='table'][data-list='group-members']
+    > tbody
+    > tr
+    > td:first-child:not([colspan]) {
+    margin-right: 164px;
+  }
+
   [data-design='trazo']
     [data-slot='table']:is(
       [data-list='groups'],

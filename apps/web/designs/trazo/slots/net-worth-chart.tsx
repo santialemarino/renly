@@ -267,7 +267,7 @@ function DrawnNetWorth({
                         data-line="dashed"
                       />
                     )}
-                    {[...new Set([...lone, ...(firm === 0 ? [0] : []), line.length - 1])].map(
+                    {[...new Set([...lone, ...(firm <= 1 ? [0] : []), line.length - 1])].map(
                       (index) => (
                         <circle
                           key={index}
