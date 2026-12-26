@@ -4375,6 +4375,15 @@
       "resendIn": "Resend in {seconds}s"
     }
   },
+  "designPreview": {
+    "label": "Design preview",
+    "design": "Design",
+    "current": "Current",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "replay": "Replay motion"
+  },
   "apiErrors": {
     "account_card_exclusivity": "A credit-card charge can't also be paid from an account.",
     "account_currency_change_blocked": "An account's currency can't be changed once it has linked entries.",

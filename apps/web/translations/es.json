@@ -4375,6 +4375,15 @@
       "resendIn": "Reenviar en {seconds}s"
     }
   },
+  "designPreview": {
+    "label": "Vista previa de diseño",
+    "design": "Diseño",
+    "current": "Actual",
+    "theme": "Tema",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "replay": "Repetir animaciones"
+  },
   "apiErrors": {
     "account_card_exclusivity": "Un cargo con tarjeta de crédito no puede además pagarse desde una cuenta.",
     "account_currency_change_blocked": "No se puede cambiar la moneda de una cuenta que ya tiene entradas asociadas.",

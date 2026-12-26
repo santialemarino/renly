@@ -1,0 +1,7 @@
+:root[data-design='fixture'] {
+  --background: rgb(1, 2, 3);
+}
+
+:root[data-design='fixture'][data-theme='dark'] {
+  --background: rgb(3, 2, 1);
+}

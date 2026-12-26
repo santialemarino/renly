@@ -15,6 +15,7 @@
       "@/auth.config": ["./auth.config.ts"],
       "@/components/*": ["./components/*"],
       "@/config/*": ["./config/*"],
+      "@/designs/*": ["./designs/*"],
       "@/hooks/*": ["./hooks/*"],
       "@/lib/*": ["./lib/*"],
       "@/types/*": ["./types/*"],

@@ -10,7 +10,11 @@ import { cn } from '@repo/ui/lib';
 import { CookieConsent } from '@/components/cookie-consent';
 import { MotionProvider } from '@/components/motion-provider';
 import { OG_SITE_DEFAULTS, siteConfig, TWITTER_SITE_DEFAULTS } from '@/config/site';
+import { CURRENT_DESIGN, DESIGN_ASSETS_PATH } from '@/designs/constants';
+import { DesignRoot } from '@/designs/design-root';
+import { DESIGNS } from '@/designs/registry';
 import { BRAND_SURFACE } from '@/lib/constants/brand';
+import { getDesignPreview } from '@/lib/design-preview';
 import { plusJakartaSans } from '@/lib/fonts/plus-jakarta-sans';
 import { getLocaleDirection } from '@/lib/i18n/locales';
 
@@ -54,6 +58,9 @@ export default async function RootLayout({ children }: Readonly<RootLayoutProps>
   const locale = await getLocale();
   const messages = await getMessages();
   const t = await getTranslations('common.ui');
+  // Null unless the design preview is on, and then nothing below adds anything to the page.
+  const preview = await getDesignPreview();
+  const design = preview?.design ?? null;
 
   /*
    * The accessible names @repo/ui renders itself (a dialog's close ✕, a search field's clear button,
@@ -77,16 +84,35 @@ export default async function RootLayout({ children }: Readonly<RootLayoutProps>
       className={cn(plusJakartaSans.className, plusJakartaSans.variable)}
       dir={getLocaleDirection(locale)}
       lang={locale}
+      {...(design && { 'data-design': design.slug, 'data-theme': preview?.theme })}
     >
       <body
         className={cn(
           'min-h-safe-bottom md:min-h-screen w-full bg-muted/30 antialiased overflow-x-hidden',
         )}
       >
+        {design?.stylesheets.map((path) => (
+          <link
+            key={path}
+            rel="stylesheet"
+            href={`${DESIGN_ASSETS_PATH}/${design.slug}/${path}`}
+            precedence="design"
+          />
+        ))}
         <MotionProvider>
           <NextIntlClientProvider messages={messages}>
             <UiLabelsProvider labels={uiLabels}>
-              {children}
+              {preview ? (
+                <DesignRoot
+                  design={design?.slug ?? CURRENT_DESIGN}
+                  theme={preview.theme}
+                  options={DESIGNS.map(({ slug, label, themes }) => ({ slug, label, themes }))}
+                >
+                  {children}
+                </DesignRoot>
+              ) : (
+                children
+              )}
               <CookieConsent />
               <Toaster richColors />
             </UiLabelsProvider>
