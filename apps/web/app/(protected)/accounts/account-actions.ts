@@ -138,13 +138,19 @@ async function transferError(res: Response): Promise<string> {
   return (await localizedApiError(res)) ?? '';
 }
 
+// `saved` is the reconciliation as recorded; null when the answer could not be read, the write being done
+// either way.
+export type ReconcileAccountResult =
+  | { ok: true; saved: AccountReconciliation | null }
+  | { ok: false; error: string };
+
 // Reconcile an account against its real balance. Returns the localized message on a rejected date
 // (in the future, before the account opened, or older than the account's latest reconciliation) so
 // the dialog can surface it inline.
 export async function reconcileAccount(
   accountId: number,
   values: AccountReconcileFormValues,
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<ReconcileAccountResult> {
   const res = await authenticatedFetch(`/accounts/${accountId}/reconciliations`, {
     method: 'POST',
     body: {
@@ -153,7 +159,13 @@ export async function reconcileAccount(
     },
   });
   if (!res.ok) return { ok: false, error: await reconciliationError(res) };
-  return { ok: true };
+  return {
+    ok: true,
+    saved: await res
+      .json()
+      .then(mapAccountReconciliation)
+      .catch(() => null),
+  };
 }
 
 // Delete a reconciliation. Returns the localized message when the API refuses (only the account's

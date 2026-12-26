@@ -103,15 +103,18 @@ export function ReconciliationFormDialog({
       }
       toast.success(isReplace ? t('form.replaceSuccess') : t('form.createSuccess'));
       onSuccess();
-      moment.finish({
-        kind: 'card',
-        accountName: null,
-        currencyCode: statement.currency,
-        asOf: statement.periodEnd,
-        before: statement.computedBalance,
-        after: values.statementBalance,
-        difference: String(diff),
-      });
+      const { saved } = result;
+      moment.finish(
+        saved && {
+          kind: 'card',
+          accountName: null,
+          currencyCode: saved.currency,
+          asOf: saved.periodEnd,
+          before: saved.computedBalance,
+          after: saved.statementBalance,
+          difference: saved.difference,
+        },
+      );
     } catch {
       toast.error(t('form.saveError'));
     }

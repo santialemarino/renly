@@ -168,15 +168,18 @@ export function AccountReconcileDialog({
     }
     toast.success(replacesExisting ? t('form.replaceSuccess') : t('form.success'));
     onSuccess();
-    moment.finish({
-      kind: 'account',
-      accountName: account.name,
-      currencyCode: account.currency,
-      asOf: values.asOfDate,
-      before: computedBalance ?? '0',
-      after: values.statementBalance,
-      difference: String(diff),
-    });
+    const { saved } = result;
+    moment.finish(
+      saved && {
+        kind: 'account',
+        accountName: account.name,
+        currencyCode: account.currency,
+        asOf: saved.asOfDate,
+        before: saved.computedBalance,
+        after: saved.statementBalance,
+        difference: saved.difference,
+      },
+    );
   }
 
   if (!account) return null;

@@ -175,7 +175,11 @@ export async function fetchReconciliations(
 // Discriminated result so the reconcile dialog can surface the backend's coded 400 (an unclosed
 // period, a window that is not one of this card's statements) instead of a generic save-failed
 // toast — a thrown error's message does not survive the Server Action boundary.
-export type ReconciliationResult = { ok: true } | { ok: false; conflictDetail: string };
+// `saved` is the reconciliation as recorded; null when the answer could not be read, the write being done
+// either way.
+export type ReconciliationResult =
+  | { ok: true; saved: CardReconciliation | null }
+  | { ok: false; conflictDetail: string };
 
 // Create-or-replace a reconciliation for (card, currency, period). Replaces in-place when one exists.
 export async function createOrReplaceReconciliation(
@@ -196,7 +200,13 @@ export async function createOrReplaceReconciliation(
     if (detail) return { ok: false, conflictDetail: detail };
     throw new Error('Failed to save reconciliation');
   }
-  return { ok: true };
+  return {
+    ok: true,
+    saved: await res
+      .json()
+      .then(mapReconciliation)
+      .catch(() => null),
+  };
 }
 
 // Delete a reconciliation (cascades to its adjustment expense or income).

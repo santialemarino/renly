@@ -20,8 +20,9 @@ export function useReconcileMoment(open: boolean, onOpenChange: (open: boolean) 
     if (open) setFigures(null);
   }, [open]);
 
-  function finish(settled: ReconcileFigures) {
-    if (isDrawn) setFigures(settled);
+  // Null when the save answered with no figures to show: then it closes, as today.
+  function finish(settled: ReconcileFigures | null) {
+    if (isDrawn && settled) setFigures(settled);
     else onOpenChange(false);
   }
 
