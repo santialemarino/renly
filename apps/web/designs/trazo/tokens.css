@@ -1,0 +1,331 @@
+/*
+ * Trazo: a drawing board. What Renly works out is written in pencil, what somebody compared with the real
+ * balance is set in ink, and one typeface does both: Recursive, whose casual axis changes the voice of a
+ * figure without changing its width.
+ *
+ * Plain CSS outside any layer, so it wins over the utilities. This file holds the font, the tokens and the
+ * page's own type; `components.css` the shared components, `tables.css` the sheets and lists, and
+ * `shell.css` what this design's slots draw.
+ */
+@font-face {
+  font-family: 'Recursive';
+  src: url('/design-assets/trazo/fonts/recursive.woff2') format('woff2');
+  font-weight: 300 800;
+  font-style: oblique 0deg 15deg;
+  font-display: swap;
+}
+
+/* Light: yellow tracing paper, graphite and one red pencil. */
+:root[data-design='trazo'] {
+  color-scheme: light;
+
+  /* Trazo's own names; every token below is one of these. */
+  --tz-trace: #f0e196;
+  --tz-ground: #f6f0cb;
+  --tz-sheet: #fcf9e7;
+  --tz-wash: #ede5b6;
+  --tz-ink: #1b1d22;
+  --tz-pencil: #55565c;
+  --tz-line: #857d55;
+  --tz-hair: #d3c98f;
+  --tz-act: #1b1d22;
+  --tz-on-act: #fcf9e7;
+  --tz-act-hover: #34363f;
+  --tz-act-pressed: #000;
+  --tz-red: #a3241b;
+  --tz-on-red: #fcf9e7;
+  --tz-green: #0b5d3f;
+  --tz-ochre: #744700;
+  --tz-focus: #1438a8;
+  --tz-tab: #f0e196;
+  --tz-veil: rgb(27 29 34 / 46%);
+
+  /* Two voices of one typeface, the same width. */
+  --tz-pen: 'CASL' 1, 'slnt' -11;
+  --tz-set: 'CASL' 0, 'slnt' 0;
+
+  /* One curve, no springs. Reduced motion sets every duration to nothing, below. */
+  --tz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tz-press: 100ms;
+  --tz-quick: 160ms;
+  --tz-rise: 220ms;
+  --tz-draw: 400ms;
+  --default-transition-duration: 100ms;
+  --default-transition-timing-function: var(--tz-ease);
+
+  --font-plus-jakarta-sans: 'Recursive';
+
+  --radius: 0px;
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+
+  --background: var(--tz-sheet);
+  --body-background: var(--tz-ground);
+  --foreground: var(--tz-ink);
+  --foreground-alt: var(--tz-ink);
+  --card: var(--tz-ground);
+  --card-foreground: var(--tz-ink);
+  --popover: var(--tz-sheet);
+  --popover-foreground: var(--tz-ink);
+  --primary: var(--tz-act);
+  --primary-foreground: var(--tz-on-act);
+  --primary-hover: var(--tz-act-hover);
+  --secondary: var(--tz-wash);
+  --secondary-foreground: var(--tz-ink);
+  --secondary-hover: var(--tz-trace);
+  --muted: var(--tz-wash);
+  --muted-foreground: var(--tz-pencil);
+  --accent: var(--tz-wash);
+  --accent-foreground: var(--tz-ink);
+  --accent-0: var(--tz-sheet);
+  --accent-2: var(--tz-hair);
+  --accent-3: #dccd7c;
+  --destructive: var(--tz-red);
+  --border: var(--tz-hair);
+  --border-0: var(--tz-wash);
+  --border-1: var(--tz-hair);
+  --border-3: var(--tz-hair);
+  --border-4: var(--tz-line);
+  --border-5: var(--tz-line);
+  --input: var(--tz-sheet);
+  --input-readonly: transparent;
+  --ring: var(--tz-focus);
+  --contrast: var(--tz-ink);
+  --backdrop: var(--tz-veil);
+  --mid: var(--tz-pencil);
+  --mid-alt: var(--tz-pencil);
+  --mid-soft: var(--tz-line);
+  --mid-strong: var(--tz-ink);
+  --ghost: transparent;
+  --ghost-foreground: var(--tz-ink);
+  --ghost-hover: rgb(27 29 34 / 8%);
+  --outline: transparent;
+  --outline-hover: rgb(27 29 34 / 4%);
+  --outline-active: rgb(27 29 34 / 8%);
+  --stone-700: var(--tz-pencil);
+
+  --sidebar: var(--tz-ground);
+  --sidebar-foreground: var(--tz-ink);
+  --sidebar-primary: var(--tz-act);
+  --sidebar-primary-foreground: var(--tz-on-act);
+  --sidebar-accent: var(--tz-wash);
+  --sidebar-accent-foreground: var(--tz-ink);
+  --sidebar-border: var(--tz-line);
+  --sidebar-ring: var(--tz-focus);
+  --sidebar-hover: var(--tz-wash);
+  --sidebar-pressed: var(--tz-hair);
+
+  --brand: var(--tz-act);
+  --brand-foreground: var(--tz-on-act);
+  --brand-hover: var(--tz-act-hover);
+  --brand-active: var(--tz-act-pressed);
+  --brand-interactive: var(--tz-ink);
+  --brand-muted: var(--tz-pencil);
+  --brand-faint: var(--tz-line);
+  --brand-subtle: var(--tz-trace);
+  --brand-border: var(--tz-line);
+  --brand-border-subtle: var(--tz-hair);
+
+  --success: var(--tz-green);
+  --success-subtle: #e6ecc8;
+  --success-border: #8fae8a;
+  --warning: var(--tz-ochre);
+  --warning-subtle: #f3e2a0;
+  --warning-border: #b99433;
+  --danger: var(--tz-red);
+  --danger-subtle: #f8e1cd;
+  --danger-border: #cf8a78;
+  --danger-solid: var(--tz-red);
+  --danger-solid-hover: #841a13;
+  --danger-solid-active: #6a120c;
+  --info: #44454b;
+  --info-icon: var(--tz-ink);
+  --info-subtle: var(--tz-sheet);
+  --info-border: var(--tz-line);
+  --gain: var(--tz-green);
+  --loss: var(--tz-red);
+
+  --chart-gain: #1f7a55;
+  --chart-gain-soft: #0a3b29;
+  --chart-loss: var(--tz-red);
+  --chart-primary: var(--tz-ink);
+  --chart-secondary: #7c7a66;
+  --chart-1: #1b1d22;
+  --chart-2: #a08a35;
+  --chart-3: #55565c;
+  --chart-4: #c9b458;
+  --chart-5: #857d55;
+  --chart-slice-1: #1b1d22;
+  --chart-slice-2: #c9b458;
+  --chart-slice-3: #55565c;
+  --chart-slice-4: #e3d27e;
+  --chart-slice-5: #857d55;
+  --chart-slice-6: #b9ae7c;
+  --chart-slice-7: #3b3d45;
+  --chart-slice-8: #a08a35;
+  --chart-slice-9: #d8cda0;
+}
+
+/* Dark: carbon paper. The accent is a light yellow here, so whatever sits on it is dark. */
+:root[data-design='trazo'][data-theme='dark'] {
+  color-scheme: dark;
+
+  --tz-trace: #2e3346;
+  --tz-ground: #1a2030;
+  --tz-sheet: #222a3d;
+  --tz-wash: #2c364d;
+  --tz-ink: #ece8d4;
+  --tz-pencil: #b3b5ac;
+  --tz-line: #8490ae;
+  --tz-hair: #3e4964;
+  --tz-act: #f0e08a;
+  --tz-on-act: #1b1d22;
+  --tz-act-hover: #f8eeb0;
+  --tz-act-pressed: #dccb72;
+  --tz-red: #f2907f;
+  --tz-on-red: #1a2030;
+  --tz-green: #7fd1a6;
+  --tz-ochre: #efbf6b;
+  --tz-focus: #9db7ff;
+  --tz-tab: #2b3449;
+  --tz-veil: rgb(8 11 19 / 64%);
+
+  --accent-3: #5b5a45;
+  --ghost-hover: rgb(236 232 212 / 9%);
+  --outline-hover: rgb(236 232 212 / 5%);
+  --outline-active: rgb(236 232 212 / 9%);
+
+  --brand-interactive: var(--tz-act);
+  --brand-subtle: #3a3c46;
+
+  --success-subtle: #263b42;
+  --success-border: #4d7f70;
+  --warning-subtle: #3a3841;
+  --warning-border: #84714d;
+  --danger-subtle: #3b3444;
+  --danger-border: #8f5f62;
+  --danger-solid-hover: #f7ab9d;
+  --danger-solid-active: #dd7a69;
+  --info: #c9cabf;
+  --info-subtle: var(--tz-sheet);
+
+  --chart-gain: #7fd1a6;
+  --chart-gain-soft: #4e9c79;
+  --chart-secondary: #8f97a8;
+  --chart-1: #ece8d4;
+  --chart-2: #f0e08a;
+  --chart-3: #a7a994;
+  --chart-4: #cdbb5e;
+  --chart-5: #7f8aa8;
+  --chart-slice-1: #ece8d4;
+  --chart-slice-2: #cdbb5e;
+  --chart-slice-3: #a7a994;
+  --chart-slice-4: #f0e08a;
+  --chart-slice-5: #7f8aa8;
+  --chart-slice-6: #d5d2c0;
+  --chart-slice-7: #5e6a8c;
+  --chart-slice-8: #9a8f4e;
+  --chart-slice-9: #4a5674;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-design='trazo'] {
+    --tz-press: 0s;
+    --tz-quick: 0s;
+    --tz-rise: 0s;
+    --tz-draw: 0s;
+    --default-transition-duration: 0s;
+  }
+}
+
+/* --- The page's own type --- */
+
+:root[data-design='trazo'] {
+  font-family: Recursive, 'Helvetica Neue', Arial, system-ui, sans-serif;
+  font-variation-settings: var(--tz-set);
+  font-feature-settings:
+    'tnum' 1,
+    'lnum' 1;
+  scrollbar-color: var(--tz-line) transparent;
+}
+
+[data-design='trazo'] body {
+  background: var(--tz-ground);
+  color: var(--tz-ink);
+}
+
+/* The app's type scale writes its sizes into the utilities, so no token reaches them. */
+[data-design='trazo'] [class*='text-heading-'] {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+[data-design='trazo'] :is([class*='text-paragraph-xs'], .text-xs) {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+[data-design='trazo'] [class*='text-paragraph-mini'] {
+  font-size: 0.75rem;
+}
+
+[data-design='trazo'] [class~='text-paragraph-sm'] {
+  font-weight: 450;
+}
+
+[data-design='trazo'] :is([class*='-medium'][class*='text-paragraph'], .font-medium) {
+  font-weight: 560;
+}
+
+[data-design='trazo'] :is([class*='-semibold'][class*='text-paragraph'], .font-semibold) {
+  font-weight: 660;
+}
+
+[data-design='trazo'] .font-mono {
+  font-family: inherit;
+}
+
+/* The charts' own scaffolding: the library paints its rules and labels with fixed greys. */
+[data-design='trazo'] .recharts-cartesian-grid line {
+  stroke: var(--tz-hair);
+}
+
+[data-design='trazo'] .recharts-cartesian-axis-tick text {
+  fill: var(--tz-pencil);
+}
+
+/* Every corner is square: some steps of the radius scale are literals. */
+[data-design='trazo'] [class*='rounded'] {
+  border-radius: 0;
+}
+
+/* Flat paper: no element floats on a shadow. */
+[data-design='trazo'] [class*='shadow'] {
+  --tw-shadow: 0 0 #0000;
+}
+
+/* A figure is one voice or the other; one nobody can speak for stays plain. */
+[data-design='trazo'] [data-money] {
+  font-weight: 540;
+}
+
+/* Focus: one ruled line around the thing, at once, in the only blue of the sheet. */
+[data-design='trazo'] :focus-visible {
+  --tw-ring-shadow: 0 0 #0000;
+
+  outline: 2px solid var(--tz-focus);
+  outline-offset: 2px;
+}
+
+[data-design='trazo'] :focus-visible[tabindex='-1'] {
+  outline: none;
+}
+
+[data-design='trazo'] :is([class*='animate-focus-bump'], [class*='animate-pulse-scale']) {
+  animation: none;
+}

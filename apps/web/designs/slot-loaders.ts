@@ -10,4 +10,6 @@ import type { DesignSlots } from '@/designs/types';
  * reachable from the root layout puts them among every page's scripts, preview on or off. Only
  * `design-provider`, which loads on demand, may import this file.
  */
-export const SLOT_LOADERS: Readonly<Record<string, () => Promise<{ slots: DesignSlots }>>> = {};
+export const SLOT_LOADERS: Readonly<Record<string, () => Promise<{ slots: DesignSlots }>>> = {
+  trazo: () => import('@/designs/trazo/slots'),
+};

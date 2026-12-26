@@ -272,7 +272,10 @@ describe('the quick-add forms are owned outside the sidebar', () => {
     // empty of forms for the trivial reason that the quick-add is gone from it altogether.
     // RENDERED there, not merely imported: an import left behind after the element was deleted would
     // still put the module in the tree.
-    const carriers = [...MODULES.values()].filter((mod) => mod.testIds.includes(TRIGGER_TEST_ID));
+    // A preview design draws a trigger of its own in place of the sidebar's, so those are not counted.
+    const carriers = [...MODULES.values()].filter(
+      (mod) => mod.testIds.includes(TRIGGER_TEST_ID) && !rel(mod.path).startsWith('designs'),
+    );
     expect(carriers.map((mod) => rel(mod.path))).toHaveLength(1);
     const triggerNames = new Set(carriers.flatMap((mod) => mod.exports));
     const renderedBy = [...SIDEBAR_TREE].filter((path) =>

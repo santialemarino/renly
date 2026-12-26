@@ -4382,7 +4382,48 @@
     "theme": "Theme",
     "light": "Light",
     "dark": "Dark",
-    "replay": "Replay motion"
+    "replay": "Replay motion",
+    "trazo": {
+      "sheets": "Sheets",
+      "moreSheets": "More sheets",
+      "more": "More",
+      "account": "Your account",
+      "original": "Orig.",
+      "performance": "Performance",
+      "tabs": {
+        "overview": "Overview",
+        "month": "Month",
+        "entries": "Entries",
+        "accounts": "Accounts",
+        "cards": "Cards",
+        "commitments": "Commitments",
+        "portfolio": "Portfolio",
+        "shared": "Shared"
+      },
+      "tabsShort": {
+        "overview": "Overview",
+        "month": "Month",
+        "entries": "Entries",
+        "accounts": "Accounts",
+        "cards": "Cards",
+        "commitments": "Commit.",
+        "portfolio": "Portfolio",
+        "shared": "Shared"
+      },
+      "balances": {
+        "estimated": "{count, plural, one {# balance not checked} other {# balances not checked}}",
+        "checked": "Balances checked, the oldest on {date}"
+      },
+      "mark": {
+        "checkedOn": "checked on {date}",
+        "estimatedSince": "worked out since {date}",
+        "neverChecked": "not checked yet"
+      },
+      "auth": {
+        "pencil": "Jot it down.",
+        "ink": "Renly makes it exact."
+      }
+    }
   },
   "apiErrors": {
     "account_card_exclusivity": "A credit-card charge can't also be paid from an account.",

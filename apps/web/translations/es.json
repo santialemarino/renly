@@ -4382,7 +4382,48 @@
     "theme": "Tema",
     "light": "Claro",
     "dark": "Oscuro",
-    "replay": "Repetir animaciones"
+    "replay": "Repetir animaciones",
+    "trazo": {
+      "sheets": "Hojas",
+      "moreSheets": "Más hojas",
+      "more": "Más",
+      "account": "Tu cuenta",
+      "original": "Orig.",
+      "performance": "Rendimiento",
+      "tabs": {
+        "overview": "Resumen",
+        "month": "Mes",
+        "entries": "Movimientos",
+        "accounts": "Cuentas",
+        "cards": "Tarjetas",
+        "commitments": "Compromisos",
+        "portfolio": "Cartera",
+        "shared": "Compartido"
+      },
+      "tabsShort": {
+        "overview": "Resumen",
+        "month": "Mes",
+        "entries": "Mov.",
+        "accounts": "Cuentas",
+        "cards": "Tarjetas",
+        "commitments": "Compr.",
+        "portfolio": "Cartera",
+        "shared": "Grupos"
+      },
+      "balances": {
+        "estimated": "{count, plural, one {# saldo sin verificar} other {# saldos sin verificar}}",
+        "checked": "Saldos verificados, el más viejo el {date}"
+      },
+      "mark": {
+        "checkedOn": "verificado el {date}",
+        "estimatedSince": "cálculo desde el {date}",
+        "neverChecked": "sin verificar todavía"
+      },
+      "auth": {
+        "pencil": "Anotá a mano.",
+        "ink": "Renly lo pasa en limpio."
+      }
+    }
   },
   "apiErrors": {
     "account_card_exclusivity": "Un cargo con tarjeta de crédito no puede además pagarse desde una cuenta.",

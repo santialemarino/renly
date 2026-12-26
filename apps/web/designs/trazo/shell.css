@@ -1,0 +1,905 @@
+/*
+ * Trazo: what this design's slots draw. The strip on top, the tabs along the bottom edge, the menus, the
+ * page header, an empty sheet and the way in.
+ */
+
+/* --- Frame --- */
+
+/* While the tabs are on screen, whatever else sits at the bottom edge sits above them. */
+[data-design='trazo']:has([data-tz='dock']) {
+  --tz-dock: calc(57px + env(safe-area-inset-bottom));
+
+  scroll-padding-block: 76px calc(var(--tz-dock) + 16px);
+}
+
+[data-design='trazo'] .tz-shell {
+  --tz-gutter: clamp(16px, 4vw, 60px);
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding-bottom: var(--tz-dock);
+  border-top: 3px solid var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-shell > main > [class~='p-8'] {
+  padding: 28px var(--tz-gutter) 48px;
+}
+
+[data-design='trazo']
+  :is([data-testid='cookie-consent'], [data-sonner-toaster][data-y-position='bottom']) {
+  bottom: var(--tz-dock, 0px);
+}
+
+[data-design='trazo'] [data-sonner-toaster][data-y-position='bottom'] {
+  bottom: calc(var(--tz-dock, 0px) + 16px);
+}
+
+/* --- Wordmark --- */
+
+[data-design='trazo'] .tz-wordmark {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 0.34em;
+  color: var(--tz-ink);
+  font-size: 1.625rem;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+[data-design='trazo'] .tz-wordmark[data-size='lg'] {
+  font-size: 2.5rem;
+}
+
+[data-design='trazo'] .tz-wordmark[data-size='sm'] {
+  font-size: 1.375rem;
+}
+
+/* The target is a thumb's size; the word is not. */
+[data-design='trazo'] a.tz-wordmark::after {
+  content: '';
+  position: absolute;
+  inset: -8px -10px;
+}
+
+[data-design='trazo'] .tz-stroke {
+  position: absolute;
+  bottom: -0.06em;
+  left: 0;
+  width: 3.5em;
+  height: 0.525em;
+  overflow: visible;
+}
+
+[data-design='trazo'] .tz-stroke path {
+  fill: none;
+  stroke: var(--tz-ink);
+  stroke-width: 3.4;
+  transition: stroke-width var(--tz-draw) var(--tz-ease);
+}
+
+[data-design='trazo'] .tz-stroke[data-stroke='pencil'] path {
+  stroke: var(--tz-pencil);
+  stroke-dasharray: 9 5;
+  stroke-width: 2.4;
+}
+
+[data-design='trazo'] .tz-stroke[data-stroke='pencil'] .tz-stroke-under {
+  opacity: 0.55;
+  stroke-dasharray: none;
+  stroke-width: 1.2;
+}
+
+/* --- The strip on top --- */
+
+[data-design='trazo'] .tz-top {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 60px;
+  padding: 6px var(--tz-gutter);
+  border-bottom: 1px solid var(--tz-line);
+  background: var(--tz-ground);
+}
+
+[data-design='trazo'] .tz-top > .tz-segments {
+  margin-left: auto;
+}
+
+[data-design='trazo'] .tz-balances-note {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin-left: 30px;
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+  text-underline-offset: 5px;
+}
+
+[data-design='trazo'] .tz-balances-note:hover {
+  color: var(--tz-ink);
+  text-decoration: underline;
+}
+
+[data-design='trazo'] .tz-balances-note:has(> .tz-mark-pen) {
+  font-variation-settings: var(--tz-pen);
+}
+
+[data-design='trazo'] :is(.tz-icon-button, .tz-top [data-testid='notification-bell']) {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--tz-ink);
+  cursor: pointer;
+}
+
+[data-design='trazo'] :is(.tz-icon-button, .tz-top [data-testid='notification-bell']):hover,
+[data-design='trazo']
+  :is(.tz-icon-button, .tz-top [data-testid='notification-bell'])[data-state='open'] {
+  background: var(--ghost-hover);
+}
+
+[data-design='trazo'] :is(.tz-icon-button, .tz-top [data-testid='notification-bell']) svg {
+  width: 21px;
+  height: 21px;
+  color: inherit;
+  stroke-width: 1.8;
+}
+
+[data-design='trazo'] .tz-icon-button[data-active]::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px 3px;
+  height: 2.5px;
+  background: var(--tz-ink);
+}
+
+/* Something unread: a red pencil dot, as big as the pencil makes it. */
+[data-design='trazo'] .tz-top [data-testid='notification-bell'] > span {
+  top: 9px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  background: var(--tz-red);
+  box-shadow: 0 0 0 2px var(--tz-ground);
+}
+
+/* From the top strip it drops under its button, where there is room. */
+[data-design='trazo']
+  [data-slot='popover-content'][data-testid='notification-panel'][data-side='left'] {
+  translate: 52px 52px;
+}
+
+/* --- Words over a rule --- */
+
+[data-design='trazo'] .tz-segments {
+  display: flex;
+  align-items: stretch;
+}
+
+[data-design='trazo'] .tz-segments > * {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 11px;
+  color: var(--tz-pencil);
+  font-size: 0.9375rem;
+  font-weight: 520;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--tz-press) linear;
+}
+
+[data-design='trazo'] .tz-segments > *::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 7px;
+  height: 2.5px;
+  background: var(--tz-ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--tz-rise) var(--tz-ease);
+}
+
+[data-design='trazo'] .tz-segments > *:hover {
+  color: var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-segments > *:hover::after {
+  height: 1px;
+  transform: none;
+}
+
+[data-design='trazo'] .tz-segments > :is([aria-pressed='true'], [aria-current='page']) {
+  color: var(--tz-ink);
+  font-weight: 680;
+}
+
+[data-design='trazo'] .tz-segments > :is([aria-pressed='true'], [aria-current='page'])::after {
+  height: 2.5px;
+  transform: none;
+}
+
+[data-design='trazo'] .tz-page-tabs {
+  flex-wrap: wrap;
+  padding: 14px var(--tz-gutter) 0;
+  margin-left: -11px;
+}
+
+/* --- Tabs along the bottom edge --- */
+
+[data-design='trazo'] .tz-dock {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+  height: var(--tz-dock);
+  padding: 0 var(--tz-gutter) env(safe-area-inset-bottom);
+  border-top: 1.5px solid var(--tz-ink);
+  background: var(--tz-tab);
+}
+
+[data-design='trazo'] .tz-dock nav {
+  display: flex;
+  min-width: 0;
+  margin-left: -12px;
+}
+
+[data-design='trazo'] .tz-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 48px;
+  padding: 0 clamp(13px, 1.55vw, 24px);
+  isolation: isolate;
+  color: var(--tz-ink);
+  font-size: 0.9375rem;
+  font-weight: 540;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* A sheet's tab, cut narrower at the bottom. */
+[data-design='trazo'] .tz-tab::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px 3px 0;
+  z-index: -1;
+  border: 1px solid var(--tz-line);
+  border-top-color: transparent;
+  background: var(--tz-tab);
+  transform: perspective(60px) rotateX(-9deg);
+  transform-origin: top;
+  transition: bottom var(--tz-quick) var(--tz-ease);
+}
+
+[data-design='trazo'] .tz-tab:hover::before,
+[data-design='trazo'] .tz-tab[data-state='open']::before {
+  bottom: -3px;
+  background: var(--tz-sheet);
+}
+
+[data-design='trazo'] .tz-tab:active::before {
+  bottom: 2px;
+}
+
+[data-design='trazo'] .tz-tab[aria-current] {
+  z-index: 2;
+  font-weight: 700;
+}
+
+[data-design='trazo'] .tz-tab[aria-current]::before {
+  border: 1.5px solid var(--tz-ink);
+  border-top-color: var(--tz-ground);
+  background: var(--tz-ground);
+}
+
+[data-design='trazo'] .tz-tab:focus-visible {
+  outline-offset: -6px;
+}
+
+[data-design='trazo'] .tz-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+  font-variation-settings: var(--tz-pen);
+}
+
+[data-design='trazo'] .tz-tab-badge .tz-mark {
+  width: 13px;
+  height: 13px;
+}
+
+[data-design='trazo'] .tz-tab-short {
+  display: none;
+}
+
+[data-design='trazo'] .tz-tab-reveal {
+  color: var(--tz-pencil);
+  font-variation-settings: var(--tz-pen);
+}
+
+[data-design='trazo'] .tz-tab-reveal::before {
+  border-style: dashed;
+}
+
+[data-design='trazo'] .tz-tab-more {
+  display: none;
+}
+
+[data-design='trazo'] .tz-quick-add {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 56px;
+  padding: 0 20px;
+  background: var(--tz-act);
+  color: var(--tz-on-act);
+  font-size: 0.9375rem;
+  font-weight: 640;
+  cursor: pointer;
+}
+
+[data-design='trazo'] .tz-quick-add:hover {
+  background: var(--tz-act-hover);
+}
+
+[data-design='trazo'] .tz-quick-add:active {
+  background: var(--tz-act-pressed);
+}
+
+[data-design='trazo'] .tz-quick-add:active > * {
+  transform: translateY(2px);
+}
+
+[data-design='trazo'] .tz-quick-add:focus-visible {
+  outline-color: var(--tz-on-act);
+  outline-offset: -5px;
+}
+
+[data-design='trazo'] .tz-quick-add svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.4;
+}
+
+/* --- Menus --- */
+
+[data-design='trazo'] .tz-menu {
+  gap: 0;
+  width: 480px;
+  max-width: calc(100vw - 32px);
+  max-height: min(var(--radix-popover-content-available-height, 82dvh), 82dvh);
+  padding: 14px 20px 16px;
+  overflow-y: auto;
+}
+
+[data-design='trazo'] [data-slot='sheet-content'].tz-menu {
+  width: 100%;
+  max-width: none;
+  padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+}
+
+[data-design='trazo'] .tz-menu-title {
+  padding-bottom: 12px;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+[data-design='trazo'] .tz-menu-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 28px;
+}
+
+[data-design='trazo'] .tz-menu-index {
+  columns: 2;
+  column-gap: 28px;
+}
+
+[data-design='trazo'] .tz-menu-group {
+  padding-bottom: 14px;
+  break-inside: avoid;
+}
+
+[data-design='trazo'] .tz-menu-group h2 {
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid var(--tz-ink);
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+  font-weight: 560;
+}
+
+[data-design='trazo'] .tz-menu-group > ul:first-child {
+  border-top: 1.5px solid var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-menu-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--tz-hair);
+  color: var(--tz-ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-design='trazo'] .tz-menu-row:hover {
+  border-bottom-color: var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-menu-row[aria-current] {
+  font-weight: 700;
+}
+
+[data-design='trazo'] .tz-menu-row[aria-current]::before {
+  content: '';
+  position: absolute;
+  inset: 8px auto 8px -10px;
+  width: 4px;
+  background: var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-menu-leave {
+  color: var(--tz-red);
+}
+
+[data-design='trazo'] .tz-menu-leave:disabled {
+  color: var(--tz-pencil);
+  font-variation-settings: var(--tz-pen);
+}
+
+/* --- Page header --- */
+
+[data-design='trazo'] .tz-page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 8px;
+}
+
+[data-design='trazo'] .tz-page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+
+[data-design='trazo'] .tz-page-header h1 {
+  font-size: clamp(1.625rem, 2.6vw, 2.25rem);
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+[data-design='trazo'] .tz-page-header h2 {
+  max-width: 72ch;
+  color: var(--tz-pencil);
+  font-size: 0.9375rem;
+}
+
+/* --- An empty sheet --- */
+
+[data-design='trazo'] .tz-empty {
+  display: flex;
+  flex-direction: column;
+  padding-block: 8px 20px;
+  text-align: left;
+  white-space: normal;
+}
+
+[data-design='trazo'] .tz-empty-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding-block: 8px;
+  border-bottom: 1px dashed var(--tz-line);
+  color: var(--tz-pencil);
+  font-size: 1.1875rem;
+  font-variation-settings: var(--tz-pen);
+  font-weight: 460;
+}
+
+[data-design='trazo'] .tz-empty-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.5;
+}
+
+[data-design='trazo'] .tz-empty-description {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 10px;
+  border-bottom: 1px solid var(--tz-hair);
+  color: var(--tz-ink);
+  font-size: 0.9375rem;
+}
+
+[data-design='trazo'] .tz-empty-line {
+  height: 40px;
+  border-bottom: 1px solid var(--tz-hair);
+}
+
+[data-design='trazo'] .tz-empty-line:nth-of-type(2) {
+  opacity: 0.7;
+}
+
+[data-design='trazo'] .tz-empty-line:last-child {
+  opacity: 0.4;
+}
+
+/* --- The way in --- */
+
+[data-design='trazo'] .tz-auth {
+  --tz-board: var(--tz-trace);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  align-items: center;
+  width: 100%;
+  min-height: 100svh;
+  padding: 40px clamp(16px, 6vw, 96px) 80px;
+  gap: 40px clamp(32px, 5vw, 80px);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--tz-board);
+}
+
+[data-design='trazo'][data-theme='dark'] .tz-auth {
+  --tz-board: var(--tz-ground);
+}
+
+[data-design='trazo'] .tz-auth-board {
+  align-self: start;
+}
+
+[data-design='trazo'] .tz-auth-line {
+  margin-top: clamp(28px, 7vh, 72px);
+  font-size: clamp(2.25rem, 4.7vw, 4.5rem);
+  font-weight: 760;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+[data-design='trazo'] .tz-auth-line > span {
+  display: block;
+  text-wrap: balance;
+}
+
+[data-design='trazo'] .tz-auth-line .tz-pen {
+  color: var(--tz-pencil);
+  font-variation-settings: var(--tz-pen);
+  font-weight: 380;
+}
+
+[data-design='trazo'] .tz-auth-sheet {
+  display: flex;
+  justify-content: center;
+}
+
+[data-design='trazo'] .tz-auth-sheet [data-slot='card'] {
+  padding: 30px 32px 24px;
+  border: 1px solid var(--tz-line);
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29'%3E%3Cpath d='M13.5 0v29M15.5 0v29M0 13.5h29M0 15.5h29' stroke='%231b1d22'/%3E%3C/svg%3E")
+    14 / 14px / 13px;
+  background: var(--tz-sheet);
+}
+
+[data-design='trazo'][data-theme='dark'] .tz-auth-sheet [data-slot='card'] {
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='29' height='29'%3E%3Cpath d='M13.5 0v29M15.5 0v29M0 13.5h29M0 15.5h29' stroke='%238490ae'/%3E%3C/svg%3E");
+}
+
+[data-design='trazo'] .tz-auth-sheet [data-slot='card'] [data-slot='card-title'] {
+  font-size: 1.625rem;
+  text-align: left;
+}
+
+[data-design='trazo']
+  .tz-auth-sheet
+  [data-slot='card']
+  :is(form, [data-slot='card-content'], [data-slot='card-footer']) {
+  padding-inline: 0;
+}
+
+[data-design='trazo'] .tz-auth-sheet [data-slot='card-footer'] {
+  justify-content: flex-start;
+}
+
+/* --- The elevation under it --- */
+
+@keyframes tz-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes tz-ink-in {
+  from {
+    fill-opacity: 0;
+  }
+}
+
+@keyframes tz-side-in {
+  from {
+    opacity: 0;
+  }
+}
+
+[data-design='trazo'] .tz-elevation {
+  position: absolute;
+  bottom: 0;
+  left: clamp(-60px, 0vw, 0px);
+  z-index: -1;
+  width: min(58vw, 860px);
+  height: auto;
+  overflow: visible;
+}
+
+[data-design='trazo'] .tz-elevation path {
+  fill: none;
+}
+
+[data-design='trazo'] .tz-elevation path[fill] {
+  fill: url('#tz-hatch');
+}
+
+[data-design='trazo'] .tz-elevation .tz-hatch-line {
+  stroke: var(--tz-pencil);
+  stroke-width: 1.1;
+}
+
+[data-design='trazo'] .tz-elevation .tz-ground-line {
+  stroke: var(--tz-ink);
+  stroke-width: 2.75;
+}
+
+[data-design='trazo'] .tz-elevation .tz-face {
+  fill: var(--tz-sheet);
+  stroke: var(--tz-ink);
+  stroke-dasharray: 1;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+  animation:
+    tz-trace 620ms var(--tz-ease) both,
+    tz-ink-in 620ms linear both;
+  animation-delay: calc(260ms + var(--tz-step) * 70ms);
+}
+
+[data-design='trazo'] .tz-elevation .tz-side {
+  fill: var(--tz-ink);
+  animation: tz-side-in 320ms linear both;
+  animation-delay: calc(640ms + var(--tz-step) * 70ms);
+}
+
+[data-design='trazo'][data-theme='dark'] .tz-elevation .tz-face {
+  fill: var(--tz-ink);
+}
+
+[data-design='trazo'][data-theme='dark'] .tz-elevation .tz-side {
+  fill: var(--tz-line);
+}
+
+[data-design='trazo'] .tz-elevation .tz-pencil-line {
+  stroke: var(--tz-pencil);
+  stroke-dasharray: 1;
+  stroke-width: 1.35;
+  animation: tz-trace 380ms var(--tz-ease) both;
+  animation-delay: calc(var(--tz-step) * 60ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design='trazo'] .tz-elevation :is(.tz-face, .tz-side, .tz-pencil-line) {
+    animation: none;
+  }
+}
+
+/* --- Widths --- */
+
+@media (min-width: 700px) {
+  [data-design='trazo'] .tz-balances-note {
+    display: inline-flex;
+  }
+}
+
+/* Every tab from here up; below, the ones with no room go to "more sheets". */
+@media (max-width: 1119px) {
+  [data-design='trazo'] .tz-tab[data-rank='3']:not(.tz-tab-more) {
+    display: none;
+  }
+
+  [data-design='trazo'] .tz-tab-more {
+    display: inline-flex;
+  }
+
+  [data-design='trazo'] .tz-tab-more .tz-tab-full {
+    display: none;
+  }
+
+  [data-design='trazo'] .tz-tab-more .tz-tab-short {
+    display: inline;
+  }
+
+  [data-design='trazo'] .tz-tab-more[data-active][data-rank='3'] {
+    z-index: 2;
+    font-weight: 700;
+  }
+
+  [data-design='trazo'] .tz-tab-more[data-active][data-rank='3']::before {
+    border: 1.5px solid var(--tz-ink);
+    border-top-color: var(--tz-ground);
+    background: var(--tz-ground);
+  }
+
+  [data-design='trazo'] .tz-auth {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    gap: 28px;
+  }
+
+  [data-design='trazo'] .tz-auth-board {
+    width: 100%;
+    max-width: 480px;
+    justify-self: center;
+  }
+
+  [data-design='trazo'] .tz-auth-line {
+    margin-top: 20px;
+    font-size: clamp(1.75rem, 7.6vw, 2.75rem);
+  }
+
+  [data-design='trazo'] .tz-auth-sheet {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  [data-design='trazo'] .tz-elevation {
+    width: 420px;
+    max-width: 88vw;
+  }
+}
+
+@media (max-width: 1023px) {
+  [data-design='trazo'] .tz-tab[data-rank='2']:not(.tz-tab-more) {
+    display: none;
+  }
+
+  [data-design='trazo'] .tz-tab-more[data-active][data-rank='2'] {
+    z-index: 2;
+    font-weight: 700;
+  }
+
+  [data-design='trazo'] .tz-tab-more[data-active][data-rank='2']::before {
+    border: 1.5px solid var(--tz-ink);
+    border-top-color: var(--tz-ground);
+    background: var(--tz-ground);
+  }
+}
+
+@media (max-width: 767px) {
+  [data-design='trazo'] .tz-top {
+    gap: 0;
+    min-height: 56px;
+  }
+
+  [data-design='trazo'] .tz-top > .tz-segments > * {
+    padding-inline: 8px;
+  }
+
+  [data-design='trazo'] .tz-top [data-testid='notification-bell'] {
+    margin-left: 4px;
+  }
+
+  [data-design='trazo'] .tz-icon-button {
+    margin-right: -10px;
+  }
+
+  [data-design='trazo'] .tz-shell > main > [class~='p-8'] {
+    padding-block: 20px 40px;
+  }
+
+  [data-design='trazo'] .tz-dock {
+    gap: 0;
+    padding-inline: 0;
+  }
+
+  [data-design='trazo'] .tz-dock nav {
+    flex: 1;
+    margin: 0;
+    padding-inline: 2px;
+  }
+
+  [data-design='trazo'] .tz-tab {
+    flex: 1 1 auto;
+    min-width: 44px;
+    padding-inline: clamp(3px, 1.6vw, 10px);
+    gap: 2px;
+    font-size: 0.8125rem;
+  }
+
+  [data-design='trazo'] .tz-tab-short {
+    display: inline;
+  }
+
+  /* The whole word stays for a screen reader. */
+  [data-design='trazo'] :is(.tz-tab-full, .tz-quick-add > span) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-design='trazo'] .tz-menu-row {
+    min-height: 44px;
+  }
+
+  [data-design='trazo'] .tz-quick-add {
+    min-width: 52px;
+    padding-inline: 0;
+  }
+
+  [data-design='trazo'] .tz-page-tabs {
+    padding-top: 8px;
+  }
+
+  /* Past two rows they push the page off the screen; the menu they come from has them all. */
+  [data-design='trazo'] .tz-page-tabs[data-many] {
+    display: none;
+  }
+
+  [data-design='trazo'] .tz-auth {
+    padding: 24px 24px 120px;
+  }
+
+  [data-design='trazo'] .tz-auth-sheet [data-slot='card'] {
+    padding: 24px 20px 20px;
+  }
+}
+
+@media (max-width: 350px) {
+  [data-design='trazo'] .tz-tab {
+    font-size: 0.75rem;
+  }
+
+  [data-design='trazo'] .tz-tab-badge {
+    font-size: 0.75rem;
+  }
+
+  [data-design='trazo'] .tz-tab-badge .tz-mark {
+    display: none;
+  }
+}

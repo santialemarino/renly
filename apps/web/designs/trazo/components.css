@@ -1,0 +1,1414 @@
+/*
+ * Trazo: the shared components, in every state. The hooks are the `data-slot`, `data-variant` and
+ * `data-state` attributes and the ARIA roles the components already carry; a control inside a form takes
+ * the form's own `data-slot`, so those are matched by role or by tag.
+ */
+
+/* --- Buttons: an ink block to commit, crossed pencil corners for the rest --- */
+
+[data-design='trazo']
+  :is(button, a)[data-size][data-variant]:not([data-slot^='toggle'], [data-day]) {
+  gap: 8px;
+  font-size: 0.9375rem;
+  font-weight: 620;
+  transition:
+    background-color var(--tz-press) linear,
+    color var(--tz-press) linear,
+    box-shadow var(--tz-press) linear,
+    transform var(--tz-press) var(--tz-ease);
+}
+
+[data-design='trazo'] :is(button, a)[data-size='default'][data-variant]:not([data-slot^='toggle']) {
+  height: 40px;
+  padding-inline: 16px;
+}
+
+[data-design='trazo'] :is(button, a)[data-size='lg'][data-variant]:not([data-slot^='toggle']) {
+  height: 44px;
+  padding-inline: 20px;
+}
+
+[data-design='trazo'] :is(button, a)[data-size='sm'][data-variant]:not([data-slot^='toggle']) {
+  height: 36px;
+  padding-inline: 14px;
+  font-size: 0.875rem;
+}
+
+[data-design='trazo']
+  :is(button, a)[data-size='icon'][data-variant]:not([data-slot^='toggle'], [data-day]) {
+  width: 36px;
+  height: 36px;
+}
+
+[data-design='trazo']
+  :is(button, a)[data-size][data-variant]:not([data-slot^='toggle'], [data-day]):active {
+  transform: translateY(2px);
+}
+
+/* The committed block: a second rule is drawn around it on hover. */
+[data-design='trazo']
+  :is(button, a)[data-size]:is([data-variant='default'], [data-variant='destructive']):hover {
+  box-shadow:
+    0 0 0 2px var(--tz-ground),
+    0 0 0 3px var(--tz-act);
+}
+
+[data-design='trazo'] [data-size][data-variant='destructive'] {
+  background: var(--tz-red);
+  color: var(--tz-on-red);
+}
+
+[data-design='trazo'] [data-size][data-variant='destructive']:hover {
+  background: var(--danger-solid-hover);
+  box-shadow:
+    0 0 0 2px var(--tz-ground),
+    0 0 0 3px var(--tz-red);
+}
+
+/* Crossed corners: two ruled frames that run past each other, further on hover. */
+[data-design='trazo']
+  :is(button, a)[data-size][data-variant='outline']:not(
+    [class~='font-normal'],
+    [role='combobox'],
+    [aria-pressed],
+    [data-slot='pagination-link'],
+    [data-slot^='toggle']
+  ) {
+  position: relative;
+  border-color: transparent;
+  background: transparent;
+  color: var(--tz-ink);
+}
+
+[data-design='trazo']
+  :is(button, a)[data-size][data-variant='outline']:not(
+    [class~='font-normal'],
+    [role='combobox'],
+    [aria-pressed],
+    [data-slot='pagination-link'],
+    [data-slot^='toggle']
+  )::before,
+[data-design='trazo']
+  :is(button, a)[data-size][data-variant='outline']:not(
+    [class~='font-normal'],
+    [role='combobox'],
+    [aria-pressed],
+    [data-slot='pagination-link'],
+    [data-slot^='toggle']
+  )::after {
+  content: '';
+  position: absolute;
+  inset: 0 -5px;
+  border: 0 solid var(--tz-ink);
+  border-width: 1px 0;
+  pointer-events: none;
+  transition: inset var(--tz-quick) var(--tz-ease);
+}
+
+[data-design='trazo']
+  :is(button, a)[data-size][data-variant='outline']:not(
+    [class~='font-normal'],
+    [role='combobox'],
+    [aria-pressed],
+    [data-slot='pagination-link'],
+    [data-slot^='toggle']
+  )::after {
+  inset: -5px 0;
+  border-width: 0 1px;
+}
+
+[data-design='trazo']
+  :is(button, a)[data-size][data-variant='outline']:not(
+    [aria-pressed],
+    [data-slot='pagination-link']
+  ):is(:hover, [aria-expanded='true'])::before {
+  inset: 0 -9px;
+}
+
+[data-design='trazo']
+  :is(button, a)[data-size][data-variant='outline']:not(
+    [aria-pressed],
+    [data-slot='pagination-link']
+  ):is(:hover, [aria-expanded='true'])::after {
+  inset: -9px 0;
+}
+
+/* Small ones stand close to each other, so their lines run less. */
+[data-design='trazo']
+  :is(button, a):is([data-size='icon'], [data-size='sm'])[data-variant='outline']:not(
+    :hover,
+    [aria-expanded='true'],
+    [aria-pressed],
+    [data-slot='pagination-link']
+  )::before {
+  inset: 0 -3px;
+}
+
+[data-design='trazo']
+  :is(button, a):is([data-size='icon'], [data-size='sm'])[data-variant='outline']:not(
+    :hover,
+    [aria-expanded='true'],
+    [aria-pressed],
+    [data-slot='pagination-link']
+  )::after {
+  inset: -3px 0;
+}
+
+[data-design='trazo'] [data-size][data-variant='ghost']:hover {
+  background: var(--ghost-hover);
+  color: inherit;
+}
+
+[data-design='trazo'] [data-size][data-variant='ghost'][class*='hover:text-destructive']:hover {
+  color: var(--tz-red);
+}
+
+[data-design='trazo'] [data-size][data-variant='link'] {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+[data-design='trazo'] [data-size][data-variant='link']:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* The way past the tabs, for a keyboard: nowhere until it is reached. */
+[data-design='trazo']
+  [data-testid='skip-link'][data-size='default'][data-variant='outline']:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+}
+
+[data-design='trazo'] [data-testid='skip-link'][data-size='default'][data-variant='outline']:focus {
+  position: fixed;
+  background: var(--tz-sheet);
+}
+
+/* Not available: nothing is committed, so the block goes back to a dashed outline. */
+[data-design='trazo']
+  :is(button, a)[data-size][data-variant]:not([data-slot^='toggle'], [data-day]):disabled {
+  border: 1px dashed var(--tz-line);
+  background: transparent;
+  color: var(--tz-pencil);
+  box-shadow: none;
+  opacity: 1;
+}
+
+[data-design='trazo']
+  [data-size]:is([data-variant='ghost'], [data-variant='link']):not([data-day]):disabled {
+  border-color: transparent;
+  opacity: 0.55;
+}
+
+[data-design='trazo'] [data-size][data-variant='outline']:disabled::before,
+[data-design='trazo'] [data-size][data-variant='outline']:disabled::after {
+  display: none;
+}
+
+/* --- Badges: a word with a rule under it --- */
+
+[data-design='trazo'] [data-slot='badge'] {
+  padding: 1px 0;
+  border: 0;
+  border-bottom: 1.5px solid currentcolor;
+  background: transparent;
+  color: var(--tz-ink);
+  font-size: 0.8125rem;
+  font-weight: 560;
+}
+
+[data-design='trazo']
+  [data-slot='badge']:is(
+    [data-variant='outline'],
+    [data-variant='secondary'],
+    [data-variant='square']
+  ) {
+  border-bottom: 1px dashed var(--tz-line);
+  color: var(--tz-pencil);
+}
+
+[data-design='trazo'] [data-slot='badge'][data-variant='destructive'],
+[data-design='trazo'] [data-slot='badge']:is([class*='text-danger'], [class*='text-destructive']) {
+  border-bottom: 1.5px solid currentcolor;
+  color: var(--tz-red);
+}
+
+[data-design='trazo'] [data-slot='badge'][class*='text-success'] {
+  border-bottom: 1.5px solid currentcolor;
+  color: var(--tz-green);
+}
+
+[data-design='trazo'] [data-slot='badge'][class*='text-warning'] {
+  border-bottom: 1.5px dashed currentcolor;
+  color: var(--tz-ochre);
+}
+
+/* --- Fields --- */
+
+[data-design='trazo'] :is([data-slot='label'], [data-slot='form-label']) {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+[data-design='trazo'] [data-slot='form-label'][data-error='true'] {
+  color: var(--tz-red);
+}
+
+[data-design='trazo'] div:has(> input:is([data-slot='input'], [data-slot='form-control'])) {
+  height: 40px;
+  border: 1px solid var(--tz-line);
+  background: var(--tz-sheet);
+  box-shadow: none;
+  transition: border-color var(--tz-press) linear;
+}
+
+[data-design='trazo'] div:has(> input:is([data-slot='input'], [data-slot='form-control'])):hover {
+  border-color: var(--tz-ink);
+}
+
+[data-design='trazo'] div:has(> input:is([data-slot='input'], [data-slot='form-control']):focus),
+[data-design='trazo']
+  div:has(> input:is([data-slot='input'], [data-slot='form-control'])):has(button:focus-visible) {
+  border-color: var(--tz-focus);
+  outline: 2px solid var(--tz-focus);
+  outline-offset: 1px;
+}
+
+[data-design='trazo'] input:is([data-slot='input'], [data-slot='form-control']) {
+  font-size: 0.9375rem;
+}
+
+[data-design='trazo'] input:is([data-slot='input'], [data-slot='form-control']):focus-visible,
+[data-design='trazo'] [data-close-kind='field']:focus-visible {
+  outline: none;
+}
+
+[data-design='trazo'] :is(input, textarea)::placeholder {
+  color: var(--tz-pencil);
+  font-variation-settings: var(--tz-pen);
+  opacity: 1;
+}
+
+/* A figure nobody may type over is not a box: a dashed line under it. */
+[data-design='trazo']
+  div:has(> input:is([data-slot='input'], [data-slot='form-control']):read-only) {
+  border-color: transparent;
+  border-bottom: 1px dashed var(--tz-line);
+  background: transparent;
+}
+
+[data-design='trazo'] div:has(> input:is([data-slot='input'], [data-slot='form-control']):disabled),
+[data-design='trazo'] textarea:disabled {
+  border-style: dashed;
+  border-color: var(--tz-line);
+  background: transparent;
+}
+
+[data-design='trazo'] :is(input, textarea):disabled {
+  color: var(--tz-pencil);
+  opacity: 1;
+}
+
+/* Wrong: the red pencil goes round it twice. */
+[data-design='trazo'] div:has(> input[aria-invalid='true']),
+[data-design='trazo'] textarea[aria-invalid='true'],
+[data-design='trazo'] button[aria-invalid='true'][data-variant='outline'] {
+  border-color: var(--tz-red);
+  box-shadow: inset 0 0 0 1px var(--tz-red);
+}
+
+[data-design='trazo']
+  div:has(> input:is([data-slot='input'], [data-slot='form-control']):-webkit-autofill) {
+  background: var(--tz-sheet);
+}
+
+[data-design='trazo'] textarea {
+  padding: 9px 12px;
+  border: 1px solid var(--tz-line);
+  background: var(--tz-sheet);
+  box-shadow: none;
+  font-size: 0.9375rem;
+  transition: border-color var(--tz-press) linear;
+}
+
+[data-design='trazo'] textarea:hover {
+  border-color: var(--tz-ink);
+}
+
+/* The pickers: a button that is a field. */
+[data-design='trazo']
+  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox']) {
+  height: 40px;
+  padding-inline: 12px;
+  border: 1px solid var(--tz-line);
+  background: var(--tz-sheet);
+  color: var(--tz-pencil);
+  font-size: 0.9375rem;
+  font-weight: 450;
+}
+
+[data-design='trazo']
+  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox']):not(
+    [class~='text-muted-foreground']
+  ) {
+  color: var(--tz-ink);
+}
+
+[data-design='trazo']
+  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox']):hover {
+  border-color: var(--tz-ink);
+  background: var(--tz-sheet);
+}
+
+[data-design='trazo']
+  button[data-size][data-variant='outline']:is(
+    [class~='font-normal'],
+    [role='combobox']
+  )[aria-expanded='true'] {
+  border-color: var(--tz-ink);
+  box-shadow: inset 0 -2px 0 var(--tz-ink);
+}
+
+[data-design='trazo']
+  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox']):active {
+  transform: none;
+}
+
+[data-design='trazo']
+  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox'])::before,
+[data-design='trazo']
+  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox'])::after {
+  display: none;
+}
+
+[data-design='trazo']
+  button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox']):has(
+    > .lucide-chevron-down
+  ) {
+  justify-content: space-between;
+}
+
+[data-design='trazo'] button[data-size][data-variant='outline'] svg[class~='text-brand'] {
+  color: var(--tz-pencil);
+}
+
+/* Two actions side by side keep their words whole, and go one under the other when they must. */
+[data-design='trazo'] [data-testid='entity-list-toolbar'] > div {
+  flex-wrap: wrap;
+}
+
+[data-design='trazo'] [data-testid='entity-list-toolbar'] > div > button {
+  min-width: max-content;
+}
+
+/* The search that opens a list is the same field. */
+[data-design='trazo'] button:has(> .lucide-search) {
+  height: 40px;
+  border: 1px solid var(--tz-line);
+  background: var(--tz-sheet);
+  font-size: 0.9375rem;
+  font-variation-settings: var(--tz-pen);
+}
+
+[data-design='trazo'] button:has(> .lucide-search):hover {
+  border-color: var(--tz-ink);
+}
+
+[data-design='trazo'] :is([data-slot='form-message'], [data-slot='form-error']) {
+  color: var(--tz-red);
+  font-weight: 560;
+}
+
+/* A box, and a tick drawn past its corner. */
+[data-design='trazo'] [role='checkbox'] {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--tz-line);
+  background: var(--tz-sheet);
+  color: var(--tz-ink);
+}
+
+[data-design='trazo'] [role='checkbox']:hover {
+  border-color: var(--tz-ink);
+}
+
+[data-design='trazo'] [role='checkbox'][data-state='checked'] {
+  border-color: var(--tz-ink);
+  background: transparent;
+  color: var(--tz-ink);
+}
+
+[data-design='trazo'] [data-slot='checkbox-indicator'] {
+  overflow: visible;
+  opacity: 1;
+  scale: none;
+}
+
+[data-design='trazo'] [data-slot='checkbox-indicator'] svg {
+  width: 23px;
+  height: 23px;
+  margin: -7px -8px 0 -1px;
+  overflow: visible;
+  stroke-width: 3;
+  stroke-linecap: butt;
+  stroke-dasharray: 23;
+  stroke-dashoffset: 23;
+  transition: stroke-dashoffset var(--tz-rise) var(--tz-ease);
+}
+
+[data-design='trazo'] [data-slot='checkbox-indicator'][data-state='checked'] svg {
+  stroke-dashoffset: 0;
+}
+
+[data-design='trazo'] [role='checkbox'][aria-invalid='true'] {
+  border-color: var(--tz-red);
+}
+
+[data-design='trazo'] [role='checkbox']:disabled {
+  border-style: dashed;
+  border-color: var(--tz-line);
+  color: var(--tz-pencil);
+}
+
+/* A slide rule: the block moves along the line and inks it. */
+[data-design='trazo'] [role='switch'] {
+  position: relative;
+  width: 38px;
+  height: 20px;
+  padding: 2px;
+  border: 1.5px solid var(--tz-line);
+  background: transparent;
+}
+
+[data-design='trazo'] [role='switch']:hover {
+  border-color: var(--tz-ink);
+}
+
+[data-design='trazo'] [role='switch'][data-state='checked'] {
+  border-color: var(--tz-act);
+  background: var(--tz-act);
+}
+
+[data-design='trazo'] [data-slot='switch-thumb'] {
+  width: 13px;
+  height: 13px;
+  background: var(--tz-line);
+  transition:
+    translate var(--tz-quick) var(--tz-ease),
+    background-color var(--tz-press) linear;
+}
+
+[data-design='trazo'] [role='switch']:hover [data-slot='switch-thumb'] {
+  background: var(--tz-ink);
+}
+
+[data-design='trazo'] [role='switch'] [data-slot='switch-thumb'][data-state='checked'] {
+  background: var(--tz-on-act);
+  translate: 18px 0;
+}
+
+[data-design='trazo'] [role='switch']:disabled {
+  border-style: dashed;
+  border-color: var(--tz-line);
+  background: transparent;
+  opacity: 1;
+}
+
+[data-design='trazo'] [role='switch']:disabled [data-slot='switch-thumb'] {
+  background: var(--tz-line);
+}
+
+/* --- One of several: words over a rule, never pills --- */
+
+[data-design='trazo'] [data-slot='toggle-group'],
+[data-design='trazo'] [role='group']:has(> button[data-variant][aria-pressed]) {
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+
+[data-design='trazo'] [data-slot='toggle-group-item'],
+[data-design='trazo'] [data-slot='toggle'],
+[data-design='trazo'] button[data-variant='outline'][data-size][aria-pressed] {
+  position: relative;
+  height: 40px;
+  padding-inline: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--tz-pencil);
+  font-size: 0.9375rem;
+  font-weight: 520;
+  transition: color var(--tz-press) linear;
+}
+
+[data-design='trazo'] [data-slot='toggle-group-item']::after,
+[data-design='trazo'] [data-slot='toggle']::after,
+[data-design='trazo'] button[data-variant='outline'][data-size][aria-pressed]::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 5px;
+  height: 2.5px;
+  border: 0;
+  background: var(--tz-ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms var(--tz-ease);
+}
+
+[data-design='trazo'] [data-slot='toggle-group-item']:hover,
+[data-design='trazo'] [data-slot='toggle']:hover,
+[data-design='trazo'] button[data-variant='outline'][data-size][aria-pressed]:hover {
+  background: transparent;
+  color: var(--tz-ink);
+}
+
+[data-design='trazo'] [data-slot='toggle-group-item']:hover::after,
+[data-design='trazo'] [data-slot='toggle']:hover::after,
+[data-design='trazo'] button[data-variant='outline'][data-size][aria-pressed]:hover::after {
+  height: 1px;
+  transform: none;
+}
+
+[data-design='trazo'] :is([data-slot='toggle-group-item'], [data-slot='toggle'])[data-state='on'],
+[data-design='trazo'] button[data-variant='outline'][data-size][aria-pressed='true'] {
+  background: transparent;
+  color: var(--tz-ink);
+  font-weight: 680;
+}
+
+[data-design='trazo']
+  :is([data-slot='toggle-group-item'], [data-slot='toggle'])[data-state='on']::after,
+[data-design='trazo'] button[data-variant='outline'][data-size][aria-pressed='true']::after {
+  height: 2.5px;
+  transform: none;
+}
+
+[data-design='trazo'] :is([data-slot='toggle-group-item'], [data-slot='toggle']):disabled {
+  opacity: 0.55;
+}
+
+[data-design='trazo'] :is([data-slot='toggle-group-item'], [data-slot='toggle']) {
+  min-width: 44px;
+}
+
+[data-design='trazo'] button[aria-pressed][class~='rounded-full'] {
+  position: relative;
+  min-height: 40px;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--tz-pencil);
+  font-size: 0.9375rem;
+  font-weight: 520;
+}
+
+[data-design='trazo'] button[aria-pressed][class~='rounded-full']:hover {
+  color: var(--tz-ink);
+}
+
+[data-design='trazo'] button[aria-pressed][class~='rounded-full'][aria-pressed='true'] {
+  color: var(--tz-ink);
+  font-weight: 680;
+}
+
+[data-design='trazo'] button[aria-pressed='true'][class~='rounded-full']::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 5px;
+  height: 2.5px;
+  background: var(--tz-ink);
+}
+
+/* A filter that stands alone keeps a box to say it can be pressed. */
+[data-design='trazo']
+  div:not([role='group'])
+  > button[data-variant='outline'][data-size][aria-pressed] {
+  padding-inline: 14px;
+  border: 1px dashed var(--tz-line);
+}
+
+[data-design='trazo']
+  div:not([role='group'])
+  > button[data-variant='outline'][data-size][aria-pressed='true'] {
+  border: 1px solid var(--tz-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design='trazo'] [data-slot='toggle-group-item']::after,
+  [data-design='trazo'] [data-slot='toggle']::after,
+  [data-design='trazo'] button[data-variant='outline'][data-size][aria-pressed]::after {
+    transition: none;
+  }
+}
+
+/* --- Sections: a ruled line on top, no box --- */
+
+[data-design='trazo'] [data-slot='card'] {
+  padding: 14px 0 8px;
+  border: 0;
+  border-top: 1.5px solid var(--tz-ink);
+  background: transparent;
+}
+
+/* The name of a section leads; the scale it comes with is a caption's. */
+[data-design='trazo'] main :is(h2, h3)[class*='text-paragraph'] {
+  color: var(--tz-ink);
+  font-size: 1.125rem;
+  font-weight: 680;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+[data-design='trazo'] main :is(h2, h3)[class*='text-paragraph'][class*='text-d'] {
+  color: var(--tz-red);
+}
+
+[data-design='trazo'] [data-slot='card'] > * {
+  padding-inline: 0;
+}
+
+[data-design='trazo'] [data-slot='card-title'] {
+  font-size: 1.0625rem;
+  font-weight: 640;
+  color: var(--tz-ink);
+}
+
+[data-design='trazo'] [data-slot='card-description'] {
+  font-size: 0.9375rem;
+}
+
+/* A card that is a link says so with its rule. */
+[data-design='trazo'] a:has(> [data-slot='card']):hover > [data-slot='card'] {
+  box-shadow: 0 -1.5px 0 var(--tz-ink);
+}
+
+/* A summary laid on the board is a sheet of its own. */
+[data-design='trazo'] [class~='rounded-1.5xl'][class~='border-border']:not([data-slot='card']) {
+  border-color: var(--tz-line);
+  background: var(--tz-sheet);
+}
+
+[data-design='trazo'] [class*='rounded'][class~='bg-muted/40'] {
+  border-left: 2px solid var(--tz-line);
+  background: transparent;
+}
+
+/* A label on a thing: a word with a pencilled rule. */
+[data-design='trazo'] span[class~='bg-muted'][class*='px-1.5'] {
+  padding: 1px 0;
+  margin-right: 8px;
+  border: 0;
+  border-bottom: 1px dashed var(--tz-line);
+  background: transparent;
+  font-size: 0.8125rem;
+}
+
+[data-design='trazo'] span[class~='bg-muted'][class~='size-12'] {
+  background: transparent;
+}
+
+/* One picked from many: the word, its rule, and a way to take it off. */
+[data-design='trazo'] span[class~='bg-muted'][class*='px-2.5'] {
+  gap: 6px;
+  padding: 3px 4px 3px 9px;
+  border-color: var(--tz-line);
+  background: var(--tz-sheet);
+}
+
+[data-design='trazo'] [data-slot='separator'] {
+  background: var(--tz-hair);
+}
+
+/* --- Paper that comes up: dialogs, sheets, popovers --- */
+
+@keyframes tz-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+@keyframes tz-drop {
+  to {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes tz-lift {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes tz-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes tz-hide {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tz-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes tz-slide-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes tz-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes tz-slide-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+[data-design='trazo'] :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']) {
+  background: var(--tz-veil);
+}
+
+[data-design='trazo']
+  :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay'])[data-state='open'] {
+  animation: tz-show var(--tz-rise) linear;
+}
+
+[data-design='trazo']
+  :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay'])[data-state='closed'] {
+  animation: tz-hide var(--tz-quick) linear;
+}
+
+[data-design='trazo'] [data-slot='dialog-content'] {
+  border: 1px solid var(--tz-line);
+  background: var(--tz-sheet);
+  /* The page's edges run past each other. An image, because the dialog scrolls and would clip a frame. */
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19'%3E%3Cpath d='M8.5 0v19M10.5 0v19M0 8.500h19M0 10.5h19' stroke='%231b1d22'/%3E%3C/svg%3E")
+    9 / 9px / 8px;
+}
+
+[data-design='trazo'][data-theme='dark'] [data-slot='dialog-content'] {
+  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='19' height='19'%3E%3Cpath d='M8.5 0v19M10.5 0v19M0 8.500h19M0 10.5h19' stroke='%23ece8d4'/%3E%3C/svg%3E");
+}
+
+[data-design='trazo'] [data-slot='dialog-content'][data-state='open'] {
+  animation: tz-rise var(--tz-rise) var(--tz-ease);
+}
+
+[data-design='trazo'] [data-slot='dialog-content'][data-state='closed'] {
+  animation: tz-drop var(--tz-quick) var(--tz-ease) forwards;
+}
+
+[data-design='trazo'] [data-slot='dialog-title'] {
+  padding-right: 32px;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+[data-design='trazo'] [data-slot='dialog-description'] {
+  font-size: 0.9375rem;
+}
+
+/* The way out is always in view, on its own strip of the sheet. */
+[data-design='trazo'] [data-slot='dialog-content']:has(> [data-slot='dialog-footer']) {
+  padding-bottom: 0;
+}
+
+[data-design='trazo'] [data-slot='dialog-content'] > [data-slot='dialog-footer'] {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-inline: -24px;
+  padding: 14px 24px 20px;
+  gap: 20px;
+  background: var(--tz-sheet);
+}
+
+[data-design='trazo']
+  [data-slot='dialog-content']
+  [data-variant]:is([data-variant='default'], [data-variant='destructive']) {
+  --tz-ground: var(--tz-sheet);
+}
+
+[data-design='trazo'] [data-close-kind='surface'] {
+  width: 32px;
+  height: 32px;
+  margin: -4px -4px 0 0;
+  color: var(--tz-ink);
+}
+
+[data-design='trazo'] [data-close-kind='surface']:hover {
+  background: var(--ghost-hover);
+}
+
+[data-design='trazo'] [data-close-kind='surface'] svg {
+  width: 20px;
+  height: 20px;
+}
+
+[data-design='trazo']
+  :is([data-close-kind='inline'], [data-close-kind='field']):not([class~='opacity-0']) {
+  opacity: 0.8;
+}
+
+[data-design='trazo'] [data-slot='sheet-content'] {
+  border-color: var(--tz-ink);
+  border-width: 0;
+  background: var(--tz-sheet);
+}
+
+[data-design='trazo'] [data-slot='sheet-content'][class*='slide-in-from-right'] {
+  border-left: 1.5px solid var(--tz-ink);
+}
+
+[data-design='trazo'] [data-slot='sheet-content'][class*='slide-in-from-bottom'] {
+  border-top: 1.5px solid var(--tz-ink);
+}
+
+[data-design='trazo'] [data-slot='sheet-content'][class*='slide-in-from-right'][data-state='open'] {
+  animation: tz-slide-in var(--tz-rise) var(--tz-ease);
+}
+
+[data-design='trazo']
+  [data-slot='sheet-content'][class*='slide-in-from-right'][data-state='closed'] {
+  animation: tz-slide-out var(--tz-quick) var(--tz-ease) forwards;
+}
+
+[data-design='trazo']
+  [data-slot='sheet-content'][class*='slide-in-from-bottom'][data-state='open'] {
+  animation: tz-slide-up var(--tz-rise) var(--tz-ease);
+}
+
+[data-design='trazo']
+  [data-slot='sheet-content'][class*='slide-in-from-bottom'][data-state='closed'] {
+  animation: tz-slide-down var(--tz-quick) var(--tz-ease) forwards;
+}
+
+[data-design='trazo'] [data-slot='popover-content'] {
+  border: 1.5px solid var(--tz-ink);
+  background: var(--tz-sheet);
+  box-shadow: none;
+}
+
+[data-design='trazo'] [data-slot='popover-content'][data-state='open'] {
+  animation: tz-lift var(--tz-quick) var(--tz-ease);
+}
+
+[data-design='trazo'] [data-slot='popover-content'][data-state='closed'] {
+  animation: tz-hide var(--tz-press) linear forwards;
+}
+
+[data-design='trazo'] [data-testid='notification-panel'] li:not(:last-child) {
+  border-bottom: 1px solid var(--tz-hair);
+}
+
+[data-design='trazo'] [data-slot='tooltip-content'] {
+  padding: 5px 9px;
+  background: var(--tz-ink);
+  color: var(--tz-ground);
+  font-size: 0.8125rem;
+  font-weight: 520;
+  animation: tz-show var(--tz-press) linear;
+}
+
+[data-design='trazo'] [data-slot='tooltip-content'][data-state='closed'] {
+  animation: tz-hide var(--tz-press) linear forwards;
+}
+
+[data-design='trazo'] [data-slot='tooltip-content'] svg {
+  background: var(--tz-ink);
+  fill: var(--tz-ink);
+}
+
+/* --- Lists to pick from --- */
+
+[data-design='trazo'] [data-slot='command'] {
+  padding: 0;
+  background: transparent;
+}
+
+[data-design='trazo'] [data-slot='command-list']:focus-visible {
+  outline: none;
+}
+
+[data-design='trazo'] [data-slot='command-input-wrapper'] {
+  border-bottom: 1px solid var(--tz-line);
+}
+
+[data-design='trazo'] [data-slot='command-input']:focus-visible {
+  outline: none;
+}
+
+[data-design='trazo'] [data-slot='command-input-wrapper']:focus-within {
+  border-color: var(--tz-focus);
+  box-shadow: inset 0 -1px 0 var(--tz-focus);
+}
+
+[data-design='trazo'] [data-slot='command-group'] {
+  padding: 0;
+}
+
+[data-design='trazo'] [data-slot='command-item'] {
+  min-height: 40px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--tz-hair);
+  font-size: 0.9375rem;
+  transition: none;
+}
+
+[data-design='trazo'] [data-slot='command-item']:last-child {
+  border-bottom: 0;
+}
+
+/* Where the arrow keys are: a mark in the margin, as on every list here. */
+[data-design='trazo'] [data-slot='command-item'][data-selected='true'] {
+  background: var(--tz-wash);
+  box-shadow: inset 4px 0 0 var(--tz-ink);
+}
+
+[data-design='trazo'] [data-slot='command-item'][data-disabled='true'] {
+  color: var(--tz-pencil);
+  text-decoration: line-through;
+}
+
+[data-design='trazo'] [data-slot='command-empty'] {
+  color: var(--tz-pencil);
+  font-variation-settings: var(--tz-pen);
+}
+
+/* --- Calendar --- */
+
+[data-design='trazo'] [data-slot='calendar'] {
+  --cell-size: 38px;
+
+  background: transparent;
+}
+
+[data-design='trazo'] [data-slot='calendar'] [data-day] {
+  position: relative;
+  border: 0;
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: none;
+}
+
+[data-design='trazo'] [data-slot='calendar'] [data-day]:is(button):hover {
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--tz-ink);
+}
+
+[data-design='trazo'] [data-slot='calendar'] [data-day]:is(button):focus {
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+[data-design='trazo'] [data-slot='calendar'] [data-today='true'] {
+  background: transparent;
+}
+
+[data-design='trazo'] [data-slot='calendar'] [data-today='true'] button {
+  outline: 1px dashed var(--tz-line);
+  outline-offset: -3px;
+}
+
+[data-design='trazo'] [data-slot='calendar'] [data-today='true'] button:focus-visible {
+  outline: 2px solid var(--tz-focus);
+  outline-offset: 1px;
+}
+
+[data-design='trazo']
+  [data-slot='calendar']
+  button:is(
+    [data-selected-single='true'],
+    [data-range-start='true'],
+    [data-range-end='true']
+  )[data-day] {
+  background: var(--tz-act);
+  color: var(--tz-on-act);
+  font-weight: 680;
+}
+
+[data-design='trazo'] [data-slot='calendar'] button[data-range-middle='true'] {
+  border-block: 1.5px solid var(--tz-ink);
+  background: var(--tz-wash);
+}
+
+[data-design='trazo']
+  [data-slot='calendar']
+  [data-outside='true']
+  button:not([data-selected-single='true']) {
+  color: var(--tz-pencil);
+  font-variation-settings: var(--tz-pen);
+}
+
+[data-design='trazo'] [data-slot='calendar'] button[data-day]:disabled {
+  color: var(--tz-pencil);
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+/* --- Pages of a list --- */
+
+[data-design='trazo'] [data-slot='pagination-content'] {
+  gap: 2px;
+}
+
+[data-design='trazo'] [data-slot='pagination-link'] {
+  position: relative;
+  border: 0;
+  background: transparent;
+}
+
+[data-design='trazo'] [data-slot='pagination-link']::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 4px;
+  height: 1px;
+  background: var(--tz-ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--tz-quick) var(--tz-ease);
+}
+
+[data-design='trazo'] [data-slot='pagination-link']:hover {
+  background: transparent;
+}
+
+[data-design='trazo'] [data-slot='pagination-link']:hover::after {
+  transform: none;
+}
+
+[data-design='trazo'] [data-slot='pagination-link'][aria-current='page'] {
+  font-weight: 700;
+}
+
+[data-design='trazo'] [data-slot='pagination-link'][aria-current='page']::after {
+  height: 2.5px;
+  transform: none;
+}
+
+[data-design='trazo'] [data-slot='pagination-link'][aria-disabled='true'] {
+  color: var(--tz-pencil);
+  opacity: 0.6;
+}
+
+/* --- Waiting: pencil hatching, being laid down --- */
+
+@keyframes tz-hatch {
+  to {
+    background-position: 28.28px 0;
+  }
+}
+
+[data-design='trazo'] [data-slot='skeleton'] {
+  background: repeating-linear-gradient(135deg, var(--tz-line) 0 1px, transparent 1px 10px) 0 0 /
+    28.28px 100%;
+  opacity: 0.6;
+  animation: tz-hatch 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design='trazo'] [data-slot='skeleton'] {
+    animation: none;
+  }
+}
+
+/* --- Notes in the margin --- */
+
+[data-design='trazo'] [data-slot='hint'] {
+  align-items: flex-start;
+  padding: 2px 0 2px 14px;
+  border: 0;
+  border-left: 2px solid currentcolor;
+  background: transparent;
+}
+
+[data-design='trazo'] [data-slot='hint'] p {
+  max-width: 88ch;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+[data-design='trazo'] [data-slot='hint'] > svg {
+  margin-top: 3px;
+}
+
+[data-design='trazo'] [data-slot='hint'][data-variant='info'] {
+  border-left: 1px dashed var(--tz-line);
+}
+
+/* --- Messages that come and go --- */
+
+/* The name twice: the library writes its own sheet after this one. */
+[data-design='trazo'] [data-sonner-toaster][data-sonner-toaster] {
+  --width: 400px;
+
+  font-family: inherit;
+}
+
+[data-design='trazo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast][data-styled='true'] {
+  gap: 12px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 0;
+  border: 0;
+  border-left: 6px solid var(--tz-ink);
+  background: var(--tz-ink);
+  color: var(--tz-ground);
+  box-shadow: 0 0 0 1px var(--tz-ground);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  transition:
+    transform var(--tz-rise) var(--tz-ease),
+    opacity var(--tz-rise) var(--tz-ease),
+    height var(--tz-rise) var(--tz-ease);
+}
+
+[data-design='trazo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast][data-styled='true'][data-type='error'] {
+  border-left-color: var(--tz-red);
+}
+
+[data-design='trazo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast][data-styled='true'][data-type='warning'] {
+  border-left: 6px double var(--tz-ground);
+}
+
+[data-design='trazo'] [data-sonner-toaster] [data-sonner-toast][data-sonner-toast] [data-title] {
+  font-weight: 560;
+}
+
+[data-design='trazo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast]
+  [data-description] {
+  color: inherit;
+}
+
+[data-design='trazo'] [data-sonner-toaster] [data-sonner-toast][data-sonner-toast] [data-content] {
+  flex: 1;
+  padding-block: 9px;
+}
+
+[data-design='trazo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast]
+  [data-close-button] {
+  position: static;
+  order: 9;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  transform: none;
+}
+
+[data-design='trazo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast]
+  [data-close-button]:hover {
+  background: color-mix(in srgb, var(--tz-ground) 18%, transparent);
+}
+
+[data-design='trazo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast]
+  [data-close-button]:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--tz-ground);
+  outline-offset: -4px;
+}
+
+[data-design='trazo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast]
+  [data-close-button]
+  svg {
+  width: 16px;
+  height: 16px;
+}
+
+[data-design='trazo'] [data-testid='cookie-consent'] > section {
+  gap: 12px 24px;
+  padding: 14px 20px;
+  border: 1.5px solid var(--tz-ink);
+  background: var(--tz-sheet);
+}
+
+/* --- The first-run tour: Shepherd draws outside React --- */
+
+[data-design='trazo'] .shepherd-element {
+  border: 1.5px solid var(--tz-ink);
+  background: var(--tz-sheet);
+  box-shadow: none;
+}
+
+[data-design='trazo'] .shepherd-content {
+  transform: translateY(14px);
+  transition: transform var(--tz-rise) var(--tz-ease);
+}
+
+[data-design='trazo'] .shepherd-element.shepherd-enabled .shepherd-content {
+  transform: none;
+}
+
+[data-design='trazo'] .shepherd-element.renly-tour-leaving .shepherd-content {
+  transform: translateY(6px);
+}
+
+[data-design='trazo'] .shepherd-arrow::before {
+  border: 1.5px solid var(--tz-ink);
+  background: var(--tz-sheet);
+}
+
+[data-design='trazo'] .shepherd-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+[data-design='trazo'] .shepherd-text {
+  font-size: 0.9375rem;
+}
+
+[data-design='trazo'] .shepherd-footer {
+  gap: 20px;
+  padding: 16px 20px 20px;
+}
+
+[data-design='trazo'] .shepherd-button {
+  min-height: 40px;
+  font-size: 0.9375rem;
+  font-weight: 620;
+}
+
+[data-design='trazo'] .shepherd-button:not(:disabled):hover {
+  background: var(--tz-act-hover);
+  box-shadow:
+    0 0 0 2px var(--tz-sheet),
+    0 0 0 3px var(--tz-act);
+}
+
+[data-design='trazo'] .shepherd-button.shepherd-button-secondary {
+  border: 1px solid var(--tz-line);
+  background: transparent;
+  color: var(--tz-ink);
+}
+
+[data-design='trazo'] .shepherd-button.shepherd-button-secondary:not(:disabled):hover {
+  border-color: var(--tz-ink);
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-design='trazo'] .shepherd-button:focus-visible,
+[data-design='trazo'] .shepherd-button.shepherd-button-secondary:focus-visible {
+  box-shadow: none;
+  outline: 2px solid var(--tz-focus);
+  outline-offset: 2px;
+}
+
+[data-design='trazo'] .shepherd-cancel-icon:focus-visible {
+  outline: 2px solid var(--tz-focus);
+  animation: none;
+}
+
+@media (min-width: 768px) {
+  [data-design='trazo'] [data-size][data-variant] + [data-size='default'][data-variant='outline'] {
+    margin-left: 6px;
+  }
+}
+
+/* --- Phone: thumbs, and paper that comes up from the bottom edge --- */
+
+@media (max-width: 767px) {
+  [data-design='trazo']
+    :is(button, a):is([data-size='default'], [data-size='lg'])[data-variant]:not(
+      [data-slot^='toggle']
+    ),
+  [data-design='trazo'] div:has(> input:is([data-slot='input'], [data-slot='form-control'])),
+  [data-design='trazo']
+    button[data-size][data-variant='outline']:is([class~='font-normal'], [role='combobox']),
+  [data-design='trazo'] [data-slot='toggle-group-item'],
+  [data-design='trazo'] button[data-variant='outline'][data-size][aria-pressed] {
+    height: 44px;
+  }
+
+  /* Half a phone is too narrow for a whole date on one line. */
+  [data-design='trazo']
+    button[data-variant='outline'][class~='font-normal']:has(> [class*='lucide-calendar']) {
+    line-height: 1.15;
+    text-align: left;
+    white-space: normal;
+  }
+
+  /* Below 16px the browser zooms the page into the field. */
+  [data-design='trazo'] :is(input, textarea),
+  [data-design='trazo'] input:is([data-slot='input'], [data-slot='form-control']) {
+    font-size: 1rem;
+  }
+
+  [data-design='trazo'] [data-slot='dialog-content'] {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    max-width: 100%;
+    max-height: 92dvh;
+    border: 0;
+    border-top: 1.5px solid var(--tz-ink);
+    border-image: none;
+    padding-inline: 16px;
+    translate: none;
+  }
+
+  [data-design='trazo'][data-theme='dark'] [data-slot='dialog-content'] {
+    border-image: none;
+  }
+
+  [data-design='trazo'] [data-slot='dialog-content'][data-state='open'] {
+    animation-name: tz-slide-up;
+  }
+
+  [data-design='trazo'] [data-slot='dialog-content'][data-state='closed'] {
+    animation-name: tz-slide-down;
+  }
+
+  [data-design='trazo'] [data-slot='dialog-header'] {
+    text-align: left;
+  }
+
+  [data-design='trazo'] [data-slot='dialog-content'] > [data-slot='dialog-footer'] {
+    margin-inline: -16px;
+    padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  [data-design='trazo'] [data-slot='calendar'] {
+    --cell-size: 42px;
+  }
+}
