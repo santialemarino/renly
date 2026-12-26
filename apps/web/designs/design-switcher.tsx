@@ -27,7 +27,8 @@ interface DesignSwitcherProps {
 
 /*
  * The preview's own control: one 44px button at the right edge until opened. It sits above the bottom
- * strip, where a design may put its navigation and its add button, and below every overlay.
+ * strip, where a design may put its navigation and its add button and where the cookie notice opens (the
+ * taller one, on a phone), and below every overlay.
  */
 export function DesignSwitcher({
   design,
@@ -57,7 +58,7 @@ export function DesignSwitcher({
       aria-label={t('label')}
       data-testid="design-switcher"
       onKeyDown={handleKeyDown}
-      className="flex flex-col items-end gap-y-2 fixed right-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-40 text-paragraph-sm text-white"
+      className="flex flex-col items-end gap-y-2 fixed right-3 bottom-[calc(14rem+env(safe-area-inset-bottom))] md:bottom-24 z-40 text-paragraph-sm text-white"
       style={{ fontFamily: 'system-ui, sans-serif' }}
     >
       {open && (
