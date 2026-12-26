@@ -1,15 +1,16 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+import { DESIGNS } from '@/designs/registry';
+
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const TRAZO = join(WEB, 'designs/trazo');
 const UI = '../../packages/ui/src';
 const PROTECTED = 'app/(protected)';
 
 /*
- * Where Trazo has to hook onto a utility class, for want of an attribute that names the thing, the class
+ * Where a preview design has to hook onto a utility class, for want of an attribute that names the thing, the class
  * is somebody else's to change, and a rule that stops matching says nothing. So each one is listed with
  * the file it was written for: change the class there and this fails.
  */
@@ -60,12 +61,12 @@ const hooksIn = (css: string) =>
   [...css.matchAll(/\[class[~*^$|]?=['"]([^'"]+)['"]\]/g)].map((match) => match[1]!);
 
 const used = new Set(
-  readdirSync(TRAZO)
-    .filter((file) => file.endsWith('.css'))
-    .flatMap((file) => hooksIn(readFileSync(join(TRAZO, file), 'utf8'))),
+  DESIGNS.flatMap(({ slug, stylesheets }) =>
+    stylesheets.flatMap((file) => hooksIn(readFileSync(join(WEB, 'designs', slug, file), 'utf8'))),
+  ),
 );
 
-describe('Trazo’s hooks onto utility classes', () => {
+describe('the designs’ hooks onto utility classes', () => {
   it('are all listed here, and nothing else is', () => {
     expect([...used].sort()).toEqual([...Object.keys(HOOKS), ...EVERYWHERE].sort());
   });
