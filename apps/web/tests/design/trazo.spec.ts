@@ -1,9 +1,9 @@
-import type { Page } from '@playwright/test';
+import { request as playwrightRequest, type Page } from '@playwright/test';
 
 import { COMMITMENTS_GROUP, SETTINGS_GROUP } from '@/config/nav';
-import { ROUTES } from '@/config/routes';
+import { ROUTES, sharedGroupPath } from '@/config/routes';
 import { DESIGN_COOKIE, DESIGN_THEME_COOKIE } from '@/designs/constants';
-import { WEB_BASE } from '../e2e/helpers/api';
+import { API_BASE, apiToken, WEB_BASE } from '../e2e/helpers/api';
 import {
   expect,
   expectNoA11yViolations,
@@ -18,6 +18,7 @@ import {
   deleteAccountByMarker,
   testMarker,
 } from '../e2e/helpers/factories';
+import { seedGroup } from '../e2e/helpers/group-seed';
 import { NAV_TIMEOUT, sidebarRoutes } from '../e2e/helpers/navigation';
 import { findSettledClipping } from '../e2e/helpers/overflow';
 
@@ -226,6 +227,62 @@ test.describe('design: Trazo', () => {
     ).toBeLessThanOrEqual(1);
     await rows.first().locator('[data-money]').first().scrollIntoViewIfNeeded();
     await expect(rows.first().locator('[data-money]').first()).toBeInViewport({ ratio: 1 });
+  });
+
+  /*
+   * Every list a phone draws on two lines. What does not fit is clipped out of sight and kept for a
+   * screen reader, so a control left inside would hold the keyboard's focus with nothing to show it.
+   */
+  test('no list on a phone scrolls sideways, loses a sort or hides a stop', async ({ page }) => {
+    test.slow();
+    const group = await seedGroup();
+    try {
+      const routes = [
+        ROUTES.expenses,
+        ROUTES.income,
+        ROUTES.investments,
+        ROUTES.investorDashboard,
+        ROUTES.shared,
+        sharedGroupPath(group.groupId),
+      ];
+      const lists = page.locator('[data-slot="table"][data-list]');
+      const sorts = lists.locator('th button');
+      for (const route of routes) {
+        await page.setViewportSize(DESKTOP);
+        await openTrazo(page, 'light', route);
+        await expect(lists.first(), `no list on ${route}`).toBeVisible({ timeout: NAV_TIMEOUT });
+        const wideSorts = await sorts.count();
+
+        await page.setViewportSize(PHONE);
+        const { hidden, wide, shownSorts } = await lists.evaluateAll((tables) => {
+          const isClipped = (element: Element) => {
+            const cell = element.closest('th, td');
+            return !!cell && cell.getBoundingClientRect().width <= 1;
+          };
+          const name = (element: Element) =>
+            `${element.closest('[data-list]')!.getAttribute('data-list')}: ${element.textContent}`;
+          const stops = tables
+            .flatMap((table) => [...table.querySelectorAll('button, a[href], [tabindex="0"]')])
+            .filter((stop) => stop.checkVisibility({ visibilityProperty: true }));
+          return {
+            hidden: stops.filter(isClipped).map(name),
+            wide: tables
+              .filter((table) => {
+                const container = table.closest('[data-slot="table-container"]')!;
+                return container.scrollWidth - container.clientWidth > 1;
+              })
+              .map((table) => table.getAttribute('data-list')),
+            shownSorts: stops.filter((stop) => stop.matches('th button') && !isClipped(stop))
+              .length,
+          };
+        });
+        expect(hidden, `stops nobody sees on ${route}`).toEqual([]);
+        expect(wide, `lists wider than the phone on ${route}`).toEqual([]);
+        expect(shownSorts, `sorts on ${route}`).toBe(wideSorts);
+      }
+    } finally {
+      await group.cleanup();
+    }
   });
 
   test('keyboard focus is drawn on every stop of the shell', async ({ page }) => {
@@ -443,6 +500,93 @@ test.describe('design: Trazo', () => {
       await expect(moment).toBeHidden();
     } finally {
       await deleteAccountByMarker(page, marker);
+    }
+  });
+
+  test('a card statement is dated by the day it was checked, not by its period', async ({
+    page,
+  }) => {
+    const marker = testMarker('trazo-card');
+    const api = await playwrightRequest.newContext();
+    const headers = { Authorization: `Bearer ${await apiToken()}` };
+    const isoDaysAgo = (days: number) =>
+      new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    const post = async (path: string, data: object): Promise<{ id: number }> => {
+      const response = await api.post(`${API_BASE}${path}`, { headers, data });
+      expect(response.ok(), `POST ${path}: ${response.status()} ${await response.text()}`).toBe(
+        true,
+      );
+      return response.json();
+    };
+    // Closed ten days ago, so its last statement ended on a day that is neither today nor near it.
+    const closingDay = Math.min(28, new Date(isoDaysAgo(10)).getUTCDate());
+    const card = await post('/credit-cards', {
+      name: marker,
+      currency: 'ARS',
+      closing_day: closingDay,
+      due_day: closingDay,
+    });
+    const expense = await post('/expenses', {
+      date: isoDaysAgo(45),
+      amount: '1000.00',
+      currency: 'ARS',
+      category: 'food',
+      notes: marker,
+      payment_method: 'credit_card',
+      credit_card_id: card.id,
+    });
+    try {
+      await page.setViewportSize(DESKTOP);
+      await openTrazo(page, 'light', ROUTES.creditCards);
+      const row = page.getByRole('row').filter({ hasText: marker });
+      await row.locator('button[aria-expanded]').click();
+      const statement = page
+        .locator('tr:has([data-tz-mark]):not(:has(tr))')
+        .filter({ has: page.getByRole('button', { name: /^(Conciliar|Reconcile)$/ }) })
+        .first();
+      const saved = page.waitForResponse((response) => response.request().method() === 'POST');
+      await statement.getByRole('button').click();
+      const dialog = page.getByRole('dialog');
+      await dialog.locator('input[inputmode="decimal"]').fill('1200');
+      await dialog.locator('button[type="submit"]').click();
+      await saved;
+
+      const moment = page.getByTestId('trazo-moment');
+      await expect(moment).toBeVisible({ timeout: NAV_TIMEOUT });
+      const listed = await api.get(`${API_BASE}/credit-cards/${card.id}/statements?currency=ARS`, {
+        headers,
+      });
+      const [reconciled] = (
+        (await listed.json()) as { period_end: string; reconciliation: object | null }[]
+      ).filter(({ reconciliation }) => reconciliation !== null);
+      const spoken = (date: string, timeZone: string) =>
+        new Intl.DateTimeFormat('es-AR', { day: 'numeric', month: 'short', timeZone }).format(
+          new Date(date),
+        );
+      const timeZone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+      const text = (await moment.getByRole('status').textContent())!;
+      const dayIn = (words: string) => words.match(/\d+/)![0];
+      expect(dayIn(text)).toBe(dayIn(spoken(new Date().toISOString(), timeZone)));
+      expect(dayIn(text)).not.toBe(dayIn(spoken(`${reconciled!.period_end}T12:00:00Z`, 'UTC')));
+      await expect(moment.locator('dl [data-money]')).toHaveCount(3);
+      await page.keyboard.press('Escape');
+
+      // The row it was opened from says the same day.
+      await expect(page.locator('[data-tz-mark="checked"]').first()).toContainText(dayIn(text));
+    } finally {
+      const statements = (await (
+        await api.get(`${API_BASE}/credit-cards/${card.id}/statements?currency=ARS`, { headers })
+      ).json()) as { reconciliation: { id: number } | null }[];
+      for (const { reconciliation } of statements) {
+        if (reconciliation)
+          await api.delete(
+            `${API_BASE}/credit-cards/${card.id}/reconciliations/${reconciliation.id}`,
+            { headers },
+          );
+      }
+      await api.delete(`${API_BASE}/expenses/${expense.id}`, { headers });
+      await api.delete(`${API_BASE}/credit-cards/${card.id}`, { headers });
+      await api.dispose();
     }
   });
 
