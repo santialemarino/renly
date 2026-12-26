@@ -14,6 +14,8 @@ interface ChartFigureProps {
   controls?: ReactNode;
   legend?: ReactNode;
   footer?: ReactNode;
+  // A single thing with nothing to compare it with: the figure is a line of its own, not a panel.
+  isAlone?: boolean;
   testId: string;
   children: ReactNode;
 }
@@ -26,6 +28,7 @@ export function ChartFigure({
   controls,
   legend,
   footer,
+  isAlone = false,
   testId,
   children,
 }: ChartFigureProps) {
@@ -34,7 +37,12 @@ export function ChartFigure({
   const [asTable, setAsTable] = useState(false);
 
   return (
-    <figure className="tz-figure" aria-labelledby={id} data-testid={testId}>
+    <figure
+      className="tz-figure"
+      aria-labelledby={id}
+      data-testid={testId}
+      data-alone={isAlone || undefined}
+    >
       <div className="tz-figure-head">
         <h3 id={id}>{title}</h3>
         {controls}

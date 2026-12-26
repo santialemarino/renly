@@ -64,6 +64,16 @@
   white-space: nowrap;
 }
 
+/* The waves never part from their figure at the end of a line. */
+[data-design='trazo'] .tz-about {
+  white-space: nowrap;
+}
+
+[data-design='trazo'] .tz-about > .tz-mark {
+  margin-right: 3px;
+  vertical-align: -2px;
+}
+
 [data-design='trazo'] .tz-figure-empty {
   display: grid;
   min-height: 168px;
@@ -382,6 +392,32 @@
 
 [data-design='trazo'] .tz-shares[data-draw] .tz-share-track i {
   animation: tz-extend 480ms var(--tz-ease) calc(var(--tz-step) * 45ms) backwards;
+}
+
+/*
+ * One name alone beside a table: a ruled line across the page, its sentence in the other half, and the
+ * whole width under it for the table. The switch keeps its place, so another reading can be asked for.
+ */
+@media (min-width: 1024px) {
+  [data-design='trazo'] div:has(> .tz-figure[data-alone] + [data-slot='card']) {
+    flex-direction: column;
+  }
+
+  [data-design='trazo'] .tz-figure[data-alone]:has(+ [data-slot='card']) {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: center;
+  }
+
+  [data-design='trazo'] .tz-figure[data-alone]:has(+ [data-slot='card']) > .tz-figure-summary {
+    margin: 0;
+  }
+
+  [data-design='trazo'] .tz-figure[data-alone]:has(+ [data-slot='card']) > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
 }
 
 /* --- Volumes on the ground --- */

@@ -45,6 +45,7 @@ export function DistributionChart({
       table={null}
       controls={toggle}
       footer={footer}
+      isAlone={isAlone}
     >
       <div ref={ref}>
         {(!isAlone || top.extra) && (
