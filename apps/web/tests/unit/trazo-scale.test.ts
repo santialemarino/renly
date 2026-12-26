@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { accountProvenance, summarizeProvenance, type Provenance } from '@/designs/provenance';
 import {
   barDomain,
+  firmPoints,
   labelIndexes,
   lineDomain,
   nearestIndex,
@@ -81,5 +83,36 @@ describe('nearestIndex', () => {
   it('finds the closest point', () => {
     expect(nearestIndex([0, 50, 100], 70)).toBe(1);
     expect(nearestIndex([0, 50, 100], 900)).toBe(2);
+  });
+});
+
+describe('firmPoints', () => {
+  const MONTHS = ['2026-09-01', '2026-10-01', '2026-11-01', '2026-12-01'];
+  const on = (lastReconciledDate: string | null) =>
+    accountProvenance({ lastReconciledDate }, '2026-12-26');
+  const firm = (items: Provenance[], dates = MONTHS) =>
+    firmPoints(dates, summarizeProvenance(items));
+
+  it('ends with the last month closed by the oldest of the last checks', () => {
+    expect(firm([on('2026-12-26'), on('2026-11-30')])).toBe(3);
+    expect(firm([on('2026-12-26'), on('2026-11-29')])).toBe(2);
+    // Every balance checked these days: the month still running is not closed for anybody.
+    expect(firm([on('2026-12-26'), on('2026-12-20')])).toBe(3);
+  });
+
+  it('has none when a balance was never checked, or nobody can say', () => {
+    expect(firm([on('2026-12-26'), on(null)])).toBe(0);
+    expect(firm([on('2026-12-26'), { status: 'unknown' }])).toBe(0);
+  });
+
+  it('has none when the period starts after the check, however short it is', () => {
+    expect(firm([on('2026-08-31')])).toBe(0);
+    expect(firm([on('2026-12-20')], ['2026-12-01'])).toBe(0);
+  });
+
+  it('claims nothing with nothing on record', () => {
+    expect(firmPoints(MONTHS, null)).toBeNull();
+    expect(firm([])).toBeNull();
+    expect(firm([{ status: 'unknown' }])).toBeNull();
   });
 });

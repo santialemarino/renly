@@ -90,7 +90,8 @@ describe('summarizeProvenance', () => {
       estimated: 2,
       unknown: 1,
       oldestChecked: '2026-12-10',
-      latestCheck: '2026-12-20',
+      neverChecked: 1,
+      allCheckedUntil: null,
     });
   });
 
@@ -100,7 +101,38 @@ describe('summarizeProvenance', () => {
       estimated: 0,
       unknown: 0,
       oldestChecked: null,
-      latestCheck: null,
+      neverChecked: 0,
+      allCheckedUntil: null,
+    });
+  });
+
+  describe('the day by which every balance had been checked', () => {
+    const checked = (asOf: string) => accountProvenance({ lastReconciledDate: asOf }, TODAY);
+    const never = accountProvenance({ lastReconciledDate: null }, TODAY);
+
+    it('is the oldest of the last checks, whether or not they still count', () => {
+      expect(
+        summarizeProvenance([checked('2026-12-20'), checked('2026-12-05')]).allCheckedUntil,
+      ).toBe('2026-12-05');
+      const mixed = summarizeProvenance([
+        checked('2026-12-20'),
+        checked('2026-08-14'),
+        checked('2026-10-02'),
+      ]);
+      expect(mixed.allCheckedUntil).toBe('2026-08-14');
+      expect(mixed.neverChecked).toBe(0);
+    });
+
+    it('is no day at all once one of them was never checked', () => {
+      const summary = summarizeProvenance([checked('2026-12-20'), never, checked('2026-12-05')]);
+      expect(summary.allCheckedUntil).toBeNull();
+      expect(summary.neverChecked).toBe(1);
+    });
+
+    it('is no day at all with one nobody can speak for', () => {
+      const summary = summarizeProvenance([checked('2026-12-20'), { status: 'unknown' }]);
+      expect(summary.allCheckedUntil).toBeNull();
+      expect(summary.neverChecked).toBe(0);
     });
   });
 });

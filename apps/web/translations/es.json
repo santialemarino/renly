@@ -4429,7 +4429,7 @@
         "single": "Un solo dato en este período: <figure></figure>, en {date}.",
         "flat": "Sin cambios: <figure></figure> de {from} a {to}.",
         "fromTo": "Pasó de <start></start> en {from} a <end></end> en {to}.",
-        "dashedSince": "Calculado por Renly desde la última verificación, el {date}",
+        "dashedSince": "Calculado por Renly desde el {date}, la verificación más vieja entre los saldos",
         "dashedNever": "Calculado por Renly: ningún saldo verificado todavía",
         "estimatedPoint": "calculado",
         "month": "En {month} entraron <income></income> y salieron <expenses></expenses>.",
@@ -4438,13 +4438,15 @@
         "openMonth": "Mes en curso",
         "allIn": "Todo está en <b>{name}</b>: <figure></figure>.",
         "mostIn": "Lo más grande es <b>{name}</b>: <figure></figure>, el {share} del total.",
-        "standsMost": "El volumen más grande es <b>{name}</b>: <figure></figure>, el {share} de lo que tenés y debés."
+        "standsMost": "El volumen más grande es <b>{name}</b>: <figure></figure>, el {share} de lo que tenés y debés.",
+        "dashedSomeNever": "Calculado por Renly: {count, plural, one {# saldo nunca se verificó} other {# saldos nunca se verificaron}}",
+        "dashedUnknown": "Calculado por Renly: no todos los saldos tienen una fecha de verificación"
       },
       "hero": {
         "about": "Aproximadamente",
         "ledger": "Cómo se suma",
         "flowNote": "Ingresos menos gastos del período elegido",
-        "why": "La cifra es un cálculo hasta que los compares con el saldo real."
+        "doubt": "<link>{count, plural, one {# saldo} other {# saldos}} sin verificar en los últimos {days} días</link>. La cifra es un cálculo hasta que {count, plural, one {lo compares} other {los compares}} con el saldo real."
       },
       "footer": {
         "liquidity": "Compromisos fijos por <commitments></commitments> sobre ingresos de <income></income> al mes.",

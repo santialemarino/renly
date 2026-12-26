@@ -7,7 +7,8 @@ import { useTranslations } from 'next-intl';
 import { MoneyFigure } from '@/components/money-figure';
 import { ROUTES, sharedPotPath } from '@/config/routes';
 import { CHECK_WINDOW_DAYS, type ProvenanceSummary } from '@/designs/provenance';
-import { Approx, Tick } from '@/designs/trazo/marks/marks';
+import { EstimateMark } from '@/designs/trazo/marks/estimate-mark';
+import { Tick } from '@/designs/trazo/marks/marks';
 import { strokeFor } from '@/designs/trazo/slots/balances-note';
 import type { NetWorthHeroSlotProps } from '@/designs/types';
 import { useFormatters } from '@/lib/i18n/formatters';
@@ -58,12 +59,7 @@ export function NetWorthHero({
             data-testid="trazo-hero-figure"
             style={{ '--tz-chars': figure.length } as React.CSSProperties}
           >
-            {isEstimated && (
-              <>
-                <Approx />
-                <span className="sr-only">{tHero('about')} </span>
-              </>
-            )}
+            {isEstimated && <EstimateMark />}
             <MoneyFigure>
               {figure}
               {overview.currency && <small> {overview.currency}</small>}
@@ -155,6 +151,7 @@ export function NetWorthHero({
                 <span className="tz-ledger-note">{t('cards.netWorthHint')}</span>
               </dt>
               <dd>
+                {isEstimated && <EstimateMark />}
                 <MoneyFigure>{figure}</MoneyFigure>
               </dd>
             </div>
@@ -189,12 +186,19 @@ function Doubt({ provenance }: DoubtProps) {
   return (
     <p className="tz-hero-doubt" data-voice={stroke}>
       {stroke === 'ruled' && <Tick />}
-      <Link href={ROUTES.accounts}>
-        {stroke === 'pencil'
-          ? t('balances.estimated', { count: provenance.estimated, days: CHECK_WINDOW_DAYS })
-          : t('balances.checked', { date: fmt.date(provenance.oldestChecked ?? '') })}
-      </Link>
-      {stroke === 'pencil' && <span> {t('hero.why')}</span>}
+      {stroke === 'pencil' ? (
+        <span>
+          {t.rich('hero.doubt', {
+            count: provenance.estimated,
+            days: CHECK_WINDOW_DAYS,
+            link: (chunks) => <Link href={ROUTES.accounts}>{chunks}</Link>,
+          })}
+        </span>
+      ) : (
+        <Link href={ROUTES.accounts}>
+          {t('balances.checked', { date: fmt.date(provenance.oldestChecked ?? '') })}
+        </Link>
+      )}
     </p>
   );
 }
@@ -204,23 +208,24 @@ interface LedgerRowProps {
   amount: number;
   note?: ReactNode;
   isPencil?: boolean;
-  // Taken away from the sum.
+  // Taken away from the sum. Below zero it is money in the reader's favour, which the sum adds.
   isOwed?: boolean;
 }
 
 function LedgerRow({ name, amount, note, isPencil = false, isOwed = false }: LedgerRowProps) {
   const fmt = useFormatters();
+  const isTaken = isOwed && amount > 0;
   return (
-    <div data-voice={isPencil ? 'pencil' : undefined} data-owed={isOwed || undefined}>
+    <div data-voice={isPencil ? 'pencil' : undefined} data-owed={isTaken || undefined}>
       <dt>
         {name}
         {note && <span className="tz-ledger-note">{note}</span>}
       </dt>
       <dd>
-        {isPencil && <Approx />}
+        {isPencil && <EstimateMark />}
         <MoneyFigure>
-          {isOwed && amount > 0 && '−'}
-          {fmt.value(amount)}
+          {isTaken && '−'}
+          {isOwed && amount < 0 ? fmt.signedValue(-amount) : fmt.value(amount)}
         </MoneyFigure>
       </dd>
     </div>

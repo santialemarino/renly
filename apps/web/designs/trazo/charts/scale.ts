@@ -1,5 +1,7 @@
 import { endOfMonth, format, parseISO } from 'date-fns';
 
+import type { ProvenanceSummary } from '@/designs/provenance';
+
 /*
  * The arithmetic of a drawing: where a value or a date goes on the sheet. Nothing here makes up a value;
  * a figure printed anywhere is one the API sent.
@@ -31,6 +33,17 @@ export const timeOf = (date: string) => parseISO(date).getTime();
 
 // The last day of a point's month.
 export const monthEnd = (date: string) => format(endOfMonth(parseISO(date)), 'yyyy-MM-dd');
+
+/*
+ * How many points of a total over time are firm: those whose month had closed by a day when every balance
+ * in it had been checked. Null when nothing is on record, so the line claims nothing either way.
+ */
+export function firmPoints(dates: string[], provenance: ProvenanceSummary | null): number | null {
+  if (provenance === null || provenance.checked + provenance.estimated === 0) return null;
+  const { allCheckedUntil } = provenance;
+  if (allCheckedUntil === null) return 0;
+  return dates.filter((date) => monthEnd(date) <= allCheckedUntil).length;
+}
 
 export function timeDomain(dates: string[]): Domain {
   const times = dates.map(timeOf);

@@ -31,8 +31,11 @@ export interface ProvenanceSummary {
   unknown: number;
   // The oldest date among the `checked` figures, the one to print beside a mark for all of them.
   oldestChecked: string | null;
-  // The newest check of any figure, `estimated` ones included.
-  latestCheck: string | null;
+  // The `estimated` ones that never had a check at all.
+  neverChecked: number;
+  // The oldest of the figures' last checks, `estimated` ones included: up to then every one of them had
+  // been compared. Null when any was never checked or is `unknown`, since then no date holds for them all.
+  allCheckedUntil: string | null;
 }
 
 export const UNKNOWN_PROVENANCE: Provenance = { status: 'unknown' };
@@ -83,7 +86,7 @@ export function statementProvenance(
 export function summarizeProvenance(items: Provenance[]): ProvenanceSummary {
   const count = (status: Provenance['status']) =>
     items.filter((item) => item.status === status).length;
-  const checks = items.flatMap((item) =>
+  const lastChecks = items.flatMap((item) =>
     item.status !== 'unknown' && item.asOf !== null ? [item.asOf] : [],
   );
   const checked = items.flatMap((item) => (item.status === 'checked' ? [item.asOf] : []));
@@ -92,6 +95,7 @@ export function summarizeProvenance(items: Provenance[]): ProvenanceSummary {
     estimated: count('estimated'),
     unknown: count('unknown'),
     oldestChecked: checked.sort()[0] ?? null,
-    latestCheck: checks.sort().at(-1) ?? null,
+    neverChecked: items.filter((item) => item.status === 'estimated' && item.asOf === null).length,
+    allCheckedUntil: lastChecks.length === items.length ? (lastChecks.sort()[0] ?? null) : null,
   };
 }

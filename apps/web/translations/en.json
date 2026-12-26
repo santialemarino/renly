@@ -4429,7 +4429,7 @@
         "single": "A single reading in this period: <figure></figure>, in {date}.",
         "flat": "No change: <figure></figure> from {from} to {to}.",
         "fromTo": "It went from <start></start> in {from} to <end></end> in {to}.",
-        "dashedSince": "Worked out by Renly since the last check, on {date}",
+        "dashedSince": "Worked out by Renly since {date}, the oldest check among the balances",
         "dashedNever": "Worked out by Renly: no balance checked yet",
         "estimatedPoint": "worked out",
         "month": "In {month}, <income></income> came in and <expenses></expenses> went out.",
@@ -4438,13 +4438,15 @@
         "openMonth": "Month still running",
         "allIn": "It is all in <b>{name}</b>: <figure></figure>.",
         "mostIn": "The largest is <b>{name}</b>: <figure></figure>, {share} of the total.",
-        "standsMost": "The largest volume is <b>{name}</b>: <figure></figure>, {share} of what you hold and owe."
+        "standsMost": "The largest volume is <b>{name}</b>: <figure></figure>, {share} of what you hold and owe.",
+        "dashedSomeNever": "Worked out by Renly: {count, plural, one {# balance was never checked} other {# balances were never checked}}",
+        "dashedUnknown": "Worked out by Renly: not every balance has a date for its last check"
       },
       "hero": {
         "about": "About",
         "ledger": "How it adds up",
         "flowNote": "Income minus expenses in the chosen period",
-        "why": "The figure is worked out until you compare them with the real balance."
+        "doubt": "<link>{count, plural, one {# balance} other {# balances}} not checked in the last {days} days</link>. The figure is worked out until you compare {count, plural, one {it} other {them}} with the real balance."
       },
       "footer": {
         "liquidity": "Fixed commitments of <commitments></commitments> against <income></income> of income a month.",

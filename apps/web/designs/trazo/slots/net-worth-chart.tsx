@@ -8,8 +8,8 @@ import { ChartFigure, EmptyFigure } from '@/designs/trazo/charts/chart-figure';
 import { Hatch } from '@/designs/trazo/charts/patterns';
 import { Plot } from '@/designs/trazo/charts/plot';
 import {
+  firmPoints,
   labelIndexes,
-  monthEnd,
   runsOf,
   shareOf,
   ticksOf,
@@ -17,6 +17,7 @@ import {
 } from '@/designs/trazo/charts/scale';
 import { useDrawing } from '@/designs/trazo/charts/use-drawing';
 import { useSeries } from '@/designs/trazo/charts/use-series';
+import { EstimateMark } from '@/designs/trazo/marks/estimate-mark';
 import type { NetWorthChartSlotProps } from '@/designs/types';
 import { useFormatters } from '@/lib/i18n/formatters';
 
@@ -26,10 +27,14 @@ const BOTTOM = 30;
 const LEFT = 54;
 const RIGHT = 10;
 const LABEL_ROOM = 64;
+// What a point on the axis itself takes to its left.
+const POINT_ROOM = 6;
+
 /*
  * Net worth (or the portfolio) over time: straight lines from point to point, because the days between are
- * not known. Solid up to the last check of any balance and dashed from there on, where every figure is
- * what Renly worked out; with nothing on record about checks the line is plain and claims nothing.
+ * not known. Solid up to the day by which every balance in the total had been checked, and dashed from
+ * there on; dashed from end to end when one of them never was. With nothing on record about checks the
+ * line is plain and claims nothing.
  */
 export function NetWorthChart(props: NetWorthChartSlotProps) {
   if (props.points.length === 0)
@@ -57,15 +62,17 @@ function DrawnNetWorth({
   const y = (value: number) => HEIGHT - BOTTOM - shareOf(shown.y, value) * (HEIGHT - TOP - BOTTOM);
   const xs = line.map(({ date }) => x(date));
 
-  // Each point is its month at the close. The last one that closed before a check is the last drawn firm.
-  const isEstimated = provenance !== null && provenance.estimated > 0;
-  const latestCheck = provenance?.latestCheck ?? null;
-  const firmUntil = !isEstimated
-    ? line.length - 1
-    : latestCheck === null
-      ? 0
-      : Math.max(0, line.filter(({ date }) => monthEnd(date) <= latestCheck).length - 1);
-  const hasDashes = firmUntil < line.length - 1;
+  // Each point is its month at the close, and the last one is the same figure the page leads with: it
+  // carries the waves only when that one does.
+  const firm =
+    firmPoints(
+      line.map(({ date }) => date),
+      provenance,
+    ) ?? line.length;
+  const hasDashes = firm < line.length;
+  const lastFirm = Math.max(0, firm - 1);
+  const hasWaves = provenance !== null && provenance.estimated > 0;
+  const isMarked = (index: number) => hasWaves && index >= firm;
 
   const runs = runsOf(line.map(({ date }) => date));
   const pathOf = (from: number, to: number, valueOf: (index: number) => number) =>
@@ -98,31 +105,43 @@ function DrawnNetWorth({
   const last = points.at(-1)!;
   const figure = (value: number) =>
     currency ? `${fmt.value(value)} ${currency}` : fmt.value(value);
-  const money = (value: number) => <MoneyFigure>{figure(value)}</MoneyFigure>;
+  const money = (value: number, isWorkedOut = false) => (
+    <span className="tz-about">
+      {isWorkedOut && <EstimateMark />}
+      <MoneyFigure>{figure(value)}</MoneyFigure>
+    </span>
+  );
+  // `points` is what was asked for; `line` may still be the one before it, while the axis moves.
+  const firmAsked =
+    firmPoints(
+      points.map(({ date }) => date),
+      provenance,
+    ) ?? points.length;
+  const pointMoney = (index: number) => money(points[index]!.value, hasWaves && index >= firmAsked);
   const isFlat = points.every(({ value }) => value === first.value);
   const bold = (chunks: React.ReactNode) => <strong>{chunks}</strong>;
   const summary =
     points.length === 1
-      ? t.rich('single', { date: fmt.monthYear(first.date), figure: () => money(first.value) })
+      ? t.rich('single', { date: fmt.monthYear(first.date), figure: () => pointMoney(0) })
       : isFlat
         ? t.rich('flat', {
             from: fmt.monthYear(first.date),
             to: fmt.monthYear(last.date),
-            figure: () => money(first.value),
+            figure: () => pointMoney(points.length - 1),
           })
         : t.rich('fromTo', {
             from: fmt.monthYear(first.date),
             to: fmt.monthYear(last.date),
             b: bold,
-            start: () => money(first.value),
-            end: () => money(last.value),
+            start: () => pointMoney(0),
+            end: () => pointMoney(points.length - 1),
           });
 
   const spoken = (index: number) => {
     const { date, value, ownValue } = line[index]!;
     const parts = [fmt.monthYear(date), `${valueLabel} ${figure(value)}`];
     if (ownLabel !== null && ownValue !== null) parts.push(`${ownLabel} ${figure(ownValue)}`);
-    if (hasDashes && index > firmUntil) parts.push(t('estimatedPoint'));
+    if (index >= firm) parts.push(t('estimatedPoint'));
     return parts.join(', ');
   };
 
@@ -133,9 +152,9 @@ function DrawnNetWorth({
       summary={summary}
       table={{
         head: [t('monthHead'), valueLabel, ...(ownLabel === null ? [] : [ownLabel])],
-        rows: points.map((point) => [
+        rows: points.map((point, index) => [
           fmt.monthYear(point.date),
-          money(point.value),
+          pointMoney(index),
           ...(ownLabel === null ? [] : [money(point.ownValue ?? 0)]),
         ]),
       }}
@@ -144,7 +163,7 @@ function DrawnNetWorth({
           {ownLabel !== null && (
             <>
               <span className="tz-key">
-                <i className="tz-key-line" />
+                <i className="tz-key-line" data-line={firm === 0 ? 'dashed' : undefined} />
                 {valueLabel}
               </span>
               <span className="tz-key">
@@ -155,10 +174,8 @@ function DrawnNetWorth({
           )}
           {hasDashes && (
             <span className="tz-key">
-              <i className="tz-key-line" data-line="dashed" />
-              {latestCheck === null
-                ? t('dashedNever')
-                : t('dashedSince', { date: fmt.date(latestCheck) })}
+              {(firm > 0 || ownLabel === null) && <i className="tz-key-line" data-line="dashed" />}
+              <Doubt provenance={provenance} />
             </span>
           )}
         </>
@@ -176,7 +193,7 @@ function DrawnNetWorth({
               <>
                 <span>{fmt.monthYear(line[index]!.date)}</span>
                 <b>
-                  {hasDashes && index > firmUntil ? '≈ ' : ''}
+                  {isMarked(index) ? '≈ ' : ''}
                   {figure(total(index))}
                 </b>
                 {ownLabel !== null && (
@@ -192,7 +209,12 @@ function DrawnNetWorth({
                 <defs>
                   <Hatch id={`${id}-hatch`} tone="line" />
                   <clipPath id={`${id}-sheet`}>
-                    <rect x={LEFT} y={0} width={Math.max(0, width - LEFT)} height={HEIGHT} />
+                    <rect
+                      x={LEFT - POINT_ROOM}
+                      y={0}
+                      width={Math.max(0, width - LEFT + POINT_ROOM)}
+                      height={HEIGHT}
+                    />
                   </clipPath>
                 </defs>
                 {ticksOf(shown.y).map((tick) => (
@@ -237,24 +259,26 @@ function DrawnNetWorth({
                         data-line="own"
                       />
                     )}
-                    <path d={pathOf(0, firmUntil, total)} className="tz-line" />
+                    <path d={pathOf(0, lastFirm, total)} className="tz-line" />
                     {hasDashes && (
                       <path
-                        d={pathOf(firmUntil, line.length - 1, total)}
+                        d={pathOf(lastFirm, line.length - 1, total)}
                         className="tz-line"
                         data-line="dashed"
                       />
                     )}
-                    {[...new Set([...lone, line.length - 1])].map((index) => (
-                      <circle
-                        key={index}
-                        cx={xs[index]}
-                        cy={y(total(index))}
-                        r={4}
-                        className="tz-point"
-                        data-line={hasDashes && index > firmUntil ? 'dashed' : undefined}
-                      />
-                    ))}
+                    {[...new Set([...lone, ...(firm === 0 ? [0] : []), line.length - 1])].map(
+                      (index) => (
+                        <circle
+                          key={index}
+                          cx={xs[index]}
+                          cy={y(total(index))}
+                          r={4}
+                          className="tz-point"
+                          data-line={index >= firm ? 'dashed' : undefined}
+                        />
+                      ),
+                    )}
                   </g>
                 </g>
                 {active !== null && (
@@ -271,4 +295,16 @@ function DrawnNetWorth({
       </div>
     </ChartFigure>
   );
+}
+
+// Why part of the line is dashed: the day the last of the balances fell behind, or what is missing.
+function Doubt({ provenance }: Pick<NetWorthChartSlotProps, 'provenance'>) {
+  const t = useTranslations('designPreview.trazo.chart');
+  const fmt = useFormatters();
+  if (provenance === null) return null;
+  const { allCheckedUntil, checked, estimated, neverChecked } = provenance;
+  if (allCheckedUntil !== null) return t('dashedSince', { date: fmt.date(allCheckedUntil) });
+  if (neverChecked === 0) return t('dashedUnknown');
+  if (neverChecked === checked + estimated) return t('dashedNever');
+  return t('dashedSomeNever', { count: neverChecked });
 }

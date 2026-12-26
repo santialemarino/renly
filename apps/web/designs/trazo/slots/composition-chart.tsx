@@ -7,7 +7,7 @@ import { MoneyFigure } from '@/components/money-figure';
 import { ChartFigure, EmptyFigure } from '@/designs/trazo/charts/chart-figure';
 import { useDrawing } from '@/designs/trazo/charts/use-drawing';
 import { Pit, Volume, VOLUME_ROOM, type VolumeVoice } from '@/designs/trazo/charts/volume';
-import { Approx } from '@/designs/trazo/marks/marks';
+import { EstimateMark } from '@/designs/trazo/marks/estimate-mark';
 import type { CompositionChartSlotProps, CompositionSegment } from '@/designs/types';
 import { useFormatters } from '@/lib/i18n/formatters';
 
@@ -74,7 +74,12 @@ export function CompositionChart({
         name: largest.label,
         b: (chunks) => <strong>{chunks}</strong>,
         share: `${fmt.sharePct(largest.percentage)}%`,
-        figure: () => <MoneyFigure>{fmt.value(largest.value)}</MoneyFigure>,
+        figure: () => (
+          <span className="tz-about">
+            {voiceOf(largest) === 'pencil' && <EstimateMark />}
+            <MoneyFigure>{fmt.value(largest.value)}</MoneyFigure>
+          </span>
+        ),
       })}
       table={null}
     >
@@ -109,7 +114,7 @@ export function CompositionChart({
                 <div className="tz-volume-label" style={{ paddingLeft: VOLUME_ROOM }}>
                   <span className="tz-volume-name">{segment.label}</span>
                   <span className="tz-volume-figure" data-voice={debt ? 'debt' : voice}>
-                    {voice === 'pencil' && <Approx />}
+                    {voice === 'pencil' && <EstimateMark />}
                     <MoneyFigure>
                       {debt && segment.value > 0 && '−'}
                       {fmt.value(segment.value)}
