@@ -267,6 +267,9 @@ DATA912_DOLLAR_SUFFIXES = ("D", "C")
 DATA912_DOLLAR_QUOTE_MAX = Decimal("1000")
 # Dollar listings whose symbol does not end in D or C: CO2D7 is the dollar listing of CO27D.
 DATA912_DOLLAR_SYMBOLS = frozenset({"CO2D7"})
+# BYMA quotes a bond per 100 of face value, while a holding's quantity is its face value ("nominales").
+# asset_prices holds the price of ONE unit, which every quantity x price relies on.
+DATA912_BOND_FACE_VALUE = Decimal("100")
 
 # Coinbase's public spot price. No key, and it accepts a date for a historical close.
 COINBASE_SPOT_URL = "https://api.coinbase.com/v2/prices"
@@ -319,7 +322,7 @@ async def fetch_finnhub(
     return [(date_type.today(), current, "USD")]
 
 
-# One data912 quote: the last price and the currency it is quoted in.
+# One data912 quote: the last price of one unit and the currency it is quoted in.
 class Data912Quote(NamedTuple):
     price: Decimal
     currency: str
@@ -343,7 +346,7 @@ def _get_data912_lock() -> asyncio.Lock:
     return _data912_lock
 
 
-# The currency a data912 quote is in. Only the bond board is read by suffix: on the stock and CEDEAR
+# The currency a data912 quote is in, read from its close as the board shows it. Only the bond board is read by suffix: on the stock and CEDEAR
 # boards a final D or C is as often part of the company's own symbol (AMD), and Renly prices those in ARS.
 def _data912_currency(board: str, symbol: str, price: Decimal) -> str:
     if board != DATA912_BOND_BOARD:
@@ -388,14 +391,15 @@ async def _load_data912_cache() -> None:
             # One bad close costs its own symbol, never the board.
             close = _quoted_price(row.get("c"))
             if symbol and close is not None:
-                quotes[symbol] = Data912Quote(close, _data912_currency(board, symbol, close))
+                unit_price = close / DATA912_BOND_FACE_VALUE if board == DATA912_BOND_BOARD else close
+                quotes[symbol] = Data912Quote(unit_price, _data912_currency(board, symbol, close))
     _data912_quotes = quotes
     logger.info("data912 cache loaded: %d symbols across %d boards.", len(quotes), len(DATA912_BOARDS))
 
 
 # Fetches an Argentine listing's price from data912 (stocks, CEDEARs and bonds).
 #
-# The primary for government bonds, which Yahoo does not price, and the fallback for CEDEARs, where the
+# The only source for government bonds, which Yahoo does not price, and the fallback for CEDEARs, where the
 # US-equity providers know nothing about BYMA. The board is a LIVE quote carrying no date of its own, so
 # it answers for the latest trading day only (see _data912_quote_date) — hence supports_history=False,
 # and the chain will not call it for a backdated lookup rather than answering the wrong question.

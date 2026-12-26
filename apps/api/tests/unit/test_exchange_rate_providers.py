@@ -245,7 +245,7 @@ class TestAQuoteWithAnImplausibleSpreadIsSkipped:
             quotes = providers.parse_dolarapi(body, _RECORDED_ON)
 
         assert quotes == [ExchangeRateQuote(_BLUE, Decimal("1695"), date(2026, 12, 24))]
-        assert "too far apart" in caplog.text
+        assert "USD_ARS_MEP has no usable compra/venta (1597 / 1928.8)" in caplog.text
 
     # The history path skips it too, or the gap fill would write back the day the latest fetch refused.
     # The weekend after it repeats the bad quote, and is skipped with it.

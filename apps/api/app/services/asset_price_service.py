@@ -65,9 +65,9 @@ _CATEGORY_PROVIDERS: dict[InvestmentCategory, tuple[PriceProviderInfo, ...]] = {
             supports_history=True,
         ),
     ),
-    # data912 first: Yahoo lists the bonds but answers with no rows, and an empty answer ends the chain.
-    # Yahoo stays behind it for a data912 outage and for dated lookups, which data912 cannot serve.
-    InvestmentCategory.government_bonds: (_DATA912, _YFINANCE),
+    # No fallback: Yahoo lists the bonds but answers every one with no rows, which the chain reads as "no
+    # price today". Behind data912 it would turn an outage into a quiet market and hide it from the log.
+    InvestmentCategory.government_bonds: (_DATA912,),
     InvestmentCategory.stocks: (_YFINANCE, _FINNHUB),
     InvestmentCategory.fci: (
         PriceProviderInfo(

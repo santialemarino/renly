@@ -10,7 +10,7 @@ Investments with a `ticker` field get automatic price fetching. The ticker deter
 | `cedears`          | yfinance  | data912               | .BA suffix (AAPL.BA)              | ARS            |
 | `crypto`           | CoinGecko | Coinbase              | coin id or symbol (bitcoin, BTC)  | USD            |
 | `fci`              | CAFCI     | ArgentinaDatos        | fund code (CAFCI code, e.g. 2409) | ARS            |
-| `government_bonds` | data912   | yfinance              | .BA suffix (AL30.BA, AL30D.BA)    | ARS or USD     |
+| `government_bonds` | data912   | —                     | .BA suffix (AL30.BA, AL30D.BA)    | ARS or USD     |
 | `corporate_bonds`  | Manual    | —                     | —                                 | —              |
 
 A fallback is reached only when the provider before it could not **answer** — not when it answered that
@@ -34,7 +34,7 @@ The primaries most investments use are below. Every provider in the table above 
 **yfinance** (stocks, CEDEARs):
 
 - Python library that wraps Yahoo Finance data.
-- Supports `.BA` tickers for Argentine CEDEARs (returns ARS prices). It lists the Argentine government bonds too but returns no rows for them, so it is only their fallback.
+- Supports `.BA` tickers for Argentine CEDEARs (returns ARS prices). It lists the Argentine government bonds too but returns no rows for them, so it is not in their chain.
 - Fetches daily closing prices. Default period: last 5 days; supports custom date ranges.
 - Runs in a thread pool (`asyncio.to_thread`) since yfinance is synchronous.
 - No API key required. Rate limits are informal (Yahoo can throttle aggressive scraping).
@@ -42,10 +42,10 @@ The primaries most investments use are below. Every provider in the table above 
 **data912** (government bonds):
 
 - Free, keyless REST API; one call per board returns every BYMA symbol, cached per refresh cycle.
-- Prices are per 100 of face value, as BYMA quotes them.
-- The bond board has no currency field. A symbol ending in `D` or `C` with a price under 1,000 is a dollar listing (`AL30D`, `AL30C`) and is stored in USD; the rest are ARS, including peso listings whose name ends in `D` (`BA37D`). `CO2D7`, a dollar listing that does not end in `D`, is named in the code.
-- The board has no date either: a reading is stored under the Argentine calendar day, and a weekend reading under the Friday it still shows. On a holiday the previous close is stored under the holiday's date.
-- No history. Dated lookups go to Yahoo, which has no rows for these bonds, so a past bond price has to be entered by hand.
+- BYMA quotes bonds per 100 of face value. Renly stores the price of one unit of face value (the quote ÷ 100), so a holding's quantity is its face value (nominales) and value = quantity × price, as everywhere else.
+- The bond board has no currency field. A symbol ending in `D` or `C` with a quote under 1,000 is a dollar listing (`AL30D`, `AL30C`) and is stored in USD; the rest are ARS, including peso listings whose name ends in `D` (`BA37D`). `CO2D7`, a dollar listing that does not end in `D`, is named in the code.
+- The board has no date either: a reading is stored under the Argentine calendar day, and a weekend reading under the Friday it still shows. On a holiday, or before the market opens, the previous close is stored under the current date; the evening refresh replaces it on a trading day.
+- No history and no fallback, so a past bond price has to be entered by hand, and a data912 outage is logged as an unpriced ticker.
 
 **CoinGecko** (crypto):
 

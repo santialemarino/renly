@@ -472,6 +472,7 @@ class TestEveryProviderKeepsFinitePricesOnly:
         board = b'[{"symbol": "AAPL", "c": 26600}, {"symbol": "GGAL", "c": NaN}, {"symbol": "YPFD", "c": Infinity}]'
         monkeypatch.setattr(price_providers, "_data912_quotes", None)
         monkeypatch.setattr(price_providers, "_data912_load_failed", False)
+        monkeypatch.setattr(price_providers, "DATA912_BOARDS", ("arg_cedears",))
         monkeypatch.setattr(price_providers.httpx, "AsyncClient", _fake_client(raw_body=board))
 
         await price_providers._load_data912_cache()
@@ -548,6 +549,7 @@ class TestAQuoteSentAsTextIsReadOrSkippedAlone:
         )
         monkeypatch.setattr(price_providers, "_data912_quotes", None)
         monkeypatch.setattr(price_providers, "_data912_load_failed", False)
+        monkeypatch.setattr(price_providers, "DATA912_BOARDS", ("arg_cedears",))
         monkeypatch.setattr(price_providers.httpx, "AsyncClient", _fake_client(raw_body=board))
 
         await price_providers._load_data912_cache()
@@ -623,6 +625,17 @@ class TestData912TellsDollarBondListingsFromPesoOnes:
 
         assert quoted_in == currency
 
+    # 1,000 of face value at a quote of 88,550 per 100 is worth 885,500, not 88,550,000.
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("ticker", "unit_price"),
+        [("AL30.BA", "885.5"), ("AL30D.BA", "0.5319"), ("TX28D.BA", "0.00878"), ("AMD.BA", "750.5"), ("GGAL.BA", "5120.5")],
+    )
+    async def test_a_bond_is_priced_per_unit_of_face_value_and_a_share_as_quoted(self, ticker, unit_price):
+        [(_day, price, _currency)] = await price_providers.fetch_data912(ticker)
+
+        assert price == Decimal(unit_price)
+
 
 class TestData912DatesAReadingByTheArgentineTradingDay:
     @pytest.mark.parametrize(
@@ -639,6 +652,18 @@ class TestData912DatesAReadingByTheArgentineTradingDay:
     )
     def test_the_day_a_reading_is_stored_under(self, now, expected):
         assert price_providers._data912_quote_date(now) == expected
+
+    @pytest.mark.asyncio
+    async def test_a_fetched_row_carries_that_day(self, monkeypatch):
+        class _Saturday(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2026, 12, 19, 22, 0, tzinfo=UTC)
+
+        monkeypatch.setattr(price_providers, "datetime", _Saturday)
+        monkeypatch.setattr(price_providers, "_data912_quotes", {"AL30": Data912Quote(Decimal("885.5"), "ARS")})
+
+        assert await price_providers.fetch_data912("AL30.BA") == [(date(2026, 12, 18), Decimal("885.5"), "ARS")]
 
 
 class TestComafiSkipsANonFiniteRatioAlone:

@@ -74,7 +74,6 @@ def _midpoint(compra: object, venta: object) -> Decimal | None:
         return None
     midpoint = (buy + sell) / 2
     if sell - buy > midpoint * _MAX_SPREAD:
-        logger.warning("Buy/sell quote %s / %s is too far apart to be a real quote; skipped.", buy, sell)
         return None
     return midpoint
 
@@ -126,7 +125,7 @@ def parse_dolarapi(data: list[dict], fallback_date: date_type) -> ExchangeRateRe
             continue
         rate = _midpoint(item.get("compra"), item.get("venta"))
         if rate is None:
-            logger.warning("DolarApi quote for %s has no usable compra/venta; skipped.", pair)
+            logger.warning("DolarApi quote for %s has no usable compra/venta (%s / %s); skipped.", pair, item.get("compra"), item.get("venta"))
             continue
         quote_date = _dolarapi_quote_date(item.get("fechaActualizacion"))
         if quote_date is None:
