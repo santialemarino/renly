@@ -70,8 +70,9 @@ const SheetContent = React.forwardRef<
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Content
-        {...props}
         data-slot="sheet-content"
+        data-side={side}
+        {...props}
         className={cn(sheetVariants({ side }), className)}
         ref={returnFocus.ref}
         onCloseAutoFocus={returnFocus.onCloseAutoFocus}
