@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  barDomain,
+  labelIndexes,
+  lineDomain,
+  nearestIndex,
+  runsOf,
+  shareOf,
+  ticksOf,
+} from '@/designs/trazo/charts/scale';
+
+describe('lineDomain', () => {
+  it('starts at zero when the line comes near it, and closes in when it does not', () => {
+    expect(lineDomain([10, 100]).min).toBe(0);
+    const close = lineDomain([200, 210]);
+    expect(close.min).toBeGreaterThan(190);
+    expect(close.max).toBeGreaterThan(210);
+  });
+
+  it('keeps zero inside when the line crosses it, and on top when all is below', () => {
+    const { min, max } = lineDomain([-50, 80]);
+    expect(min).toBeLessThan(-50);
+    expect(max).toBeGreaterThan(80);
+    expect(lineDomain([-100, -10]).max).toBe(0);
+  });
+
+  it('gives a flat line room, at any level', () => {
+    for (const value of [0, 7, -7]) {
+      const { min, max } = lineDomain([value, value]);
+      expect(max).toBeGreaterThan(min);
+      expect(shareOf({ min, max }, value)).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
+describe('barDomain', () => {
+  it('always holds zero', () => {
+    expect(barDomain([5, 9])).toEqual({ min: 0, max: 9 });
+    expect(barDomain([-3, 9])).toEqual({ min: -3, max: 9 });
+    expect(barDomain([0, 0])).toEqual({ min: 0, max: 1 });
+  });
+});
+
+describe('ticksOf', () => {
+  it('are round and inside', () => {
+    expect(ticksOf({ min: 0, max: 100 })).toEqual([0, 25, 50, 75, 100]);
+    expect(ticksOf({ min: -40, max: 60 })).toEqual([-25, 0, 25, 50]);
+    expect(ticksOf({ min: 3, max: 3 })).toEqual([]);
+  });
+});
+
+describe('runsOf', () => {
+  it('is one run when the dates are even', () => {
+    expect(runsOf(['2026-01-01', '2026-02-01', '2026-03-01', '2026-04-01'])).toEqual([[0, 3]]);
+  });
+
+  it('breaks where months are missing', () => {
+    const dates = ['2026-01-01', '2026-02-01', '2026-03-01', '2026-08-01', '2026-09-01'];
+    expect(runsOf(dates)).toEqual([
+      [0, 2],
+      [3, 4],
+    ]);
+  });
+
+  it('holds for one point and for none', () => {
+    expect(runsOf(['2026-01-01'])).toEqual([[0, 0]]);
+    expect(runsOf([])).toEqual([]);
+  });
+});
+
+describe('labelIndexes', () => {
+  it('keeps the ends and drops what would touch', () => {
+    expect(labelIndexes([0, 10, 20, 30, 40], 20)).toEqual([0, 2, 4]);
+    expect(labelIndexes([0], 20)).toEqual([0]);
+    expect(labelIndexes([0, 5], 20)).toEqual([0]);
+  });
+});
+
+describe('nearestIndex', () => {
+  it('finds the closest point', () => {
+    expect(nearestIndex([0, 50, 100], 70)).toBe(1);
+    expect(nearestIndex([0, 50, 100], 900)).toBe(2);
+  });
+});

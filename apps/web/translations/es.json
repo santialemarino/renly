@@ -4422,6 +4422,79 @@
       "auth": {
         "pencil": "Anotá a mano.",
         "ink": "Renly lo pasa en limpio."
+      },
+      "chart": {
+        "asTable": "Ver como tabla",
+        "monthHead": "Mes",
+        "single": "Un solo dato en este período: <figure></figure>, en {date}.",
+        "flat": "Sin cambios: <figure></figure> de {from} a {to}.",
+        "fromTo": "Pasó de <start></start> en {from} a <end></end> en {to}.",
+        "dashedSince": "Calculado por Renly desde la última verificación, el {date}",
+        "dashedNever": "Calculado por Renly: ningún saldo verificado todavía",
+        "estimatedPoint": "calculado",
+        "month": "En {month} entraron <income></income> y salieron <expenses></expenses>.",
+        "monthOpen": "En lo que va de {month} entraron <income></income> y salieron <expenses></expenses>.",
+        "running": "en curso",
+        "openMonth": "Mes en curso",
+        "allIn": "Todo está en <b>{name}</b>: <figure></figure>.",
+        "mostIn": "Lo más grande es <b>{name}</b>: <figure></figure>, el {share} del total.",
+        "standsMost": "El volumen más grande es <b>{name}</b>: <figure></figure>, el {share} de lo que tenés y debés."
+      },
+      "hero": {
+        "about": "Aproximadamente",
+        "ledger": "Cómo se suma",
+        "flowNote": "Ingresos menos gastos del período elegido",
+        "why": "La cifra es un cálculo hasta que los compares con el saldo real."
+      },
+      "footer": {
+        "liquidity": "Compromisos fijos por <commitments></commitments> sobre ingresos de <income></income> al mes.",
+        "level": {
+          "good": "En buen nivel",
+          "fair": "Al límite",
+          "low": "Fuera de nivel"
+        }
+      },
+      "moment": {
+        "title": "Última conciliación",
+        "balance": "Saldo",
+        "checkedOn": "Verificado el {date}",
+        "before": "Renly había calculado",
+        "after": "Tu saldo real",
+        "difference": "Diferencia",
+        "none": "Ninguna: coincide al centavo",
+        "again": "Ver de nuevo",
+        "done": "Listo"
+      },
+      "calendar": {
+        "commitments": "Por pagar: suscripciones, cuotas y obligaciones",
+        "cardDues": "Por pagar: resúmenes de tarjeta",
+        "paid": "Ya pagado",
+        "overlap": "Lo que se debita de una tarjeta también puede estar en su resumen: por eso los dos montos van separados."
+      },
+      "cycles": {
+        "title": "Cierres y vencimientos",
+        "days": "Cierra el {closing} y vence el {due}",
+        "sameDay": "Cierra y vence el {day}",
+        "closes": "Cierre",
+        "due": "Vencimiento",
+        "today": "Hoy"
+      },
+      "landing": {
+        "title": "La cuenta completa",
+        "body": "Cada saldo empieza en lápiz, calculado con lo que vas anotando. Cuando lo comparás con el banco, queda en tinta y con la fecha al lado.",
+        "pencil": "En lápiz",
+        "pencilMeans": "lo que Renly calculó con tus movimientos.",
+        "ink": "En tinta",
+        "inkMeans": "lo que comparaste con el saldo real, y cuándo.",
+        "sample": "Ejemplo con datos inventados",
+        "total": "Patrimonio neto",
+        "rows": {
+          "savings": "Caja de ahorro",
+          "wallet": "Billetera virtual",
+          "dollars": "Dólares guardados",
+          "cedears": "CEDEARs",
+          "card": "Tarjeta de crédito"
+        }
       }
     }
   },

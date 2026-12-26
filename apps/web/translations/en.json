@@ -4422,6 +4422,79 @@
       "auth": {
         "pencil": "Jot it down.",
         "ink": "Renly makes it exact."
+      },
+      "chart": {
+        "asTable": "View as table",
+        "monthHead": "Month",
+        "single": "A single reading in this period: <figure></figure>, in {date}.",
+        "flat": "No change: <figure></figure> from {from} to {to}.",
+        "fromTo": "It went from <start></start> in {from} to <end></end> in {to}.",
+        "dashedSince": "Worked out by Renly since the last check, on {date}",
+        "dashedNever": "Worked out by Renly: no balance checked yet",
+        "estimatedPoint": "worked out",
+        "month": "In {month}, <income></income> came in and <expenses></expenses> went out.",
+        "monthOpen": "So far in {month}, <income></income> came in and <expenses></expenses> went out.",
+        "running": "still running",
+        "openMonth": "Month still running",
+        "allIn": "It is all in <b>{name}</b>: <figure></figure>.",
+        "mostIn": "The largest is <b>{name}</b>: <figure></figure>, {share} of the total.",
+        "standsMost": "The largest volume is <b>{name}</b>: <figure></figure>, {share} of what you hold and owe."
+      },
+      "hero": {
+        "about": "About",
+        "ledger": "How it adds up",
+        "flowNote": "Income minus expenses in the chosen period",
+        "why": "The figure is worked out until you compare them with the real balance."
+      },
+      "footer": {
+        "liquidity": "Fixed commitments of <commitments></commitments> against <income></income> of income a month.",
+        "level": {
+          "good": "On target",
+          "fair": "Close to the line",
+          "low": "Off target"
+        }
+      },
+      "moment": {
+        "title": "Last reconciliation",
+        "balance": "Balance",
+        "checkedOn": "Checked on {date}",
+        "before": "Renly had worked out",
+        "after": "Your real balance",
+        "difference": "Difference",
+        "none": "None: it matches to the cent",
+        "again": "Watch again",
+        "done": "Done"
+      },
+      "calendar": {
+        "commitments": "Still to pay: subscriptions, installments and obligations",
+        "cardDues": "Still to pay: card statements",
+        "paid": "Already paid",
+        "overlap": "What a card is charged for may also be in its statement, so the two amounts are kept apart."
+      },
+      "cycles": {
+        "title": "Closing and due days",
+        "days": "Closes on day {closing}, due on day {due}",
+        "sameDay": "Closes and is due on day {day}",
+        "closes": "Closes",
+        "due": "Due",
+        "today": "Today"
+      },
+      "landing": {
+        "title": "The whole account",
+        "body": "Every balance starts in pencil, worked out from what you write down. When you compare it with the bank, it is set in ink with the date beside it.",
+        "pencil": "In pencil",
+        "pencilMeans": "what Renly worked out from your entries.",
+        "ink": "In ink",
+        "inkMeans": "what you compared with the real balance, and when.",
+        "sample": "Example with made-up figures",
+        "total": "Net worth",
+        "rows": {
+          "savings": "Savings account",
+          "wallet": "Digital wallet",
+          "dollars": "Dollars set aside",
+          "cedears": "CEDEARs",
+          "card": "Credit card"
+        }
       }
     }
   },

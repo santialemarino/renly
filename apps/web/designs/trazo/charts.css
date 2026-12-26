@@ -1,0 +1,544 @@
+/*
+ * Trazo: the drawings. A figure is a ruled sheet with its name, one sentence that says what it shows, and
+ * the drawing itself; the same money is always there in words or as a table too.
+ */
+
+[data-design='trazo'] .tz-figure {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 14px;
+  border-top: 2px solid var(--tz-ink);
+  container-type: inline-size;
+}
+
+[data-design='trazo'] .tz-figure-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  gap: 6px 16px;
+}
+
+[data-design='trazo'] .tz-figure-head h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+[data-design='trazo'] .tz-figure-switch {
+  min-height: 32px;
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+  font-weight: 560;
+  text-decoration: underline;
+  text-decoration-color: var(--tz-line);
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+
+[data-design='trazo'] .tz-figure-switch:hover {
+  color: var(--tz-ink);
+  text-decoration-color: currentcolor;
+}
+
+[data-design='trazo'] .tz-figure-switch[aria-pressed='true'] {
+  color: var(--tz-ink);
+  text-decoration-thickness: 2px;
+  text-decoration-color: currentcolor;
+}
+
+[data-design='trazo'] .tz-figure-summary {
+  max-width: 68ch;
+  margin-bottom: 18px;
+  color: var(--tz-pencil);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+[data-design='trazo'] .tz-figure-summary :is([data-money], strong) {
+  color: var(--tz-ink);
+  font-weight: 640;
+  white-space: nowrap;
+}
+
+[data-design='trazo'] .tz-figure-empty {
+  display: grid;
+  min-height: 168px;
+  padding: 24px 0;
+  place-items: center;
+  background: repeating-linear-gradient(var(--tz-hair) 0 1px, transparent 1px 42px);
+  color: var(--tz-pencil);
+  font-variation-settings: var(--tz-pen);
+  text-align: center;
+}
+
+[data-design='trazo'] .tz-figure-table {
+  max-height: 340px;
+  overflow: auto;
+}
+
+[data-design='trazo'] .tz-soft {
+  color: var(--tz-pencil);
+  font-weight: 450;
+}
+
+[data-design='trazo'] .tz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  gap: 6px 22px;
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+}
+
+[data-design='trazo'] .tz-legend:empty {
+  display: none;
+}
+
+[data-design='trazo'] .tz-key {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+[data-design='trazo'] .tz-key-line {
+  flex: none;
+  width: 26px;
+  height: 0;
+  border-top: 2.5px solid var(--tz-ink);
+  transform: translateY(-0.3em);
+}
+
+[data-design='trazo'] .tz-key-line[data-line='own'] {
+  border-top: 1.5px solid var(--tz-line);
+}
+
+[data-design='trazo'] .tz-key-line[data-line='dashed'] {
+  border-top: 2px dashed var(--tz-pencil);
+}
+
+[data-design='trazo'] .tz-key-block {
+  flex: none;
+  width: 14px;
+  height: 12px;
+  border: 1.5px solid var(--tz-ink);
+  border-bottom: 0;
+  background: var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-key-block[data-tone='out'] {
+  border-color: var(--tz-red);
+  background: repeating-linear-gradient(-45deg, var(--tz-red) 0 1px, transparent 1px 4px);
+}
+
+[data-design='trazo'] .tz-key-block[data-tone='open'] {
+  border-style: dashed;
+  border-color: var(--tz-pencil);
+  background: transparent;
+}
+
+/* --- The plot --- */
+
+[data-design='trazo'] .tz-stage {
+  position: relative;
+}
+
+[data-design='trazo'] .tz-plot {
+  position: relative;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+[data-design='trazo'] .tz-plot svg {
+  display: block;
+  overflow: visible;
+}
+
+[data-design='trazo'] .tz-axis path {
+  fill: none;
+  stroke: var(--tz-hair);
+  stroke-width: 1;
+  shape-rendering: crispedges;
+}
+
+[data-design='trazo'] .tz-axis[data-zero] path {
+  stroke: var(--tz-ink);
+}
+
+[data-design='trazo'] :is(.tz-axis text, .tz-axis-date) {
+  fill: var(--tz-pencil);
+  font-size: 12px;
+}
+
+[data-design='trazo'] .tz-hatch {
+  fill: none;
+  stroke: var(--tz-pencil);
+  stroke-width: 1;
+}
+
+[data-design='trazo'] .tz-hatch[data-tone='red'] {
+  stroke: var(--tz-red);
+  stroke-width: 1.3;
+}
+
+[data-design='trazo'] .tz-hatch[data-tone='line'] {
+  stroke: var(--tz-hair);
+}
+
+[data-design='trazo'] .tz-line {
+  fill: none;
+  stroke: var(--tz-ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+[data-design='trazo'] .tz-line[data-line='own'] {
+  stroke: var(--tz-line);
+  stroke-width: 1.5;
+}
+
+[data-design='trazo'] .tz-line[data-line='dashed'] {
+  stroke: var(--tz-pencil);
+  stroke-width: 2;
+  stroke-dasharray: 7 5;
+}
+
+[data-design='trazo'] .tz-point {
+  fill: var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-point[data-line='dashed'] {
+  fill: var(--tz-sheet);
+  stroke: var(--tz-pencil);
+  stroke-width: 2;
+}
+
+[data-design='trazo'] .tz-drawn[data-draw] {
+  animation: tz-draw-across 760ms var(--tz-ease) backwards;
+}
+
+[data-design='trazo'] .tz-drawn[data-again] {
+  animation-duration: 320ms;
+}
+
+@keyframes tz-draw-across {
+  from {
+    clip-path: inset(-12px 100% -12px -12px);
+  }
+
+  to {
+    clip-path: inset(-12px -12px -12px -12px);
+  }
+}
+
+[data-design='trazo'] .tz-crosshair {
+  fill: none;
+  stroke: var(--tz-red);
+  stroke-width: 1;
+}
+
+[data-design='trazo'] .tz-crosshair path + path {
+  stroke-dasharray: 2 4;
+}
+
+[data-design='trazo'] .tz-crosshair circle {
+  fill: var(--tz-sheet);
+  stroke-width: 2;
+}
+
+[data-design='trazo'] .tz-pick {
+  fill: var(--tz-wash);
+}
+
+[data-design='trazo'] .tz-readout {
+  position: absolute;
+  top: 0;
+  display: grid;
+  max-width: 62%;
+  padding: 6px 10px;
+  border: 1px solid var(--tz-red);
+  background: var(--tz-sheet);
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+[data-design='trazo'] .tz-readout b {
+  color: var(--tz-ink);
+  font-size: 0.9375rem;
+  font-weight: 660;
+}
+
+[data-design='trazo'] .tz-readout b[data-tone='out'] {
+  color: var(--tz-red);
+}
+
+/* --- Months --- */
+
+[data-design='trazo'] .tz-bar {
+  stroke: var(--tz-ink);
+  stroke-width: 1.5;
+}
+
+[data-design='trazo'] .tz-bar[data-tone='in'] {
+  fill: var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-bar[data-tone='out'] {
+  stroke: var(--tz-red);
+}
+
+[data-design='trazo'] .tz-bars[data-open] .tz-bar {
+  stroke-dasharray: 4 3;
+}
+
+[data-design='trazo'] .tz-bars[data-open] .tz-bar[data-tone='in'] {
+  fill: none;
+  stroke: var(--tz-pencil);
+}
+
+[data-design='trazo'] .tz-bars[data-draw] {
+  animation: tz-raise 480ms var(--tz-ease) calc(var(--tz-step) * 35ms) backwards;
+}
+
+[data-design='trazo'] .tz-none {
+  stroke: var(--tz-line);
+  stroke-width: 1.5;
+}
+
+[data-design='trazo'] .tz-ground {
+  stroke: var(--tz-ink);
+  stroke-width: 2;
+}
+
+@keyframes tz-raise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes tz-extend {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* --- Shares --- */
+
+[data-design='trazo'] .tz-shares {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  column-gap: 14px;
+}
+
+[data-design='trazo'] .tz-shares li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding: 9px 0 11px;
+  border-bottom: 1px solid var(--tz-hair);
+}
+
+[data-design='trazo'] .tz-share-name {
+  overflow-wrap: anywhere;
+  font-size: 0.9375rem;
+}
+
+[data-design='trazo'] .tz-share-value {
+  text-align: right;
+  white-space: nowrap;
+}
+
+[data-design='trazo'] .tz-share-pct {
+  min-width: 4ch;
+  color: var(--tz-pencil);
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+[data-design='trazo'] .tz-share-track {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+}
+
+[data-design='trazo'] .tz-share-track i {
+  display: block;
+  height: 9px;
+  min-width: 2px;
+  border: 0 solid var(--tz-ink);
+  border-width: 0 1.5px 1.5px;
+  transform-origin: left;
+}
+
+[data-design='trazo'] .tz-share-track i[data-top] {
+  background: var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-shares[data-draw] .tz-share-track i {
+  animation: tz-extend 480ms var(--tz-ease) calc(var(--tz-step) * 45ms) backwards;
+}
+
+/* --- Volumes on the ground --- */
+
+[data-design='trazo'] .tz-volumes {
+  display: grid;
+}
+
+[data-design='trazo'] .tz-volumes > li {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  min-width: 0;
+}
+
+[data-design='trazo'] .tz-volume-up {
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 2px solid var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-volume-down {
+  min-height: 12px;
+}
+
+[data-design='trazo'] :is(.tz-volume, .tz-pit) {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+}
+
+[data-design='trazo'] .tz-volume path {
+  fill: none;
+  stroke: var(--tz-ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+[data-design='trazo'] .tz-volume .tz-volume-face {
+  fill: var(--tz-trace);
+}
+
+[data-design='trazo'] .tz-volume .tz-volume-lid {
+  fill: var(--tz-sheet);
+}
+
+[data-design='trazo'] .tz-volume .tz-volume-side {
+  fill: var(--tz-hair);
+}
+
+[data-design='trazo'] .tz-volume[data-voice='ink'] :is(.tz-volume-face, .tz-volume-side) {
+  fill: var(--tz-ink);
+}
+
+[data-design='trazo'] .tz-volume[data-voice='pencil'] path {
+  stroke: var(--tz-pencil);
+  stroke-width: 1.2;
+}
+
+[data-design='trazo'] .tz-volume[data-voice='pencil'] pattern path {
+  stroke-width: 1;
+}
+
+[data-design='trazo'] .tz-volume[data-voice='pencil'] .tz-volume-face {
+  fill: var(--tz-trace);
+}
+
+[data-design='trazo'] .tz-volume .tz-volume-overrun {
+  stroke-width: 0.8;
+}
+
+[data-design='trazo'] .tz-pit-face {
+  stroke: var(--tz-red);
+  stroke-width: 1.5;
+}
+
+[data-design='trazo'] .tz-volumes[data-draw] .tz-volume {
+  transform-origin: bottom;
+  animation: tz-raise 560ms var(--tz-ease) calc(var(--tz-step) * 70ms) backwards;
+}
+
+[data-design='trazo'] .tz-volumes[data-draw] .tz-pit {
+  transform-origin: top;
+  animation: tz-raise 420ms var(--tz-ease) 320ms backwards;
+}
+
+[data-design='trazo'] .tz-volume-label {
+  display: grid;
+  align-content: start;
+  padding: 2px 10px 26px 0;
+}
+
+[data-design='trazo'] .tz-volume-name {
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+[data-design='trazo'] .tz-volume-figure {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 1.0625rem;
+  white-space: nowrap;
+}
+
+[data-design='trazo'] .tz-volume-figure [data-money] {
+  font-weight: 640;
+}
+
+[data-design='trazo'] .tz-volume-figure[data-voice='pencil'] {
+  color: var(--tz-pencil);
+  font-variation-settings: var(--tz-pen);
+}
+
+[data-design='trazo'] .tz-volume-figure[data-voice='debt'] {
+  color: var(--tz-red);
+}
+
+[data-design='trazo'] .tz-volume-share {
+  color: var(--tz-pencil);
+  font-size: 0.8125rem;
+}
+
+/* Room for two columns of names: the figures stay near them. */
+@container (min-width: 900px) {
+  [data-design='trazo'] .tz-shares {
+    grid-template-columns: repeat(2, minmax(0, 1fr) auto auto auto);
+  }
+
+  [data-design='trazo'] .tz-shares li {
+    grid-column: span 4;
+  }
+
+  [data-design='trazo'] .tz-shares li:nth-child(odd) {
+    margin-right: 40px;
+  }
+}
+
+@container (max-width: 520px) {
+  [data-design='trazo'] .tz-volume-figure {
+    font-size: 0.9375rem;
+  }
+
+  [data-design='trazo'] .tz-shares {
+    column-gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design='trazo'] :is(.tz-drawn, .tz-bars, .tz-volume, .tz-pit, .tz-share-track i) {
+    animation: none;
+  }
+
+  [data-design='trazo'] .tz-drawn[data-draw],
+  [data-design='trazo'] .tz-bars[data-draw],
+  [data-design='trazo'] .tz-volumes[data-draw] :is(.tz-volume, .tz-pit),
+  [data-design='trazo'] .tz-shares[data-draw] .tz-share-track i {
+    animation: none;
+  }
+}
