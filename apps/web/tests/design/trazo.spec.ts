@@ -34,7 +34,7 @@ const TABLET = { width: 768, height: 1024 };
 const DESKTOP = { width: 1440, height: 900 };
 
 // Either side of every width where a tab joins or leaves the row, and the narrowest phone.
-const DOCK_WIDTHS = [320, 390, 767, 768, 1023, 1024, 1119, 1120, 1440];
+const DOCK_WIDTHS = [320, 390, 599, 600, 767, 768, 1023, 1024, 1119, 1120, 1440];
 
 // One page per kind of layout this design draws its own way.
 const PAGES = [
@@ -169,6 +169,53 @@ test.describe('design: Trazo', () => {
     }
   });
 
+  test('from 600 px the tabs are whole words that fill the bar', async ({ page }) => {
+    await openTrazo(page, 'light', ROUTES.dashboard);
+    for (const width of [600, 660, 767]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(async () => {
+        const [gap, tabs, words] = await page.evaluate((testId) => {
+          const dock = document.querySelector(`[data-testid="${testId}"]`)!;
+          const tabs = [...dock.children].filter((tab) => tab.getBoundingClientRect().width > 0);
+          const quickAdd = document.querySelector('[data-testid="quick-add-trigger"]')!;
+          return [
+            quickAdd.getBoundingClientRect().left - tabs.at(-1)!.getBoundingClientRect().right,
+            tabs.length,
+            tabs.filter((tab) => tab.querySelector('.tz-tab-full')?.checkVisibility()).length,
+          ];
+        }, TABS);
+        expect(gap, `room left at ${width}px`).toBeLessThanOrEqual(12);
+        expect(words, `whole words at ${width}px`).toBe(tabs);
+      }).toPass({ timeout: 5_000 });
+    }
+  });
+
+  test('a theme change shows its colours at once', async ({ page }) => {
+    await openTrazo(page, 'light', ROUTES.dashboard);
+    const switcher = page.getByTestId('design-switcher');
+    await switcher.locator('button[aria-expanded]').click();
+    const colours = await switcher
+      .locator('button[aria-pressed="false"]')
+      .evaluate(async (button: HTMLButtonElement) => {
+        const read = () =>
+          ['body', '[data-testid="sheet-tabs"] a', '.tz-page-header h1'].map((selector) => {
+            const { color, backgroundColor } = getComputedStyle(document.querySelector(selector)!);
+            return `${color} ${backgroundColor}`;
+          });
+        const changed = new Promise((resolve) => {
+          new MutationObserver(resolve).observe(document.documentElement, {
+            attributeFilter: ['data-theme'],
+          });
+        });
+        button.click();
+        await changed;
+        const first = read();
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        return { first, last: read() };
+      });
+    expect(colours.first).toEqual(colours.last);
+  });
+
   for (const theme of ['light', 'dark'] as const) {
     for (const viewport of [PHONE, TABLET, DESKTOP]) {
       test(`${theme} at ${viewport.width}px: nothing cut, nothing past the edge, accessible @a11y`, async ({
@@ -233,7 +280,7 @@ test.describe('design: Trazo', () => {
    * Every list a phone draws on two lines. What does not fit is clipped out of sight and kept for a
    * screen reader, so a control left inside would hold the keyboard's focus with nothing to show it.
    */
-  test('no list on a phone scrolls sideways, loses a sort or hides a stop', async ({ page }) => {
+  test('no list scrolls sideways, loses a sort or hides a stop below a desk', async ({ page }) => {
     test.slow();
     const group = await seedGroup();
     try {
@@ -242,6 +289,9 @@ test.describe('design: Trazo', () => {
         ROUTES.income,
         ROUTES.investments,
         ROUTES.investorDashboard,
+        ROUTES.subscriptions,
+        ROUTES.installments,
+        ROUTES.paymentObligations,
         ROUTES.shared,
         sharedGroupPath(group.groupId),
       ];
@@ -253,32 +303,34 @@ test.describe('design: Trazo', () => {
         await expect(lists.first(), `no list on ${route}`).toBeVisible({ timeout: NAV_TIMEOUT });
         const wideSorts = await sorts.count();
 
-        await page.setViewportSize(PHONE);
-        const { hidden, wide, shownSorts } = await lists.evaluateAll((tables) => {
-          const isClipped = (element: Element) => {
-            const cell = element.closest('th, td');
-            return !!cell && cell.getBoundingClientRect().width <= 1;
-          };
-          const name = (element: Element) =>
-            `${element.closest('[data-list]')!.getAttribute('data-list')}: ${element.textContent}`;
-          const stops = tables
-            .flatMap((table) => [...table.querySelectorAll('button, a[href], [tabindex="0"]')])
-            .filter((stop) => stop.checkVisibility({ visibilityProperty: true }));
-          return {
-            hidden: stops.filter(isClipped).map(name),
-            wide: tables
-              .filter((table) => {
-                const container = table.closest('[data-slot="table-container"]')!;
-                return container.scrollWidth - container.clientWidth > 1;
-              })
-              .map((table) => table.getAttribute('data-list')),
-            shownSorts: stops.filter((stop) => stop.matches('th button') && !isClipped(stop))
-              .length,
-          };
-        });
-        expect(hidden, `stops nobody sees on ${route}`).toEqual([]);
-        expect(wide, `lists wider than the phone on ${route}`).toEqual([]);
-        expect(shownSorts, `sorts on ${route}`).toBe(wideSorts);
+        for (const width of [PHONE.width, 600]) {
+          await page.setViewportSize({ width, height: 844 });
+          const { hidden, wide, shownSorts } = await lists.evaluateAll((tables) => {
+            const isClipped = (element: Element) => {
+              const cell = element.closest('th, td');
+              return !!cell && cell.getBoundingClientRect().width <= 1;
+            };
+            const name = (element: Element) =>
+              `${element.closest('[data-list]')!.getAttribute('data-list')}: ${element.textContent}`;
+            const stops = tables
+              .flatMap((table) => [...table.querySelectorAll('button, a[href], [tabindex="0"]')])
+              .filter((stop) => stop.checkVisibility({ visibilityProperty: true }));
+            return {
+              hidden: stops.filter(isClipped).map(name),
+              wide: tables
+                .filter((table) => {
+                  const container = table.closest('[data-slot="table-container"]')!;
+                  return container.scrollWidth - container.clientWidth > 1;
+                })
+                .map((table) => table.getAttribute('data-list')),
+              shownSorts: stops.filter((stop) => stop.matches('th button') && !isClipped(stop))
+                .length,
+            };
+          });
+          expect(hidden, `stops nobody sees on ${route} at ${width}px`).toEqual([]);
+          expect(wide, `lists wider than ${width}px on ${route}`).toEqual([]);
+          expect(shownSorts, `sorts on ${route} at ${width}px`).toBe(wideSorts);
+        }
       }
     } finally {
       await group.cleanup();
@@ -470,6 +522,21 @@ test.describe('design: Trazo', () => {
       await expect(moment).toBeVisible({ timeout: NAV_TIMEOUT });
       const amounts = moment.locator('dl [data-money]');
       await expect(amounts).toHaveText([/^1[.,]?000/, /^1[.,]?250/, /^\+250/]);
+
+      // Nothing says it is checked while the ink is still on its way.
+      const opacityAt = (ms: number) =>
+        moment.evaluate((element, ms) => {
+          for (const animation of element.getAnimations({ subtree: true })) {
+            animation.pause();
+            animation.currentTime = ms;
+          }
+          return ['.tz-moment-check', '.tz-scene-checked'].map(
+            (selector) => getComputedStyle(element.querySelector(selector)!).opacity,
+          );
+        }, ms);
+      await moment.getByRole('button').first().click();
+      expect(await opacityAt(1_200)).toEqual(['0', '0']);
+      expect(await opacityAt(2_500)).toEqual(['1', '1']);
       await expect(moment.getByRole('status')).toContainText(/(verificado el|checked on) .*\d{4}/i);
       await settleForScan(page);
       await expectNoA11yViolations(
