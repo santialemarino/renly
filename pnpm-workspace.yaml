@@ -4,5 +4,10 @@ packages:
 
 # vite arrives only as a peer of vitest and vite-tsconfig-paths. Held to 6.x so a `pnpm update` cannot
 # drift it to a new major, at the lowest version clear of its advisories.
+#
+# glob arrives only through Sentry's bundler plugins, which ask for ^13: every 13.x has an open advisory and
+# the first clean release is a 14. Scoped to those two parents, and to be dropped once Sentry moves on.
 overrides:
   vite: ^6.4.5
+  '@sentry/bundler-plugin-core>glob': ^14.0.6
+  '@sentry/bundler-plugins>glob': ^14.0.6
