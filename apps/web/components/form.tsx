@@ -83,7 +83,7 @@ function FormItem({ className, required, ...props }: FormItemProps) {
 
 function FormLabel({
   className,
-  blue = false,
+  brand = false,
   required,
   children,
   ...props
@@ -91,7 +91,7 @@ function FormLabel({
   const { error, formItemId, required: fieldRequired } = useFormField();
   return (
     <Label
-      blue={blue}
+      brand={brand}
       required={required ?? fieldRequired}
       data-slot="form-label"
       data-error={!!error}

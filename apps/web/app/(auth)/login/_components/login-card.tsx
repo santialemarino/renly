@@ -27,7 +27,7 @@ export function LoginCard({ nextPath }: LoginCardProps) {
     <motion.div className="w-full max-w-auth-form" {...FADE_PROPS}>
       <Card>
         <CardHeader>
-          <CardTitle as="h1" className="text-heading-4 text-center text-blue-800">
+          <CardTitle as="h1" className="text-heading-4 text-center text-brand">
             {t('title')}
           </CardTitle>
         </CardHeader>

@@ -393,7 +393,7 @@ export function BuyOutWizard({ pot, group, asOfDate, timeZone }: BuyOutWizardPro
             t('pots.buyOut.done.cash'),
           ]}
           actions={
-            <Button blue asChild>
+            <Button brand asChild>
               <Link href={sharedPotPath(pot.id)}>{t('pots.wizard.openShared')}</Link>
             </Button>
           }

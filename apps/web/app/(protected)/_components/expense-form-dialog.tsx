@@ -951,7 +951,7 @@ export function ExpenseFormDialog({
               {t('form.cancel')}
             </Button>
             <Button
-              blue
+              brand
               type="submit"
               form="expense-form"
               disabled={form.formState.isSubmitting}
@@ -989,7 +989,7 @@ export function ExpenseFormDialog({
               {t('form.cancel')}
             </Button>
             <Button
-              blue
+              brand
               onClick={() => novelCurrencyPending && doSubmit(novelCurrencyPending)}
               disabled={form.formState.isSubmitting}
             >
@@ -1018,7 +1018,7 @@ export function ExpenseFormDialog({
               {t('form.cancel')}
             </Button>
             <Button
-              blue
+              brand
               onClick={() => autoChargeMatch && doSubmit(autoChargeMatch.values)}
               disabled={form.formState.isSubmitting}
             >
@@ -1060,7 +1060,7 @@ export function ExpenseFormDialog({
               {t('form.cancel')}
             </Button>
             <Button
-              blue
+              brand
               onClick={() => cycleAdvancePending && doSubmit(cycleAdvancePending.values)}
               disabled={form.formState.isSubmitting}
             >

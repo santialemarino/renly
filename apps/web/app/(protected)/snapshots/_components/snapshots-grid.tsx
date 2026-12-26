@@ -226,7 +226,7 @@ function CellContent({ cell, baseCurrency, displayCurrency, hint }: CellContentP
       {cell.hasTransaction && cell.transaction && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className="flex items-center gap-x-0.5 text-paragraph-xs text-blue-700 shrink-0 cursor-default">
+            <span className="flex items-center gap-x-0.5 text-paragraph-xs text-brand-interactive shrink-0 cursor-default">
               <CircleDollarSign className="size-3.5" />
               <MoneyFigure>
                 {(TRANSACTION_TYPES_OUTGOING as readonly string[]).includes(cell.transaction.type)

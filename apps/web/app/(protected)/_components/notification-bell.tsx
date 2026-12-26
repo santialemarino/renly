@@ -35,7 +35,7 @@ const SIDEBAR_SELECTOR = '[data-slot="sidebar-container"]';
 const READ_HERE = 'pending';
 
 const TRIGGER_CLASS =
-  'group/bell relative grid size-8 shrink-0 place-items-center rounded-lg outline-none hover:bg-gray-100 focus-visible:bg-gray-100 focus-visible:ring-3 focus-visible:ring-ring transition-colors';
+  'group/bell relative grid size-8 shrink-0 place-items-center rounded-lg outline-none hover:bg-sidebar-hover focus-visible:bg-sidebar-hover focus-visible:ring-3 focus-visible:ring-ring transition-colors';
 
 /*
  * How far right of the bell the popover must open for its left edge to clear the sidebar: the distance
@@ -197,7 +197,7 @@ export function NotificationBell({ notifications, unread }: NotificationBellProp
       {count > 0 && (
         <span
           aria-hidden
-          className="absolute top-1.5 right-1.5 size-2 bg-blue-800 rounded-full ring-2 ring-sidebar"
+          className="absolute top-1.5 right-1.5 size-2 bg-brand rounded-full ring-2 ring-sidebar"
         />
       )}
     </>

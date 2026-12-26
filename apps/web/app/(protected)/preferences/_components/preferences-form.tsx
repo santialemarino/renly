@@ -341,7 +341,7 @@ export function PreferencesForm({ initialSettings, supportedCurrencies }: Prefer
       </div>
 
       <Button
-        blue
+        brand
         type="submit"
         className="w-full max-w-md lg:max-w-full"
         disabled={isSubmitting || !primaryCurrency}

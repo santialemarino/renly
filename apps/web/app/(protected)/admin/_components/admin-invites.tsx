@@ -35,7 +35,7 @@ const RESEND_COOLDOWN_SECONDS = 30;
 
 // Badge tone per status (all on the outline base so they read as quiet status chips, not actions).
 const STATUS_CLASS: Record<InviteStatus, string> = {
-  pending: 'border-blue-200 text-blue-800',
+  pending: 'border-brand-border text-brand',
   accepted: 'bg-success-subtle border-success-border text-success',
   revoked: 'text-muted-foreground',
   expired: 'bg-warning-subtle border-warning-border text-warning',
@@ -185,7 +185,7 @@ export function AdminInvites({ initialInvites, total, page, pageSize }: AdminInv
                     />
                   </FormControl>
                   <Button
-                    blue
+                    brand
                     type="submit"
                     size="lg"
                     data-testid="admin-invite-submit"

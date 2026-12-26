@@ -18,7 +18,7 @@ export async function LandingHowItWorks() {
     <Section width="default" className="py-16">
       <div className="flex flex-col w-full items-center p-8 gap-y-10 bg-muted/30 rounded-2xl sm:p-10">
         <Reveal>
-          <h2 className="text-heading-2 text-neutral-950 text-center">{t('title')}</h2>
+          <h2 className="text-heading-2 text-foreground text-center">{t('title')}</h2>
         </Reveal>
         <RevealGroup as="ol" className="flex flex-col w-full gap-y-6">
           {steps.map((step, index) => (

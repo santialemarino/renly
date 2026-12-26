@@ -128,7 +128,7 @@ export function ResetPasswordCard({ token }: ResetPasswordCardProps) {
         <motion.div key="form" {...FADE_PROPS} className="w-full max-w-auth-form">
           <Card>
             <CardHeader>
-              <CardTitle as="h1" className="text-heading-4 text-center text-blue-800">
+              <CardTitle as="h1" className="text-heading-4 text-center text-brand">
                 {t('title')}
               </CardTitle>
             </CardHeader>
@@ -153,7 +153,7 @@ export function ResetPasswordCard({ token }: ResetPasswordCardProps) {
                               passwordToggleLabel={tCommon('form.togglePassword')}
                               autoComplete="new-password"
                               placeholder={t('form.password.placeholder')}
-                              blueEye
+                              brandEye
                             />
                           </FormControl>
                           <FormMessage />
@@ -179,7 +179,7 @@ export function ResetPasswordCard({ token }: ResetPasswordCardProps) {
                               passwordToggleLabel={tCommon('form.togglePassword')}
                               autoComplete="new-password"
                               placeholder={t('form.confirmPassword.placeholder')}
-                              blueEye
+                              brandEye
                             />
                           </FormControl>
                           <FormMessage />
@@ -188,7 +188,7 @@ export function ResetPasswordCard({ token }: ResetPasswordCardProps) {
                     />
                   </div>
 
-                  <Button blue type="submit" size="lg" disabled={form.formState.isSubmitting}>
+                  <Button brand type="submit" size="lg" disabled={form.formState.isSubmitting}>
                     {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
                   </Button>
                 </form>

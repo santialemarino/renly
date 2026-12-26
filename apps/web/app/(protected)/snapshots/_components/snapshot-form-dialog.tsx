@@ -417,7 +417,7 @@ export function SnapshotFormDialog({
                           </Label>
                           <Switch
                             id="quantity-mode"
-                            blue
+                            brand
                             surface
                             checked={quantityMode}
                             onCheckedChange={setQuantityMode}
@@ -614,7 +614,7 @@ export function SnapshotFormDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('form.cancel')}
           </Button>
-          <Button blue type="submit" form="snapshot-form" disabled={form.formState.isSubmitting}>
+          <Button brand type="submit" form="snapshot-form" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
           </Button>
         </DialogFooter>

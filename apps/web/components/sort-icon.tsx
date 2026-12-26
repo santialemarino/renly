@@ -16,19 +16,19 @@ export function SortIcon({ active, order }: SortIconProps) {
     <span className="grid shrink-0 group-focus-visible/sort:animate-focus-bump">
       <ChevronsUpDown
         className={cn(
-          'col-start-1 row-start-1 size-3.5 text-blue-400 transition-all duration-200',
+          'col-start-1 row-start-1 size-3.5 text-brand-faint transition-all duration-200',
           active ? 'scale-0 opacity-0' : 'scale-100 opacity-100',
         )}
       />
       <ArrowUp
         className={cn(
-          'col-start-1 row-start-1 size-3.5 text-blue-800 transition-all duration-200',
+          'col-start-1 row-start-1 size-3.5 text-brand transition-all duration-200',
           isAsc ? 'scale-100 opacity-100' : 'scale-0 opacity-0',
         )}
       />
       <ArrowDown
         className={cn(
-          'col-start-1 row-start-1 size-3.5 text-blue-800 transition-all duration-200',
+          'col-start-1 row-start-1 size-3.5 text-brand transition-all duration-200',
           isDesc ? 'scale-100 opacity-100' : 'scale-0 opacity-0',
         )}
       />

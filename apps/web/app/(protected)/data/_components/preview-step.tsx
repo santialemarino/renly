@@ -71,7 +71,7 @@ export function PreviewStep({
 
       {summary.duplicate > 0 && (
         <label className="flex items-center gap-x-2 text-paragraph-sm">
-          <Switch blue surface checked={importDuplicates} onCheckedChange={onToggleDuplicates} />
+          <Switch brand surface checked={importDuplicates} onCheckedChange={onToggleDuplicates} />
           {t('import.preview.importDuplicates')}
         </label>
       )}
@@ -120,7 +120,7 @@ export function PreviewStep({
           {t('import.preview.back')}
         </Button>
         <MotionButton
-          blue
+          brand
           layout
           transition={{ duration: ANIMATION_DEFAULT }}
           onClick={onConfirm}

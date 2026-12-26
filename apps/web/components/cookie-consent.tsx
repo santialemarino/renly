@@ -46,15 +46,15 @@ export function CookieConsent() {
               no landmark at all and a reader moving by landmarks never reaches them. */}
           <section
             aria-label={t('label')}
-            className="flex flex-col w-full items-start p-4 gap-y-3 bg-background border border-neutral-200 rounded-xl shadow-lg pointer-events-auto sm:flex-row sm:w-fit sm:max-w-full sm:items-center sm:gap-x-4"
+            className="flex flex-col w-full items-start p-4 gap-y-3 bg-background border border-border rounded-xl shadow-lg pointer-events-auto sm:flex-row sm:w-fit sm:max-w-full sm:items-center sm:gap-x-4"
           >
             <p className="text-paragraph-sm text-muted-foreground whitespace-pre-line">
               {t('message')}{' '}
-              <InlineLink href={ROUTES.privacy} color="blue">
+              <InlineLink href={ROUTES.privacy} color="link">
                 {t('learnMore')}
               </InlineLink>
             </p>
-            <Button blue size="sm" className="shrink-0 w-full sm:w-auto" onClick={handleDismiss}>
+            <Button brand size="sm" className="shrink-0 w-full sm:w-auto" onClick={handleDismiss}>
               {t('accept')}
             </Button>
           </section>

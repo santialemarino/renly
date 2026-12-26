@@ -87,15 +87,15 @@ export function CurrencySwitcher({
       value={activeCurrency}
       onValueChange={handleChange}
       itemClassName="flex-1 text-paragraph-xs font-mono"
-      className="w-full border-blue-100 shadow-none"
+      className="w-full border-brand-border-subtle shadow-none"
     />
   );
 
   /*
    * A disclosure: the name says what it discloses and `aria-expanded` which way it is, so the name is
    * the same in both states. It controls the switcher's own panel, the one element present in both
-   * states (the collapsed and expanded bodies swap). The icon is `blue-600`, which clears 3:1 on the
-   * panel's `blue-50` (WCAG 1.4.11); the `blue-400` it had measured 2.4:1.
+   * states (the collapsed and expanded bodies swap). The icon is `brand-muted`, which clears 3:1 on the
+   * panel's `brand-subtle` (WCAG 1.4.11); the `brand-faint` it had measured 2.4:1.
    */
   const chevron = (
     <button
@@ -108,7 +108,7 @@ export function CurrencySwitcher({
     >
       <ChevronRight
         className={cn(
-          'size-4 text-blue-600 transition-transform duration-200',
+          'size-4 text-brand-muted transition-transform duration-200',
           'group-focus-visible/currency-collapse:animate-focus-bump',
           !collapsed && 'rotate-90',
         )}
@@ -119,7 +119,7 @@ export function CurrencySwitcher({
   return (
     <div
       data-testid="currency-switcher"
-      className="overflow-hidden bg-blue-50 rounded-lg transition-[height] duration-200 ease-in-out"
+      className="overflow-hidden bg-brand-subtle rounded-lg transition-[height] duration-200 ease-in-out"
       style={{ height: contentHeight }}
     >
       <div ref={contentRef} id={contentId} className="p-3">
@@ -137,7 +137,7 @@ export function CurrencySwitcher({
                   <motion.span
                     layout
                     transition={{ duration: ANIMATION_DEFAULT }}
-                    className="shrink-0 font-mono text-paragraph-sm-semibold text-blue-800"
+                    className="shrink-0 font-mono text-paragraph-sm-semibold text-brand"
                   >
                     {activeLabel}
                   </motion.span>
@@ -162,14 +162,12 @@ export function CurrencySwitcher({
               className="flex flex-col gap-y-2"
             >
               <div className="flex items-center">
-                <span className="text-paragraph-sm-medium text-blue-800">
-                  {t('currency.label')}
-                </span>
+                <span className="text-paragraph-sm-medium text-brand">{t('currency.label')}</span>
                 <div className="ml-auto">{chevron}</div>
               </div>
               {pillToggle}
-              {/* `blue-600` on `blue-50` is 4.8:1, past the 4.5:1 this 12px text needs. */}
-              <span className="text-paragraph-xs text-blue-600">* {t('currency.note')}</span>
+              {/* `brand-muted` on `brand-subtle` is 4.8:1, past the 4.5:1 this 12px text needs. */}
+              <span className="text-paragraph-xs text-brand-muted">* {t('currency.note')}</span>
             </motion.div>
           )}
         </AnimatePresence>

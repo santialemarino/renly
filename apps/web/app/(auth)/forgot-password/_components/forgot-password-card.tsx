@@ -75,7 +75,7 @@ export function ForgotPasswordCard() {
         <motion.div key="form" {...FADE_PROPS} className="w-full max-w-auth-form">
           <Card>
             <CardHeader>
-              <CardTitle as="h1" className="text-heading-4 text-center text-blue-800">
+              <CardTitle as="h1" className="text-heading-4 text-center text-brand">
                 {t('title')}
               </CardTitle>
             </CardHeader>
@@ -109,7 +109,7 @@ export function ForgotPasswordCard() {
                     <FormError message={form.formState.errors.root?.message} />
                   </div>
 
-                  <Button blue type="submit" size="lg" disabled={form.formState.isSubmitting}>
+                  <Button brand type="submit" size="lg" disabled={form.formState.isSubmitting}>
                     {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
                   </Button>
                 </form>

@@ -54,7 +54,7 @@ vi.mock('@repo/ui/components', () => {
     Button: ({
       asChild,
       children,
-    }: ComponentProps<'button'> & { asChild?: boolean; blue?: boolean }) =>
+    }: ComponentProps<'button'> & { asChild?: boolean; brand?: boolean }) =>
       asChild ? children : <button type="button">{children}</button>,
     Popover: passthrough,
     PopoverContent: () => null,

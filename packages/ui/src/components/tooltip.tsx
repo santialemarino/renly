@@ -34,9 +34,9 @@ function TooltipContent({
   className,
   sideOffset = 0,
   children,
-  blue = false,
+  brand = false,
   ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Content> & { blue?: boolean }) {
+}: React.ComponentProps<typeof TooltipPrimitive.Content> & { brand?: boolean }) {
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
@@ -45,7 +45,7 @@ function TooltipContent({
         style={{ zIndex: 200 }}
         className={cn(
           'animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 w-fit origin-(--radix-tooltip-content-transform-origin) rounded-md px-2 py-1.5 text-xs text-balance',
-          blue ? 'bg-blue-800 text-white' : 'bg-foreground text-background',
+          brand ? 'bg-brand text-brand-foreground' : 'bg-foreground text-background',
           className,
         )}
         {...props}
@@ -54,7 +54,7 @@ function TooltipContent({
         <TooltipPrimitive.Arrow
           className={cn(
             'size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px]',
-            blue ? 'bg-blue-800 fill-blue-800' : 'bg-foreground fill-foreground',
+            brand ? 'bg-brand fill-brand' : 'bg-foreground fill-foreground',
           )}
         />
       </TooltipPrimitive.Content>

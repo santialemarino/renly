@@ -261,7 +261,7 @@ export function SettlementLegDialog({
             {t('form.cancel')}
           </Button>
           <Button
-            blue
+            brand
             type="submit"
             form="settlement-leg-form"
             disabled={form.formState.isSubmitting}

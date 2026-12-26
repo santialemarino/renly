@@ -152,7 +152,7 @@ export function GroupMemberFormDialog({
             {t('form.cancel')}
           </Button>
           <Button
-            blue
+            brand
             type="submit"
             form="group-member-form"
             disabled={form.formState.isSubmitting}

@@ -4,8 +4,12 @@
 
 // --- Colors ---
 
-// oklch values — Recharts needs resolved CSS colors, not Tailwind classes.
-export const CHART_COLOR_PRIMARY = 'oklch(0.424 0.199 265.638)'; // blue-800
+/*
+ * Every colour here is a token from the UI token file (`packages/ui/src/styles/index.css`). Recharts
+ * passes these straight to SVG `fill` / `stroke` / `stop-color` and to the legend's swatch style, where
+ * a CSS variable resolves like any colour.
+ */
+export const CHART_COLOR_PRIMARY = 'var(--chart-primary)';
 /*
  * The second series where two of them are the SAME measure at two scopes — a total and a part of it,
  * like a pot's value and one member's share. Deliberately the same hue several steps lighter rather
@@ -13,11 +17,10 @@ export const CHART_COLOR_PRIMARY = 'oklch(0.424 0.199 265.638)'; // blue-800
  * also the most colour-vision-robust axis there is (measured: deuteranopia ΔE 25.9, normal 28.5,
  * against a target of 8). Two genuinely independent categories should not use this pair.
  */
-export const CHART_COLOR_SECONDARY = 'oklch(0.707 0.165 254.624)'; // blue-400
+export const CHART_COLOR_SECONDARY = 'var(--chart-secondary)';
 /*
- * Gain / loss marks are the status tokens' chart steps (`--chart-gain` / `--chart-loss` in the UI token
- * file), so a status hue is written in one place. Recharts passes these straight to SVG `fill` and to
- * the legend's swatch style, where a CSS variable resolves like any colour.
+ * Gain / loss marks are the status tokens' chart steps (`--chart-gain` / `--chart-loss`), so a status hue
+ * is written in one place.
  */
 export const CHART_COLOR_POSITIVE = 'var(--chart-gain)';
 /*
@@ -26,7 +29,7 @@ export const CHART_COLOR_POSITIVE = 'var(--chart-gain)';
  * CHART_COLOR_SECONDARY gives: relatedness reads, and lightness is the colour-vision-robust axis. No
  * step lighter than the gain colour clears the 3:1 a chart mark needs on white.
  *
- * It is deliberately NOT CHART_COLOR_SECONDARY, which is blue-400 and therefore identical to
+ * It is deliberately NOT CHART_COLOR_SECONDARY, which has the same value as
  * DONUT_COLORS[3] — a donut with four investment categories would have drawn two different things in
  * exactly the same colour, and identity is never colour alone.
  */
@@ -100,15 +103,15 @@ export const DONUT_STROKE_WIDTH = 0;
 
 // Palette for donut slices — ordered to give good contrast between adjacent slices.
 export const DONUT_COLORS = [
-  'oklch(0.424 0.199 265.638)', // blue-800
-  'oklch(0.546 0.245 262.881)', // blue-600
-  'oklch(0.623 0.214 259.815)', // blue-500
-  'oklch(0.707 0.165 254.624)', // blue-400
-  'oklch(0.809 0.105 251.813)', // blue-300
-  'oklch(0.882 0.059 254.128)', // blue-200
-  'oklch(0.488 0.243 264.376)', // blue-700
-  'oklch(0.379 0.146 265.522)', // blue-900
-  'oklch(0.932 0.032 255.585)', // blue-100
+  'var(--chart-slice-1)',
+  'var(--chart-slice-2)',
+  'var(--chart-slice-3)',
+  'var(--chart-slice-4)',
+  'var(--chart-slice-5)',
+  'var(--chart-slice-6)',
+  'var(--chart-slice-7)',
+  'var(--chart-slice-8)',
+  'var(--chart-slice-9)',
 ] as const;
 
 // --- Animation ---

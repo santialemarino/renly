@@ -256,7 +256,12 @@ export function CreditCardFormDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('form.cancel')}
           </Button>
-          <Button blue type="submit" form="credit-card-form" disabled={form.formState.isSubmitting}>
+          <Button
+            brand
+            type="submit"
+            form="credit-card-form"
+            disabled={form.formState.isSubmitting}
+          >
             {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
           </Button>
         </DialogFooter>

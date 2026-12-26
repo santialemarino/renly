@@ -33,8 +33,8 @@ vi.mock('@/app/(protected)/_components/timezone-combobox', () => ({
 vi.mock('@/components/form-combobox', () => ({ FormCombobox: () => null }));
 vi.mock('@/components/pill-toggle-group', () => ({ PillToggleGroup: () => null }));
 vi.mock('@repo/ui/components', () => ({
-  Button: (props: ComponentProps<'button'> & { blue?: boolean }) => (
-    <button {...Object.fromEntries(Object.entries(props).filter(([name]) => name !== 'blue'))} />
+  Button: (props: ComponentProps<'button'> & { brand?: boolean }) => (
+    <button {...Object.fromEntries(Object.entries(props).filter(([name]) => name !== 'brand'))} />
   ),
   Hint: (props: ComponentProps<'p'>) => <p {...props} />,
   Label: (props: ComponentProps<'label'>) => <label {...props} />,

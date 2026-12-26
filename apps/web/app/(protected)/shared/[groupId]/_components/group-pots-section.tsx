@@ -74,14 +74,14 @@ export function GroupPotsSection({
         <SectionHeader title={t('pots.title')} description={t('pots.description')} />
         {isAdmin &&
           (pots.length === 0 ? (
-            <Button blue asChild>
+            <Button brand asChild>
               <Link href={sharedSharePath(group.id)}>
                 <HandCoins className="size-4" />
                 {t('pots.share.cta')}
               </Link>
             </Button>
           ) : (
-            <Button blue onClick={() => setCreateOpen(true)}>
+            <Button brand onClick={() => setCreateOpen(true)}>
               <Plus className="size-4" />
               {t('pots.add')}
             </Button>

@@ -109,7 +109,7 @@ export function PotOwnershipSection({
          */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
           {canRecordOpening(pot, events) && (
-            <Button blue asChild>
+            <Button brand asChild>
               <Link href={sharedSharePath(pot.groupId, pot.id)}>
                 <HandCoins className="size-4" />
                 {t('pots.share.cta')}
@@ -117,7 +117,7 @@ export function PotOwnershipSection({
             </Button>
           )}
           {canTakeShareOut(pot) && (
-            <Button blue asChild>
+            <Button brand asChild>
               <Link href={sharedTakeOutPath(pot.id)}>
                 <ArrowRight className="size-4" />
                 {t('pots.takeOut.cta')}

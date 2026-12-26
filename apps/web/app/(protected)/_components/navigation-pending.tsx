@@ -121,7 +121,7 @@ export function NavigationPendingProvider({ children }: NavigationPendingProvide
 }
 
 /*
- * The thin bar across the top of the main column while a navigation runs past the delay. Brand blue,
+ * The thin bar across the top of the main column while a navigation runs past the delay. Brand-coloured,
  * the focus ring's. It sweeps across; under reduced motion it is a still, full-width line
  * (`.navigation-progress-fill` in `globals.css`). Zero height and sticky, so it rides the top of the viewport
  * over the column without taking room from it.
@@ -134,7 +134,7 @@ export function NavigationProgressBar() {
       {showProgress && (
         <div className="relative h-0.5 overflow-hidden" data-testid="navigation-pending-bar">
           <div
-            className="navigation-progress-fill absolute inset-y-0 left-0 w-1/3 bg-blue-800"
+            className="navigation-progress-fill absolute inset-y-0 left-0 w-1/3 bg-brand"
             style={{ animationDuration: `${NAVIGATION_PROGRESS_SWEEP_MS}ms` }}
           />
         </div>

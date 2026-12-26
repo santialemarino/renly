@@ -4,17 +4,17 @@ import { cn } from '@repo/ui/lib';
 
 function Card({
   className,
-  blue = false,
+  brand = false,
   compact = false,
   ...props
-}: React.ComponentProps<'div'> & { blue?: boolean; compact?: boolean }) {
+}: React.ComponentProps<'div'> & { brand?: boolean; compact?: boolean }) {
   return (
     <div
       data-slot="card"
       className={cn(
         'bg-card text-card-foreground flex flex-col rounded-1.5xl border w-full min-w-0',
         compact ? 'gap-y-1 p-5 rounded-xl' : 'gap-5 pb-6 pt-8',
-        blue ? 'border-blue-800/50' : 'border-neutral-200',
+        brand ? 'border-brand/50' : 'border-border',
         className,
       )}
       {...props}
@@ -48,7 +48,7 @@ function CardTitle({
   return (
     <Tag
       data-slot="card-title"
-      className={cn('text-heading-5 text-neutral-950', className)}
+      className={cn('text-heading-5 text-card-foreground', className)}
       {...props}
     />
   );
@@ -58,7 +58,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card-description"
-      className={cn('text-paragraph text-neutral-500', className)}
+      className={cn('text-paragraph text-mid', className)}
       {...props}
     />
   );

@@ -286,7 +286,7 @@ export function IncomeFormDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('form.cancel')}
           </Button>
-          <Button blue type="submit" form="income-form" disabled={form.formState.isSubmitting}>
+          <Button brand type="submit" form="income-form" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
           </Button>
         </DialogFooter>

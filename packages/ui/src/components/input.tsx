@@ -9,8 +9,8 @@ interface InputProps extends Omit<React.ComponentProps<'input'>, 'prefix'> {
   prefix?: React.ReactNode;
   suffix?: React.ReactNode;
   containerClassName?: string;
-  blue?: boolean;
-  blueEye?: boolean;
+  brand?: boolean;
+  brandEye?: boolean;
   surface?: boolean;
   // Accessible name for the password show/hide toggle; pass a translated string.
   passwordToggleLabel?: string;
@@ -26,8 +26,8 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       prefix,
       suffix,
       type,
-      blue = false,
-      blueEye = false,
+      brand = false,
+      brandEye = false,
       surface = false,
       passwordToggleLabel,
       ...props
@@ -45,10 +45,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         className={cn(
           'relative flex h-9 w-full items-center rounded-lg border shadow-xs',
           props.readOnly ? 'bg-input-readonly' : surface ? 'bg-background' : 'bg-input',
-          blue ? 'border-blue-700/50' : 'border-border',
+          brand ? 'border-brand-interactive/50' : 'border-border',
           'transition-[border-color,box-shadow] duration-200 ease-in-out',
-          blue
-            ? 'focus-within:border-blue-700 focus-within:ring-[3px] focus-within:ring-blue-700/30'
+          brand
+            ? 'focus-within:border-brand-interactive focus-within:ring-[3px] focus-within:ring-brand-interactive/30'
             : 'focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring',
           hasError &&
             'border-destructive focus-within:border-destructive focus-within:ring-destructive/30',
@@ -103,15 +103,15 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
             className={cn(
               // Hover grows the eye (scale-110) and shifts its color; keyboard focus plays the icon-button
               // focus-bump on the icon instead (ux-motion's `group/<name>` idiom), so the two read
-              // differently and the native outline is replaced. The blue eye darkens blue-800→blue-900
-              // like the blue button.
+              // differently and the native outline is replaced. The brand eye darkens brand→brand-hover
+              // like the brand button.
               // A 24px box around the 16px eye (WCAG 2.5.8's minimum target), placed so the eye sits
               // exactly where it did when the box was the eye itself.
               'group/password-toggle absolute right-1.5 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center cursor-pointer transition-all outline-none hover:scale-110',
               hasError
                 ? 'text-destructive'
-                : blue || blueEye
-                  ? 'text-blue-800 hover:text-blue-900'
+                : brand || brandEye
+                  ? 'text-brand hover:text-brand-hover'
                   : 'text-muted-foreground hover:text-foreground',
             )}
           >

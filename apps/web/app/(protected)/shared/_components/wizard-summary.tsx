@@ -43,7 +43,7 @@ export function WizardSummary({ title, lines, rows, actions }: WizardSummaryProp
   return (
     <div className="flex flex-col p-6 gap-y-5 bg-muted/30 border border-border rounded-1.5xl">
       <div className="flex items-center gap-x-3">
-        <span className="grid size-9 shrink-0 place-items-center bg-blue-800/10 rounded-full text-blue-800">
+        <span className="grid size-9 shrink-0 place-items-center bg-brand/10 rounded-full text-brand">
           <Check className="size-5" />
         </span>
         <h3 className="text-heading-4 text-foreground">{title}</h3>

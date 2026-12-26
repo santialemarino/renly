@@ -236,7 +236,7 @@ export function PotReagreementDialog({
             {t('form.cancel')}
           </Button>
           <Button
-            blue
+            brand
             type="submit"
             form="pot-reagreement-form"
             disabled={form.formState.isSubmitting}
