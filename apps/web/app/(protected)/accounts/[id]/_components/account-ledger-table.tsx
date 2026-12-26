@@ -112,7 +112,7 @@ export function AccountLedgerTable({
   return (
     <div className="flex flex-col gap-y-4">
       <div className={isPending ? 'opacity-60 pointer-events-none transition-opacity' : ''}>
-        <Table label={t('table.title')}>
+        <Table label={t('table.title')} data-list="ledger">
           <TableHeader>
             <TableRow>
               <TableHead>{t('table.date')}</TableHead>

@@ -181,7 +181,7 @@ export function CreditCardReconciliationsSection({
                     exit={{ opacity: 0 }}
                     transition={{ duration: ANIMATION_FAST }}
                   >
-                    <Table label={t('title')}>
+                    <Table label={t('title')} data-list="records">
                       <TableHeader>
                         <TableRow>
                           <TableHead>{t('table.period')}</TableHead>
@@ -216,7 +216,12 @@ export function CreditCardReconciliationsSection({
                                 {formatPeriodLabel(statement.periodEnd)}
                               </TableCell>
                               <TableCell className="text-paragraph-xs text-muted-foreground">
-                                {fmt.date(statement.periodStart)} → {fmt.date(statement.periodEnd)}
+                                <span className="whitespace-nowrap">
+                                  {fmt.date(statement.periodStart)} →
+                                </span>{' '}
+                                <span className="whitespace-nowrap">
+                                  {fmt.date(statement.periodEnd)}
+                                </span>
                               </TableCell>
                               <TableCell className="text-paragraph-sm tabular-nums">
                                 <MoneyFigure>
