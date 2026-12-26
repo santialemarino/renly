@@ -2,11 +2,12 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 
-const DRAWN_KEY = 'renly-trazo-drawn';
+const DRAWN_KEY = 'renly-design-drawn';
 
 function drawnBefore(id: string): boolean {
-  // A replay from the switcher counts as a new sheet.
-  const name = `${id}@${document.documentElement.dataset.replay ?? 0}`;
+  // Each design draws its own, and a replay from the switcher counts as a new sheet.
+  const { design, replay } = document.documentElement.dataset;
+  const name = `${design}-${id}@${replay ?? 0}`;
   try {
     const drawn = sessionStorage.getItem(DRAWN_KEY)?.split(' ') ?? [];
     if (drawn.includes(name)) return true;

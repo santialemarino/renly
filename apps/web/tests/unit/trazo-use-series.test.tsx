@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { seriesOf, useSeries } from '@/designs/trazo/charts/use-series';
 import type { NetWorthChartPoint } from '@/designs/types';
+import { seriesOf, useSeries } from '@/designs/use-series';
 
 /*
  * A period changed again while the axis is still moving. The animation is driven by hand: what matters is

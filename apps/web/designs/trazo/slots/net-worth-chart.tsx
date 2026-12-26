@@ -4,21 +4,14 @@ import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { MoneyFigure } from '@/components/money-figure';
+import { firmPoints, labelIndexes, runsOf, shareOf, ticksOf, timeOf } from '@/designs/chart-scale';
 import { ChartFigure, EmptyFigure } from '@/designs/trazo/charts/chart-figure';
 import { Hatch } from '@/designs/trazo/charts/patterns';
 import { Plot } from '@/designs/trazo/charts/plot';
-import {
-  firmPoints,
-  labelIndexes,
-  runsOf,
-  shareOf,
-  ticksOf,
-  timeOf,
-} from '@/designs/trazo/charts/scale';
-import { useDrawing } from '@/designs/trazo/charts/use-drawing';
-import { useSeries } from '@/designs/trazo/charts/use-series';
 import { EstimateMark } from '@/designs/trazo/marks/estimate-mark';
 import type { NetWorthChartSlotProps } from '@/designs/types';
+import { useDrawing } from '@/designs/use-drawing';
+import { useSeries } from '@/designs/use-series';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 const HEIGHT = 300;

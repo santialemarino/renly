@@ -4,12 +4,12 @@ import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { MoneyFigure } from '@/components/money-figure';
+import { barDomain, labelIndexes, shareOf, ticksOf } from '@/designs/chart-scale';
 import { ChartFigure, EmptyFigure } from '@/designs/trazo/charts/chart-figure';
 import { Hatch } from '@/designs/trazo/charts/patterns';
 import { Plot } from '@/designs/trazo/charts/plot';
-import { barDomain, labelIndexes, shareOf, ticksOf } from '@/designs/trazo/charts/scale';
-import { useDrawing } from '@/designs/trazo/charts/use-drawing';
 import type { MonthlyChartSlotProps } from '@/designs/types';
+import { useDrawing } from '@/designs/use-drawing';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 const HEIGHT = 300;

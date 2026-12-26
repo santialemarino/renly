@@ -4,8 +4,8 @@ import { useTranslations } from 'next-intl';
 
 import { MoneyFigure } from '@/components/money-figure';
 import { ChartFigure, EmptyFigure } from '@/designs/trazo/charts/chart-figure';
-import { useDrawing } from '@/designs/trazo/charts/use-drawing';
 import type { DistributionChartSlotProps } from '@/designs/types';
+import { useDrawing } from '@/designs/use-drawing';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 /*

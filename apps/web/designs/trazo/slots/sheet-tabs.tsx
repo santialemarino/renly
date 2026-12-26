@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl';
 
 import { useQuickAddControls } from '@/app/(protected)/_components/quick-add-context';
 import { CHECK_WINDOW_DAYS } from '@/designs/provenance';
+import { ShellMenu } from '@/designs/shell-menu';
 import { Approx } from '@/designs/trazo/marks/marks';
 import { MenuList } from '@/designs/trazo/slots/menu-list';
-import { PaperMenu } from '@/designs/trazo/slots/paper-menu';
 import type { Sheet } from '@/designs/trazo/slots/sheets';
 import type { AppShellSlotProps, ShellNavItem } from '@/designs/types';
 
@@ -67,7 +67,7 @@ export function SheetTabs({ sheets, disclosure, estimatedCount, labelFor }: Shee
             {tSidebar('showMore')}
           </button>
         )}
-        <PaperMenu
+        <ShellMenu
           title={t('moreSheets')}
           trigger={
             <>
@@ -77,6 +77,7 @@ export function SheetTabs({ sheets, disclosure, estimatedCount, labelFor }: Shee
           }
           triggerClassName="tz-tab tz-tab-more"
           side="top"
+          panelClassName="tz-menu"
           testId="more-sheets"
           active={activeSheet !== undefined}
           activeRank={activeSheet?.rank}
@@ -108,7 +109,7 @@ export function SheetTabs({ sheets, disclosure, estimatedCount, labelFor }: Shee
               )}
             </>
           )}
-        </PaperMenu>
+        </ShellMenu>
       </nav>
       <button
         type="button"

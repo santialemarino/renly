@@ -13,12 +13,14 @@ import {
 } from '@repo/ui/components';
 import { useIsMobile } from '@repo/ui/hooks';
 
-interface PaperMenuProps {
+interface ShellMenuProps {
   // The trigger's accessible name and the panel's title.
   title: string;
   trigger: ReactNode;
   triggerClassName: string;
   side: 'top' | 'bottom';
+  // The design's own class for the panel; its title takes the same one with `-title`.
+  panelClassName: string;
   testId: string;
   // Whether the page on screen is one of the menu's.
   active: boolean;
@@ -29,19 +31,20 @@ interface PaperMenuProps {
 }
 
 /*
- * A list of destinations behind a button: a sheet of paper from the bottom edge on a phone, a small one
- * beside the button above that. Choosing a destination closes it at once, before the page arrives.
+ * A list of destinations behind a button: a sheet from the bottom edge on a phone, a panel beside the
+ * button above that. Choosing a destination closes it at once, before the page arrives.
  */
-export function PaperMenu({
+export function ShellMenu({
   title,
   trigger,
   triggerClassName,
   side,
+  panelClassName,
   testId,
   active,
   activeRank,
   children,
-}: PaperMenuProps) {
+}: ShellMenuProps) {
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
 
@@ -73,10 +76,10 @@ export function PaperMenu({
           side="bottom"
           aria-describedby={undefined}
           data-testid={`${testId}-panel`}
-          className="tz-menu"
+          className={panelClassName}
           onClick={handleClick}
         >
-          <SheetTitle className="tz-menu-title">{title}</SheetTitle>
+          <SheetTitle className={`${panelClassName}-title`}>{title}</SheetTitle>
           {children(close)}
         </SheetContent>
       </Sheet>
@@ -91,7 +94,7 @@ export function PaperMenu({
         sideOffset={10}
         collisionPadding={16}
         data-testid={`${testId}-panel`}
-        className="tz-menu"
+        className={panelClassName}
         onClick={handleClick}
       >
         {children(close)}

@@ -1,11 +1,9 @@
 'use client';
 
-import { useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import { nearestIndex } from '@/designs/trazo/charts/scale';
+import { usePointWalk } from '@/designs/use-point-walk';
 
-// How many points a page key jumps.
-const PAGE = 6;
 // How far from the crosshair the readout stands.
 const READOUT_GAP = 14;
 
@@ -27,61 +25,12 @@ interface PlotProps {
  * point, and a label beside it says the date and the figure.
  */
 export function Plot({ label, width, height, xs, texts, readout, children }: PlotProps) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const [focused, setFocused] = useState(false);
-
-  const last = xs.length - 1;
-  // Fewer points may arrive with a new period.
-  const active = picked === null ? null : Math.min(picked, last);
-  const at = active ?? last;
+  const { active, handlers } = usePointWalk(label, xs, texts);
   const x = active === null ? 0 : xs[active]!;
   const isPastHalf = x > width / 2;
 
-  function handleMove(event: PointerEvent<HTMLDivElement>) {
-    const { left } = event.currentTarget.getBoundingClientRect();
-    setPicked(nearestIndex(xs, event.clientX - left));
-  }
-
-  function handleKeyDown(event: KeyboardEvent) {
-    const moves: Record<string, number> = {
-      ArrowLeft: at - 1,
-      ArrowDown: at - 1,
-      ArrowRight: at + 1,
-      ArrowUp: at + 1,
-      PageDown: at - PAGE,
-      PageUp: at + PAGE,
-      Home: 0,
-      End: last,
-    };
-    const next = moves[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    setPicked(Math.max(0, Math.min(last, next)));
-  }
-
   return (
-    <div
-      className="tz-plot"
-      role="slider"
-      tabIndex={0}
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={last}
-      aria-valuenow={at}
-      aria-valuetext={texts[at]}
-      onPointerMove={handleMove}
-      onPointerDown={handleMove}
-      onPointerLeave={() => setPicked(focused ? at : null)}
-      onFocus={() => {
-        setFocused(true);
-        setPicked(at);
-      }}
-      onBlur={() => {
-        setFocused(false);
-        setPicked(null);
-      }}
-      onKeyDown={handleKeyDown}
-    >
+    <div className="tz-plot" {...handlers}>
       <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden>
         {children(active)}
       </svg>

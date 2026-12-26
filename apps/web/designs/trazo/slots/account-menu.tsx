@@ -3,8 +3,8 @@
 import { UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { ShellMenu } from '@/designs/shell-menu';
 import { MenuList } from '@/designs/trazo/slots/menu-list';
-import { PaperMenu } from '@/designs/trazo/slots/paper-menu';
 import type { AppShellSlotProps } from '@/designs/types';
 
 type AccountMenuProps = Pick<
@@ -19,11 +19,12 @@ export function AccountMenu({ navigation, disclosure, feedback, logout }: Accoun
   const { settings, admin, help } = navigation;
 
   return (
-    <PaperMenu
+    <ShellMenu
       title={tTrazo('account')}
       trigger={<UserRound aria-hidden />}
       triggerClassName="tz-icon-button"
       side="bottom"
+      panelClassName="tz-menu"
       testId="account-menu"
       active={settings.active || (admin?.active ?? false)}
     >
@@ -72,6 +73,6 @@ export function AccountMenu({ navigation, disclosure, feedback, logout }: Accoun
           </div>
         </div>
       )}
-    </PaperMenu>
+    </ShellMenu>
   );
 }

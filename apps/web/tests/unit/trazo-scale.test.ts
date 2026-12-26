@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { accountProvenance, summarizeProvenance, type Provenance } from '@/designs/provenance';
 import {
   barDomain,
   firmPoints,
@@ -10,7 +9,8 @@ import {
   runsOf,
   shareOf,
   ticksOf,
-} from '@/designs/trazo/charts/scale';
+} from '@/designs/chart-scale';
+import { accountProvenance, summarizeProvenance, type Provenance } from '@/designs/provenance';
 
 describe('lineDomain', () => {
   it('starts at zero when the line comes near it, and closes in when it does not', () => {

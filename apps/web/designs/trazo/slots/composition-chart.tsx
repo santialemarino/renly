@@ -5,10 +5,10 @@ import { useTranslations } from 'next-intl';
 
 import { MoneyFigure } from '@/components/money-figure';
 import { ChartFigure, EmptyFigure } from '@/designs/trazo/charts/chart-figure';
-import { useDrawing } from '@/designs/trazo/charts/use-drawing';
 import { Pit, Volume, VOLUME_ROOM, type VolumeVoice } from '@/designs/trazo/charts/volume';
 import { EstimateMark } from '@/designs/trazo/marks/estimate-mark';
 import type { CompositionChartSlotProps, CompositionSegment } from '@/designs/types';
+import { useDrawing } from '@/designs/use-drawing';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 // The tallest volume and the deepest pit, in pixels, on a phone and above.

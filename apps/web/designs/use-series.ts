@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { animate, useReducedMotion } from 'motion/react';
 
-import { lerpDomain, lineDomain, timeDomain, type Domain } from '@/designs/trazo/charts/scale';
+import { lerpDomain, lineDomain, timeDomain, type Domain } from '@/designs/chart-scale';
 import type { NetWorthChartPoint } from '@/designs/types';
 
 const AXIS_SECONDS = 0.24;
