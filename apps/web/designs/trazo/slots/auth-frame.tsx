@@ -19,7 +19,7 @@ export function AuthFrame({ content }: AuthFrameSlotProps) {
           <span className="tz-pen">{tTrazo('pencil')}</span> <span>{tTrazo('ink')}</span>
         </p>
       </header>
-      <Elevation />
+      <Elevation fit="tablet" />
       <main className="tz-auth-sheet">{content}</main>
     </div>
   );

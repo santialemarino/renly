@@ -72,7 +72,7 @@ export function Landing({ isAuthenticated, signupMode, inviteHelp }: LandingSlot
             )}
           </div>
         </div>
-        <Elevation />
+        <Elevation fit="page" />
       </section>
 
       <section className="tz-land-account">
