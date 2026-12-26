@@ -6,6 +6,7 @@ from datetime import date as date_type
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.money import UNIT_PRICE_PLACES
 from app.models.asset_price import AssetPrice
 from app.models.investment import Investment, InvestmentCategory
 from app.repositories import investment_repository, pot_repository
@@ -156,7 +157,7 @@ async def lookup_price(
         lookup = await _conversion_lookup(session, user_id, investment_id)
         rate_map = lookup.get_rate_map_at(price.date)
         if rate_map and mh.can_convert(price.currency, convert_to):
-            converted_price = mh.convert_value(price.price, price.currency, convert_to, rate_map)
+            converted_price = mh.convert_value(price.price, price.currency, convert_to, rate_map, UNIT_PRICE_PLACES)
     if converted_price is not None:
         converted_currency = convert_to
 

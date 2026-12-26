@@ -126,7 +126,7 @@ The "Refresh prices" button in the snapshots toolbar triggers a price-only refre
 
 ### 7. Historical price lookup
 
-When the user picks a date in the snapshot form, the frontend calls `GET /asset-prices/{ticker}/lookup?date=DATE&category=CATEGORY`. The backend checks the DB first; if the price isn't stored, it fetches from the provider (yfinance/CoinGecko) and stores it before returning. This is a get-or-fetch pattern — the `asset_prices` table acts as a cache.
+When the user picks a date in the snapshot form, the frontend calls `GET /asset-prices/{ticker}/lookup?date=DATE&category=CATEGORY`. The backend checks the DB first; if the price isn't stored, it fetches from the category's provider and stores it before returning, where that provider can answer for a date (government bonds and FCIs cannot, so only a stored price is found). A price converted to the holding's currency keeps six decimals, because the form multiplies it by the quantity. This is a get-or-fetch pattern — the `asset_prices` table acts as a cache.
 
 The form shows a loading state while fetching ("Fetching price..."), then displays the result ("Price: 195.50 USD") or "No price available." The price enables value ↔ quantity derivation.
 
