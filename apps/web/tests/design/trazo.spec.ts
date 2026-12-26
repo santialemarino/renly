@@ -3,16 +3,23 @@ import type { Page } from '@playwright/test';
 import { COMMITMENTS_GROUP, SETTINGS_GROUP } from '@/config/nav';
 import { ROUTES } from '@/config/routes';
 import { DESIGN_COOKIE, DESIGN_THEME_COOKIE } from '@/designs/constants';
-import { WEB_BASE } from './helpers/api';
-import { expect, expectNoA11yViolations, openForScan, scanName, test } from './helpers/axe';
-import { NAV_TIMEOUT, sidebarRoutes } from './helpers/navigation';
-import { findSettledClipping } from './helpers/overflow';
+import { WEB_BASE } from '../e2e/helpers/api';
+import {
+  expect,
+  expectNoA11yViolations,
+  openForScan,
+  scanName,
+  settleForScan,
+  test,
+} from '../e2e/helpers/axe';
+import { NAV_TIMEOUT, sidebarRoutes } from '../e2e/helpers/navigation';
+import { findSettledClipping } from '../e2e/helpers/overflow';
 
 /*
  * The Trazo design over the real screens: what only a laid-out page can show. Its tabs, menus and phone
  * rows replace the app's own, so nothing else in the suite looks at them.
  *
- * The design preview is off unless the server runs with `DESIGN_PREVIEW=true`; then every test here skips.
+ * The server must run with `DESIGN_PREVIEW=true`; every test here fails when the design does not resolve.
  */
 
 const PHONE = { width: 390, height: 844 };
@@ -35,18 +42,37 @@ async function openTrazo(page: Page, theme: 'light' | 'dark', route: string) {
     ].map(([name, value]) => ({ name: name!, value: value!, url: WEB_BASE })),
   );
   await openForScan(page, route, 'es');
-  const design = await page.locator('html').getAttribute('data-design');
-  test.skip(design === null, 'the server runs without DESIGN_PREVIEW=true');
+  await expect(
+    page.locator('html'),
+    'the server must run with DESIGN_PREVIEW=true',
+  ).toHaveAttribute('data-design', 'trazo');
   await expect(page.getByTestId(TABS)).toBeVisible({ timeout: NAV_TIMEOUT });
 }
 
+// Of the links a visitor can see: a tab with no room stays in the document, hidden.
 const hrefsIn = (page: Page, testId: string) =>
   page
     .getByTestId(testId)
     .locator('a[href]')
     .evaluateAll((links) =>
-      links.map((link) => new URL((link as HTMLAnchorElement).href).pathname),
+      links
+        .filter((link) => link.checkVisibility())
+        .map((link) => new URL((link as HTMLAnchorElement).href).pathname),
     );
+
+// How many parts of a table the browser exposes, read from its own accessibility tree.
+async function spokenTable(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  const { nodes } = await session.send('Accessibility.getFullAXTree');
+  await session.detach();
+  const count = (...roles: string[]) =>
+    nodes.filter(({ role, ignored }) => !ignored && roles.includes(role?.value)).length;
+  return {
+    columnheader: count('columnheader'),
+    cell: count('cell', 'gridcell'),
+    row: count('row'),
+  };
+}
 
 test.describe('design: Trazo', () => {
   for (const [name, viewport] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
@@ -144,7 +170,11 @@ test.describe('design: Trazo', () => {
           );
           expect(overflow, `${route} is wider than the screen`).toBeLessThanOrEqual(1);
 
-          const { clipped } = await findSettledClipping(page, '[data-money]');
+          const { clipped, matched } = await findSettledClipping(page, '[data-money]');
+          // An account with no holdings has no figure on the investments page.
+          if (route !== ROUTES.investments) {
+            expect(matched, `no figure to measure on ${route}`).toBeGreaterThan(0);
+          }
           expect(
             clipped.map(({ text, reason }) => `${text}: ${reason}`),
             `figures cut on ${route}`,
@@ -168,8 +198,15 @@ test.describe('design: Trazo', () => {
     const rows = page.locator(
       '[data-list="expenses"] tbody tr:has([data-money]):has(td:nth-child(3))',
     );
-    test.skip((await rows.count()) === 0, 'the account has no expenses');
+    await expect(rows, 'the account needs an expense to show').not.toHaveCount(0);
     const table = page.locator('[data-slot="table-container"]:has([data-list="expenses"])');
+
+    // What the browser itself tells a screen reader, whatever the layout did to the table.
+    const spoken = await spokenTable(page);
+    expect(spoken.columnheader).toBe(await table.locator('th').count());
+    expect(spoken.cell).toBe(await table.locator('td').count());
+    expect(spoken.row).toBe(await table.locator('tr').count());
+
     expect(
       await table.evaluate((element) => element.scrollWidth - element.clientWidth),
     ).toBeLessThanOrEqual(1);
@@ -207,6 +244,57 @@ test.describe('design: Trazo', () => {
     expect(stops).toBeGreaterThan(15);
     expect(unmarked).toEqual([]);
   });
+
+  for (const [name, viewport] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
+    test(`the menus are accessible and give the keyboard back on a ${name} @a11y`, async ({
+      page,
+      makeAxeBuilder,
+    }, testInfo) => {
+      await page.setViewportSize(viewport);
+      await openTrazo(page, 'light', ROUTES.accounts);
+      const menus = viewport === PHONE ? ['more-sheets', 'account-menu'] : ['account-menu'];
+      for (const menu of menus) {
+        await page.getByTestId(menu).click();
+        const panel = page.getByTestId(`${menu}-panel`);
+        await expect(panel).toBeVisible();
+        if (menu === 'more-sheets') {
+          await expect(panel.locator('[aria-current="page"]')).toHaveAttribute(
+            'href',
+            ROUTES.accounts,
+          );
+        }
+        await settleForScan(page);
+        await expectNoA11yViolations(
+          page,
+          await makeAxeBuilder().analyze(),
+          testInfo,
+          `trazo-menu-${menu}-${name}`,
+          { wholePage: false },
+        );
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await expect(page.getByTestId(menu)).toBeFocused();
+      }
+
+      // The two dialogs the shell opens: each returns to the button the visitor pressed.
+      await page.getByTestId('account-menu').click();
+      await page
+        .getByTestId('account-menu-panel')
+        .locator('button[aria-haspopup="dialog"]')
+        .click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expect(page.getByTestId('account-menu-panel')).toBeHidden();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toBeHidden();
+      await expect(page.getByTestId('account-menu')).toBeFocused();
+
+      await page.getByTestId('quick-add-trigger').click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toBeHidden();
+      await expect(page.getByTestId('quick-add-trigger')).toBeFocused();
+    });
+  }
 
   test('reduced motion opens paper in place; without it, it rises', async ({ page }) => {
     const openingFrames = async () => {

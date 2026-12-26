@@ -13,6 +13,7 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:cross-app": "vitest run .cross-app.test",
+    "test:design": "playwright test --config playwright.design.config.ts",
     "test:e2e": "playwright test",
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:headed": "playwright test --headed",
