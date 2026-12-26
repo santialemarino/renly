@@ -51,9 +51,13 @@ export function useSeries(points: NetWorthChartPoint[], currency: string | null)
           point.value === points[index]!.value &&
           point.ownValue === points[index]!.ownValue,
       );
-    if (isSame) return;
-
     const target = seriesOf(points, currency);
+    // The same line on its own axis is settled. On another axis it was caught between two periods.
+    const isSettled = (['x', 'y'] as const).every(
+      (axis) => from[axis].min === target[axis].min && from[axis].max === target[axis].max,
+    );
+    if (isSame && isSettled) return;
+
     if (reduce || from.currency !== currency) {
       setShown(target);
       return;
@@ -69,7 +73,7 @@ export function useSeries(points: NetWorthChartPoint[], currency: string | null)
         }),
       onComplete: () => {
         setShown(target);
-        setGeneration((count) => count + 1);
+        if (!isSame) setGeneration((count) => count + 1);
       },
     });
     return () => controls.stop();
