@@ -186,7 +186,9 @@ jobs:
     concurrency:
       group: ci-web-e2e-suite-${{ github.event_name == 'pull_request' && format('run-{0}', github.run_id) || format('{0}{1}', github.event_name == 'workflow_dispatch' && 'dispatch-' || '', github.ref) }}-${{ matrix.shard }}
       cancel-in-progress: false
-    runs-on: ubuntu-latest
+    # Pinned, not `ubuntu-latest`: Playwright installs its browsers only on the Ubuntu releases it knows, and
+    # the pinned 1.60 refuses 26.04. Move it together with a Playwright that supports the newer one.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
 
     steps:
