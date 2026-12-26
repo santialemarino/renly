@@ -136,7 +136,7 @@ export function GroupIncomeSection({
       ) : (
         <div className="flex flex-col gap-y-4">
           <div className={isPending ? 'opacity-60 pointer-events-none transition-opacity' : ''}>
-            <Table label={t('income.title')}>
+            <Table label={t('income.title')} data-list="group-income">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-32">{t('income.table.date')}</TableHead>
@@ -270,7 +270,7 @@ function IncomeRow({ income, onEdit, onRemove }: IncomeRowProps) {
             ? t('income.table.jointNamed', { account: holder.accountName })
             : t('income.table.joint')}
       </TableCell>
-      <TableCell className="text-muted-foreground">
+      <TableCell className="text-muted-foreground" data-empty={!income.notes || undefined}>
         <TruncatingTooltip text={income.notes ?? '—'} className="block max-w-48" />
       </TableCell>
       <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>

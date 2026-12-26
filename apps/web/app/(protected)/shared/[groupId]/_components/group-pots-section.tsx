@@ -196,7 +196,7 @@ function PotsTable({ pots }: PotsTableProps) {
   const tCommon = useTranslations('common');
 
   return (
-    <Table label={t('pots.title')}>
+    <Table label={t('pots.title')} data-list="group-pots">
       <TableHeader>
         <TableRow>
           <TableHead>{t('pots.table.name')}</TableHead>

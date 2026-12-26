@@ -140,7 +140,7 @@ export function GroupExpensesSection({
       ) : (
         <div className="flex flex-col gap-y-4">
           <div className={isPending ? 'opacity-60 pointer-events-none transition-opacity' : ''}>
-            <Table label={t('expenses.title')}>
+            <Table label={t('expenses.title')} data-list="group-expenses">
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-32">{t('expenses.table.date')}</TableHead>
@@ -266,7 +266,7 @@ function ExpenseRow({ expense, onEdit, onRemove }: ExpenseRowProps) {
             ? t('expenses.table.jointNamed', { account: payer.accountName })
             : t('expenses.table.joint')}
       </TableCell>
-      <TableCell className="text-muted-foreground">
+      <TableCell className="text-muted-foreground" data-empty={!expense.notes || undefined}>
         <TruncatingTooltip text={expense.notes ?? '—'} className="block max-w-48" />
       </TableCell>
       <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>

@@ -73,7 +73,7 @@ export function InvestorDashboardSummaryTable({ summary }: InvestorDashboardSumm
       </CardHeader>
       <CardContent className="px-6 pb-6">
         {hasData ? (
-          <Table label={t('investmentsTable.title')}>
+          <Table label={t('investmentsTable.title')} data-list="performance">
             <TableHeader>
               <TableRow>
                 <TableHead>{t('investmentsTable.name')}</TableHead>

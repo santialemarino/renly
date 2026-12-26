@@ -130,7 +130,7 @@ function RosterTable({ label, group, members, isAdmin, onSuccess }: RosterTableP
   const t = useTranslations('shared');
 
   return (
-    <Table label={label}>
+    <Table label={label} data-list="group-members">
       <TableHeader>
         <TableRow>
           <TableHead>{t('members.table.name')}</TableHead>

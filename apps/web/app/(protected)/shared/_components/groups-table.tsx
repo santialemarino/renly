@@ -33,7 +33,7 @@ export function GroupsTable({ groups, firstRun }: GroupsTableProps) {
   const router = useRouter();
 
   return (
-    <Table label={t('title')}>
+    <Table label={t('title')} data-list="groups">
       <TableHeader>
         <TableRow>
           <TableHead>{t('table.name')}</TableHead>

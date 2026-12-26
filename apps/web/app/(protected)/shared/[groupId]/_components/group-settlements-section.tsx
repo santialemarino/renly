@@ -129,7 +129,7 @@ export function GroupSettlementsSection({
         />
       ) : (
         <div className={isPending ? 'opacity-60 pointer-events-none transition-opacity' : ''}>
-          <Table label={t('settlements.title')}>
+          <Table label={t('settlements.title')} data-list="group-settlements">
             <TableHeader>
               <TableRow>
                 <TableHead className="w-32">{t('settlements.table.date')}</TableHead>
@@ -288,7 +288,7 @@ function SettlementRow({
           {t(`settlements.status.${settlement.status}`)}
         </Badge>
       </TableCell>
-      <TableCell className="text-muted-foreground">
+      <TableCell className="text-muted-foreground" data-empty={!settlement.notes || undefined}>
         <TruncatingTooltip text={settlement.notes ?? '—'} className="block max-w-48" />
       </TableCell>
       <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
