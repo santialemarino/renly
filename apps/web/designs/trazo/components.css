@@ -120,7 +120,8 @@
 [data-design='trazo']
   :is(button, a)[data-size][data-variant='outline']:not(
     [aria-pressed],
-    [data-slot='pagination-link']
+    [data-slot='pagination-link'],
+    [data-slot^='toggle']
   ):is(:hover, [aria-expanded='true'])::before {
   inset: 0 -9px;
 }
@@ -128,7 +129,8 @@
 [data-design='trazo']
   :is(button, a)[data-size][data-variant='outline']:not(
     [aria-pressed],
-    [data-slot='pagination-link']
+    [data-slot='pagination-link'],
+    [data-slot^='toggle']
   ):is(:hover, [aria-expanded='true'])::after {
   inset: -9px 0;
 }
@@ -139,7 +141,8 @@
     :hover,
     [aria-expanded='true'],
     [aria-pressed],
-    [data-slot='pagination-link']
+    [data-slot='pagination-link'],
+    [data-slot^='toggle']
   )::before {
   inset: 0 -3px;
 }
@@ -149,7 +152,8 @@
     :hover,
     [aria-expanded='true'],
     [aria-pressed],
-    [data-slot='pagination-link']
+    [data-slot='pagination-link'],
+    [data-slot^='toggle']
   )::after {
   inset: -3px 0;
 }

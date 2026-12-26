@@ -295,7 +295,7 @@
   stroke: var(--tz-hair);
 }
 
-[data-design='trazo'] .recharts-cartesian-axis-tick text {
+[data-design='trazo'] .recharts-cartesian-axis-tick-value {
   fill: var(--tz-pencil);
 }
 

@@ -279,6 +279,18 @@
   stroke-width: 2.2;
 }
 
+/* A tick is drawn, once, when its row arrives. */
+@keyframes tz-tick {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+[data-design='trazo'] .tz-row-mark .tz-mark path[pathLength] {
+  stroke-dasharray: 1;
+  animation: tz-tick var(--tz-draw) var(--tz-ease) backwards;
+}
+
 [data-design='trazo'] .tz-mark-pen {
   stroke: var(--tz-pencil);
   stroke-width: 1.5;
