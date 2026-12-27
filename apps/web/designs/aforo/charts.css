@@ -27,6 +27,7 @@
   flex-wrap: wrap;
   align-items: center;
   min-height: 44px;
+  margin-bottom: 4px;
   gap: 6px 16px;
 }
 
@@ -306,8 +307,7 @@
 
 /* --- From the zero to the level --- */
 
-[data-design='aforo']
-  :is(.af-climb li, .af-climb-ruler, .af-share-row, .af-shares li, .af-shares-ruler) {
+[data-design='aforo'] :is(.af-climb li, .af-climb-ruler, .af-shares li, .af-shares-ruler) {
   display: grid;
   grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) minmax(150px, max-content);
   align-items: center;
@@ -417,7 +417,7 @@
     padding-block: 9px 8px;
   }
 
-  [data-design='aforo'] :is(.af-climb-ruler, .af-shares-ruler) {
+  [data-design='aforo'] div:is(.af-climb-ruler, .af-shares-ruler) {
     display: block;
   }
 

@@ -575,7 +575,7 @@
 }
 
 /* Off the edge, a number would be cut. */
-[data-design='aforo'] .af-lying > span[style*='left: 0%'] {
+[data-design='aforo'] .af-lying > span[data-first] {
   transform: none;
 }
 

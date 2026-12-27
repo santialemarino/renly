@@ -290,6 +290,28 @@
   background: var(--af-plate);
 }
 
+/* A currency is a field too, whatever its button says it is. */
+[data-design='aforo']
+  form
+  button[data-slot='popover-trigger'][data-size='lg'][data-variant='outline'] {
+  height: 42px;
+  padding-inline: 12px;
+  border-color: var(--af-line);
+  background: var(--af-plate);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+[data-design='aforo'][data-theme='dark'] form button[data-slot='popover-trigger'][data-size='lg'] {
+  --af-plate: var(--af-ground);
+}
+
+[data-design='aforo']
+  form
+  button[data-slot='popover-trigger'][data-size='lg'][data-variant='outline']:hover {
+  border-color: var(--af-ink);
+}
+
 [data-design='aforo']
   button[data-size][data-variant='outline']:is([data-picker], [role='combobox']):active {
   transform: none;
@@ -771,7 +793,7 @@
 [data-design='aforo'] [data-slot='popover-content'] > [data-slot='calendar'] + div {
   position: sticky;
   bottom: 0;
-  z-index: 1;
+  z-index: 20;
   border-top: 1px solid var(--af-hair);
   background: var(--af-plate);
 }
@@ -1101,9 +1123,37 @@
   background: var(--af-plate);
 }
 
-/* The one drawing of the app in its own colours. */
+/* A page nobody finds is a level nobody read: its number stands on the zero under a dashed line. */
 [data-design='aforo'] [data-testid='not-found'] svg {
-  filter: grayscale(1);
+  display: none;
+}
+
+[data-design='aforo'] [data-testid='not-found'] > div > div:first-child::before {
+  content: '404' / '';
+  display: block;
+  width: min(300px, 78vw);
+  padding: 14px 0 16px;
+  border-bottom: 3px solid var(--af-ink);
+  background:
+    repeating-linear-gradient(to right, var(--af-ink) 0 7px, transparent 7px 12px) 0 0 / 100% 2px
+      no-repeat,
+    repeating-linear-gradient(to right, var(--af-line) 0 1px, transparent 1px 10px) 0 100% / 100%
+      8px no-repeat;
+  font-size: 5.5rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+
+/* One button under a long form, as wide as its words need. */
+@media (min-width: 1024px) {
+  [data-design='aforo'] main form > button[type='submit'] {
+    justify-self: start;
+    align-self: flex-start;
+    width: auto;
+    min-width: 200px;
+  }
 }
 
 /* --- The first-run tour: Shepherd draws outside React --- */
@@ -1251,5 +1301,12 @@
 
   [data-design='aforo'] [data-slot='calendar'] {
     --cell-size: 42px;
+  }
+}
+
+/* Four readings stand two by two as soon as their figures fit. */
+@media (min-width: 480px) and (max-width: 767px) {
+  [data-design='aforo'] main div:has(> [data-slot='card']:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

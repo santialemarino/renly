@@ -33,7 +33,12 @@ export function LyingStaff({ start, end, format, count, taken = [] }: LyingStaff
           ({ at }) => at < LAST_NUMBER && taken.every((other) => Math.abs(at - other) > TAKEN_ROOM),
         )
         .map(({ value, at }) => (
-          <span key={value} data-zero={value === 0 || undefined} style={{ left: `${at}%` }}>
+          <span
+            key={value}
+            data-zero={value === 0 || undefined}
+            data-first={at === 0 || undefined}
+            style={{ left: `${at}%` }}
+          >
             {format(value)}
           </span>
         ))}
