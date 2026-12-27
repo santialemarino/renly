@@ -198,7 +198,7 @@ test.describe('design: Trazo', () => {
       .locator('button[aria-pressed="false"]')
       .evaluate(async (button: HTMLButtonElement) => {
         const read = () =>
-          ['body', '[data-testid="sheet-tabs"] a', '.tz-page-header h1'].map((selector) => {
+          ['body', 'main button[data-size][data-variant]', '.tz-page-header h1'].map((selector) => {
             const { color, backgroundColor } = getComputedStyle(document.querySelector(selector)!);
             return `${color} ${backgroundColor}`;
           });
@@ -546,6 +546,17 @@ test.describe('design: Trazo', () => {
         'trazo-moment',
         { wholePage: false },
       );
+
+      // With reduced motion the drawing is finished from the start, the red measure included.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await moment.getByRole('button').first().click();
+      expect(
+        await moment
+          .locator('.tz-moment-sheet')
+          .evaluate((sheet) => sheet.getAnimations({ subtree: true }).length),
+      ).toBe(0);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+
       await moment.getByRole('button').last().click();
       await expect(moment).toBeHidden();
 

@@ -71,13 +71,17 @@ export function ReconcileMoment({ onDone, ...figures }: ReconcileMomentSlotProps
           <div className="sr-only">
             <dt>{t('before')}</dt>
             <dd>
-              <MoneyFigure>{amount(before)}</MoneyFigure>
+              <MoneyFigure>
+                {amount(before)} {currencyCode}
+              </MoneyFigure>
             </dd>
           </div>
           <div className="sr-only">
             <dt>{t('after')}</dt>
             <dd>
-              <MoneyFigure>{amount(after)}</MoneyFigure>
+              <MoneyFigure>
+                {amount(after)} {currencyCode}
+              </MoneyFigure>
             </dd>
           </div>
           <div className="tz-moment-gap">

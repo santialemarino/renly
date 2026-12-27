@@ -1091,7 +1091,8 @@
 @media (prefers-reduced-motion: reduce) {
   [data-design='trazo'] .tz-moment-figure [data-money],
   [data-design='trazo'] :is(.tz-moment-check, .tz-moment-check .tz-mark path),
-  [data-design='trazo'] .tz-scene :is(path, circle, text, g) {
+  [data-design='trazo'] .tz-scene :is(path, circle, text, g),
+  [data-design='trazo'] .tz-scene-red[data-measure] {
     animation: none;
   }
 }

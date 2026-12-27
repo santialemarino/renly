@@ -61,7 +61,7 @@ export function CompositionChart({
   );
 
   const heightOf = ({ value }: CompositionSegment) => Math.abs(value) * scale;
-  const enlarged = drawn.filter((segment) => heightOf(segment) < LEAST - 1);
+  const enlarged = drawn.filter((segment) => heightOf(segment) < LEAST);
 
   const cashVoice: VolumeVoice =
     cashProvenance === null
