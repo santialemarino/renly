@@ -440,7 +440,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-design='aforo'] :is(.af-record, .af-tide)[data-draw],
-  [data-design='aforo'] :is(.af-climb, .af-shares)[data-draw] li i {
+  [data-design='aforo'] :is(.af-climb, .af-shares)[data-draw] li i:not(.af-dot) {
     animation: none;
   }
 }
