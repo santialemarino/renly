@@ -4,6 +4,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { NetWorthHero } from '@/designs/aforo/slots/net-worth-hero';
 import { ReconcileMoment } from '@/designs/aforo/slots/reconcile-moment';
+import {
+  accountProvenance,
+  summarizeProvenance,
+  type ProvenanceByScope,
+} from '@/designs/provenance';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 import en from '../../translations/en.json';
 import es from '../../translations/es.json';
@@ -51,14 +56,18 @@ const inLocale = (locale: 'en' | 'es', children: React.ReactNode) =>
     </NextIntlClientProvider>,
   );
 
-const renderHero = (figures: Partial<DashboardOverview>, locale: 'en' | 'es' = 'en') =>
+const renderHero = (
+  figures: Partial<DashboardOverview>,
+  locale: 'en' | 'es' = 'en',
+  provenanceByScope: ProvenanceByScope | null = null,
+) =>
   inLocale(
     locale,
     <NetWorthHero
       overview={overviewOf(figures)}
       netCashFlow={0}
       provenance={null}
-      provenanceByScope={null}
+      provenanceByScope={provenanceByScope}
       warnings={null}
       notes={null}
     />,
@@ -120,6 +129,32 @@ describe('aforo: the debt under the zero', () => {
     renderHero({ netWorth: cashTotal - creditCardBalance, cashTotal, creditCardBalance });
     expect(note()).toBe(name);
     expect(height()).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('aforo: the two halves of the net worth', () => {
+  const summary = (...dates: (string | null)[]) =>
+    summarizeProvenance(
+      dates.map((lastReconciledDate) => accountProvenance({ lastReconciledDate }, '2026-12-26')),
+    );
+  const read = summary('2026-12-20');
+  const calculated = summary('2026-12-20', '2026-10-01');
+  const marked = () =>
+    ['Yours', 'Shared'].filter((name) => {
+      const row = screen.getByText(name).closest('div')!;
+      const hasDot = row.querySelector('.af-dot[data-reading="calculated"]') !== null;
+      expect(row.textContent!.includes('calculated')).toBe(hasDot);
+      return hasDot;
+    });
+
+  it.each([
+    [{ yours: calculated, shared: read }, ['Yours']],
+    [{ yours: read, shared: calculated }, ['Shared']],
+    [{ yours: read, shared: read }, []],
+    [null, []],
+  ])('marks the one that is calculated (%#)', (scopes, names) => {
+    renderHero({ netWorth: 9e6, cashTotal: 9e6, hasShared: true }, 'en', scopes);
+    expect(marked()).toEqual(names);
   });
 });
 

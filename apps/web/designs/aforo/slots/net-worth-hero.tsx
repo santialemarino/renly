@@ -62,11 +62,13 @@ export function NetWorthHero({
   overview,
   netCashFlow,
   provenance,
+  provenanceByScope,
   warnings,
   notes,
 }: NetWorthHeroSlotProps) {
   const t = useTranslations('dashboard');
   const tHero = useTranslations('designPreview.aforo.hero');
+  const tChart = useTranslations('designPreview.aforo.chart');
   const tCommon = useTranslations('common');
   const fmt = useFormatters();
   const { ref, isFirst } = useDrawing('hero');
@@ -75,6 +77,13 @@ export function NetWorthHero({
     overview;
   const { cashTotal, creditCardBalance } = overview;
   const reading = readingOf(provenance);
+  // Which half the doubt about the total comes from.
+  const calculatedNote = (half: ProvenanceSummary | undefined) =>
+    readingOf(half ?? null) === 'calculated' && (
+      <>
+        <Dot reading="calculated" /> {tChart('calculatedPoint')}
+      </>
+    );
 
   // Bottom to top. A balance on the wrong side of zero changes side with its own name.
   const owned: Part[] = [
@@ -245,8 +254,13 @@ export function NetWorthHero({
           <dl className="af-rows">
             {overview.hasShared && (
               <>
-                <Row name={t('shared.yours')}>{fmt.value(overview.privateNetWorth)}</Row>
-                <Row name={<Link href={ROUTES.shared}>{t('shared.shared')}</Link>}>
+                <Row name={t('shared.yours')} note={calculatedNote(provenanceByScope?.yours)}>
+                  {fmt.value(overview.privateNetWorth)}
+                </Row>
+                <Row
+                  name={<Link href={ROUTES.shared}>{t('shared.shared')}</Link>}
+                  note={calculatedNote(provenanceByScope?.shared)}
+                >
                   {fmt.value(overview.sharedNetWorth)}
                 </Row>
               </>
