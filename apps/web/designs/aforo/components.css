@@ -1166,6 +1166,10 @@
   box-shadow: none;
 }
 
+[data-design='aforo'] .shepherd-element:focus-visible {
+  box-shadow: 0 0 0 6px var(--af-focus-gap);
+}
+
 [data-design='aforo'] .shepherd-arrow::before {
   border: 1.5px solid var(--af-ink);
   background: var(--af-plate);

@@ -325,6 +325,67 @@ test.describe('design: Aforo', () => {
     expect(unmarked).toEqual([]);
   });
 
+  test('the page on screen shows its focus in the list of pages of a phone, in the dark', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await openAforo(page, 'dark', ROUTES.dashboard);
+    const fold = page.getByTestId('page-tabs').locator('details');
+    const current = fold.locator('a[aria-current="page"]');
+    await fold.locator('summary').press('Enter');
+    await expect(current).toBeVisible();
+
+    // The strongest contrast each pixel of the row's edges gains or loses when the row takes the focus.
+    const box = (await current.boundingBox())!;
+    const edges = async () => (await page.screenshot({ clip: box })).toString('base64');
+    const still = await edges();
+    await page.keyboard.press('Tab');
+    await expect(current).toBeFocused();
+    const focused = await edges();
+    const marked = await page.evaluate(
+      async ([before, after]) => {
+        const lightness = async (data: string) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${data}`;
+          await image.decode();
+          const { width, height } = image;
+          const canvas = new OffscreenCanvas(width, height).getContext('2d')!;
+          canvas.drawImage(image, 0, 0);
+          const pixels = canvas.getImageData(0, 0, width, height).data;
+          const linear = (index: number) => {
+            const share = pixels[index]! / 255;
+            return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+          };
+          const at = (x: number, y: number) => {
+            const index = (y * width + x) * 4;
+            return 0.2126 * linear(index) + 0.7152 * linear(index + 1) + 0.0722 * linear(index + 2);
+          };
+          return { width, height, at };
+        };
+        const [one, other] = [await lightness(before!), await lightness(after!)];
+        const contrast = (x: number, y: number) => {
+          const [dark, light] = [one.at(x, y), other.at(x, y)].sort((a, b) => a - b);
+          return (light! + 0.05) / (dark! + 0.05);
+        };
+        // How deep into the row an edge is looked for; its middle, where no text reaches either edge.
+        const deep = Array.from({ length: 8 }, (_, index) => index);
+        const [x, y] = [Math.floor(one.width * 0.7), Math.floor(one.height / 2)];
+        const strongest = (points: number[][]) =>
+          Math.max(...points.map(([px, py]) => contrast(px!, py!)));
+        return {
+          top: strongest(deep.map((step) => [x, step])),
+          bottom: strongest(deep.map((step) => [x, one.height - 1 - step])),
+          right: strongest(deep.map((step) => [one.width - 1 - step, y])),
+          left: strongest(deep.map((step) => [step, y])),
+        };
+      },
+      [still, focused],
+    );
+    for (const [edge, contrast] of Object.entries(marked)) {
+      expect(contrast, `the ${edge} of the row`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   for (const [name, viewport] of Object.entries({ phone: PHONE, desktop: DESKTOP })) {
     test(`the menus are accessible and give the keyboard back on a ${name} @a11y`, async ({
       page,
