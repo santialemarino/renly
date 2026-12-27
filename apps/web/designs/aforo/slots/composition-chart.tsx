@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { MoneyFigure } from '@/components/money-figure';
+import { barOf } from '@/designs/aforo/charts/bar';
 import { EmptyFigure, Figure } from '@/designs/aforo/charts/figure';
 import { Dot } from '@/designs/aforo/marks/dot';
 import { readingOf } from '@/designs/aforo/reading';
@@ -22,6 +23,7 @@ export function CompositionChart({
   cashProvenance,
 }: CompositionChartSlotProps) {
   const t = useTranslations('designPreview.aforo.chart');
+  const tHero = useTranslations('designPreview.aforo.hero');
   const fmt = useFormatters();
   const { ref, isFirst } = useDrawing('composition');
 
@@ -66,6 +68,7 @@ export function CompositionChart({
         <ul>
           {steps.map(({ segment, from, to, start: begins }, index) => {
             const isOwed = isDebt(segment);
+            const bar = barOf(pct(from), pct(to));
             return (
               <li key={segment.key} style={{ '--af-step': index } as React.CSSProperties}>
                 <span className="af-climb-name">
@@ -76,12 +79,13 @@ export function CompositionChart({
                       {t('calculatedPoint')}
                     </span>
                   )}
+                  {bar.isEnlarged && <span>{tHero('notToScale')}</span>}
                 </span>
                 <span aria-hidden className="af-climb-track">
                   {index > 0 && <b style={{ left: `${pct(begins)}%` }} />}
                   <i
                     data-kind={isOwed ? 'owed' : segment.kind}
-                    style={{ left: `${pct(from)}%`, width: `${pct(to) - pct(from)}%` }}
+                    style={{ left: `${bar.left}%`, width: `${bar.width}%` }}
                   />
                 </span>
                 <span className="af-climb-value">

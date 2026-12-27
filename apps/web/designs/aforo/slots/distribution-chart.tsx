@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { MoneyFigure } from '@/components/money-figure';
+import { barOf } from '@/designs/aforo/charts/bar';
 import { EmptyFigure, Figure } from '@/designs/aforo/charts/figure';
 import { LyingStaff } from '@/designs/aforo/staff/lying-staff';
 import type { DistributionChartSlotProps } from '@/designs/types';
@@ -22,6 +23,7 @@ export function DistributionChart({
   footer,
 }: DistributionChartSlotProps) {
   const t = useTranslations('designPreview.aforo.chart');
+  const tHero = useTranslations('designPreview.aforo.hero');
   const fmt = useFormatters();
   const { ref, isFirst } = useDrawing(`distribution-${dataKey}`);
 
@@ -57,24 +59,28 @@ export function DistributionChart({
               </div>
             )}
             <ul>
-              {slices.map(({ name, value, percentage, extra }, index) => (
-                <li key={name} style={{ '--af-step': index } as React.CSSProperties}>
-                  <span className="af-share-name">
-                    {name}
-                    {extra && <span>{extra}</span>}
-                  </span>
-                  <span aria-hidden className="af-share-track">
-                    <i
-                      data-top={(name === largest.name && !isAlone) || undefined}
-                      style={{ width: `${Math.max(0, Math.min(100, (percentage / end) * 100))}%` }}
-                    />
-                  </span>
-                  <span className="af-share-value">
-                    <MoneyFigure>{fmt.value(value)}</MoneyFigure>
-                    <span>{fmt.sharePct(percentage)}%</span>
-                  </span>
-                </li>
-              ))}
+              {slices.map(({ name, value, percentage, extra }, index) => {
+                const bar = barOf(0, Math.min(100, (percentage / end) * 100));
+                return (
+                  <li key={name} style={{ '--af-step': index } as React.CSSProperties}>
+                    <span className="af-share-name">
+                      {name}
+                      {extra && <span>{extra}</span>}
+                      {bar.isEnlarged && <span>{tHero('notToScale')}</span>}
+                    </span>
+                    <span aria-hidden className="af-share-track">
+                      <i
+                        data-top={(name === largest.name && !isAlone) || undefined}
+                        style={{ width: `${bar.width}%` }}
+                      />
+                    </span>
+                    <span className="af-share-value">
+                      <MoneyFigure>{fmt.value(value)}</MoneyFigure>
+                      <span>{fmt.sharePct(percentage)}%</span>
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         )}

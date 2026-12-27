@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { barOf } from '@/designs/aforo/charts/bar';
 import { stepBounds, stepPath } from '@/designs/aforo/charts/steps';
 import {
   baseOf,
@@ -157,5 +158,20 @@ describe('aforo: the record', () => {
     const ys = [90, 80, 70, 60];
     expect(stepPath(bounds, ys, runs, (index) => index === 0, false)).toBe('M0.0 90.0H20.0');
     expect(stepPath(bounds, ys, runs, () => false, true)).toBe('M20.0 90.0V80.0M40.0 80.0V70.0');
+  });
+});
+
+describe('aforo: a bar along its track', () => {
+  it('is drawn as long as it is while it can be seen', () => {
+    expect(barOf(20, 45)).toEqual({ left: 20, width: 25, isEnlarged: false });
+  });
+
+  it('is lengthened to the least that shows, says so, and stays on the track', () => {
+    expect(barOf(20, 20.1)).toEqual({ left: 20, width: 1, isEnlarged: true });
+    expect(barOf(99.9, 100)).toEqual({ left: 99, width: 1, isEnlarged: true });
+  });
+
+  it('is nothing when there is nothing to draw', () => {
+    expect(barOf(20, 20)).toEqual({ left: 20, width: 0, isEnlarged: false });
   });
 });
