@@ -4498,6 +4498,127 @@
           "card": "Credit card"
         }
       }
+    },
+    "aforo": {
+      "placesLabel": "Places",
+      "account": "Your account",
+      "zero": "Zero",
+      "original": "Original",
+      "places": {
+        "worth": "Net worth",
+        "entries": "Entries",
+        "accounts": "Accounts",
+        "shared": "Shared"
+      },
+      "pages": {
+        "overview": "Overview",
+        "month": "Month",
+        "performance": "Performance"
+      },
+      "readings": {
+        "read": "Read on {date}",
+        "calculated": "Calculated, read on {date}",
+        "never": "Calculated, not read yet",
+        "pending": "{count, plural, one {# balance to read} other {# balances to read}}",
+        "pendingLong": "Not compared with the real balance in the last {days} days",
+        "allRead": "All read since {date}"
+      },
+      "chart": {
+        "asTable": "View as table",
+        "monthHead": "Month",
+        "single": "One reading in this period: <figure></figure>, in {date}.",
+        "flat": "No change: <figure></figure> from {from} to {to}.",
+        "range": "The lowest point was {low} (<lowFigure></lowFigure>) and the highest, {high} (<highFigure></highFigure>).",
+        "calculatedPoint": "calculated",
+        "read": "Read",
+        "calculatedSince": "Calculated since {date}, the oldest reading among the balances",
+        "calculatedUnknown": "Calculated: not every balance has a reading date",
+        "calculatedNever": "Calculated: no balance has been read yet",
+        "calculatedSomeNever": "Calculated: {count, plural, one {# balance was never read} other {# balances were never read}}",
+        "cut": "Close up: the scale does not start at zero",
+        "month": "In {month}, <income></income> came in and <expenses></expenses> went out.",
+        "monthOpen": "So far in {month}, <income></income> came in and <expenses></expenses> went out.",
+        "running": "in progress",
+        "over": "{name}, over zero",
+        "under": "{name}, under zero",
+        "openMonth": "Month in progress",
+        "allIn": "Everything is in <b>{name}</b>: <figure></figure>.",
+        "climbsMost": "The longest stretch is <b>{name}</b>: <figure></figure>, {share} of what you hold and owe.",
+        "mostIn": "The largest is <b>{name}</b>: <figure></figure>, {share} of the total."
+      },
+      "hero": {
+        "before": "last month",
+        "notToScale": "not to scale",
+        "enlarged": "×{times}, not to scale",
+        "zero": "Zero",
+        "zeroIn": "Zero in {currency}",
+        "level": "level",
+        "gain": "Gain on your investments",
+        "flowNote": "Income minus expenses in the chosen period",
+        "doubt": "<link>{count, plural, one {# balance} other {# balances}} not read in the last {days} days</link>. The level is calculated until you compare {count, plural, one {it} other {them}} with the real balance."
+      },
+      "footer": {
+        "more": "See more",
+        "liquidity": "Fixed commitments of <commitments></commitments> against <income></income> of income a month.",
+        "level": {
+          "good": "On target",
+          "fair": "Close to the line",
+          "low": "Off target"
+        }
+      },
+      "quick": {
+        "pad": "Amount keypad",
+        "decimal": "Decimal separator",
+        "erase": "Delete the last digit"
+      },
+      "moment": {
+        "title": "Latest reading",
+        "balance": "Balance",
+        "before": "Calculated",
+        "after": "Your real balance",
+        "difference": "Difference",
+        "same": "Calculated and read: they match to the cent",
+        "again": "Play again",
+        "done": "Done"
+      },
+      "calendar": {
+        "commitments": "To pay: subscriptions, installments and obligations",
+        "cardDues": "To pay: card statements",
+        "paid": "Already paid",
+        "overlap": "What is charged to a card may also be in its statement, so the two amounts stay apart."
+      },
+      "cycles": {
+        "title": "Closing and due days",
+        "days": "Closes on day {closing}, due on day {due}",
+        "sameDay": "Closes and is due on day {day}",
+        "close": "Closes",
+        "due": "Due",
+        "today": "Today"
+      },
+      "auth": {
+        "line": "Everything is measured from a zero."
+      },
+      "landing": {
+        "question": "How high do you stand today?",
+        "gaugeLabel": "Example with made-up figures: a year of net worth that reaches {figure}",
+        "sample": "An example net worth, today",
+        "debt": "{name}, ×{times}: not to scale",
+        "title": "Read or calculated, always in sight",
+        "body": "Renly keeps count with what you write down. Now and then you compare a balance with the bank's: that is a reading, and it keeps its date.",
+        "read": "Read",
+        "readMeans": "You compared it with the real balance, and it shows when.",
+        "calculated": "Calculated",
+        "calculatedMeans": "Worked out from your entries since the last reading.",
+        "sampleRows": "Example with made-up figures",
+        "total": "Net worth",
+        "rows": {
+          "savings": "Savings account",
+          "wallet": "Digital wallet",
+          "dollars": "Dollars put aside",
+          "cedears": "CEDEARs",
+          "card": "Credit card"
+        }
+      }
     }
   },
   "apiErrors": {

@@ -1,0 +1,1241 @@
+/*
+ * Aforo: the screens that draw their own content. The net worth on its staff, the gauges under it, the top
+ * of an entry form, the moment a balance is read, and the scales of the month.
+ */
+
+/* --- Net worth --- */
+
+[data-design='aforo'] .af-hero {
+  display: grid;
+  gap: 18px;
+}
+
+[data-design='aforo'] .af-hero-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr);
+  gap: 32px clamp(28px, 4vw, 72px);
+}
+
+[data-design='aforo'] .af-instrument {
+  position: relative;
+  container-type: inline-size;
+}
+
+[data-design='aforo'] .af-instrument > .af-staff {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+
+[data-design='aforo'] .af-hero-reading {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 116px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  container-type: inline-size;
+}
+
+[data-design='aforo'] .af-hero-reading h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+[data-design='aforo'] .af-hero-figure {
+  padding-bottom: 4px;
+  font-size: clamp(1.5rem, calc(100cqi / (var(--af-chars) * 0.58 + 1.5)), 4rem);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+[data-design='aforo'] .af-hero-figure small {
+  font-size: 0.5em;
+  letter-spacing: -0.01em;
+}
+
+[data-design='aforo'] .af-level[data-reading='calculated'] {
+  right: 0;
+  left: 96px;
+  background: repeating-linear-gradient(to right, var(--af-level) 0 7px, transparent 7px 11px);
+}
+
+[data-design='aforo'] .af-instrument:has(> .af-level[data-reading='calculated'])::before {
+  content: '';
+}
+
+[data-design='aforo'] .af-level-name {
+  position: absolute;
+  right: 0;
+  color: var(--af-level);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  transform: translateY(-16px);
+}
+
+[data-design='aforo'] .af-zero-name {
+  position: absolute;
+  right: 0;
+  padding-top: 8px;
+  color: var(--af-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Where the level stood a month ago, beside the staff. */
+[data-design='aforo'] .af-gutter-mark {
+  position: absolute;
+  left: 96px;
+  display: flex;
+  align-items: center;
+  color: var(--af-ink);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+[data-design='aforo'] .af-gutter-mark::before {
+  content: '';
+  width: 12px;
+  margin-right: 5px;
+  border-top: 2px solid var(--af-ink);
+}
+
+[data-design='aforo'] .af-column {
+  position: absolute;
+  inset: 0 auto 0 186px;
+  width: 76px;
+}
+
+[data-design='aforo'] .af-column i {
+  position: absolute;
+  right: 0;
+  left: 0;
+  background: var(--af-ink);
+}
+
+[data-design='aforo'] .af-column i[data-part='cash'] {
+  background: var(--af-cash);
+}
+
+[data-design='aforo'] .af-column i[data-part='investment'] {
+  background: var(--af-invested);
+}
+
+[data-design='aforo'] .af-column i[data-part='credit'] {
+  background: var(--af-credit);
+}
+
+[data-design='aforo'] .af-column i[data-part='receivable'] {
+  border: 1.5px solid var(--af-ink);
+  background: var(--af-ground);
+}
+
+[data-design='aforo'] .af-column i[data-part='owed'] {
+  border: 1.5px solid var(--af-down);
+  border-top: 0;
+  background: repeating-linear-gradient(-55deg, var(--af-down) 0 2px, transparent 2px 7px);
+}
+
+[data-design='aforo'] .af-leads {
+  position: absolute;
+  top: 0;
+  left: 263px;
+}
+
+[data-design='aforo'] .af-leads path {
+  fill: none;
+  stroke: var(--af-line);
+}
+
+[data-design='aforo'] .af-parts > div {
+  position: absolute;
+  right: 0;
+  left: 280px;
+}
+
+[data-design='aforo'] .af-parts dt {
+  color: var(--af-muted);
+  font-size: 0.8125rem;
+  line-height: 17px;
+}
+
+[data-design='aforo'] .af-parts dd {
+  font-size: 0.9375rem;
+  line-height: 19px;
+}
+
+[data-design='aforo'] .af-parts dd small {
+  display: block;
+  color: var(--af-muted);
+  font-size: 0.75rem;
+  line-height: 16px;
+}
+
+[data-design='aforo'] .af-parts [data-owed] [data-money] {
+  color: var(--af-down);
+}
+
+/* The level comes to rest once, from where it stood a month ago. The figure and the names never move. */
+@keyframes af-settle {
+  from {
+    transform: translateY(var(--af-travel));
+  }
+}
+
+@keyframes af-rise {
+  from {
+    clip-path: inset(100% -2px 0);
+  }
+
+  to {
+    clip-path: inset(0 -2px 0);
+  }
+}
+
+[data-design='aforo'] .af-instrument[data-draw] > .af-level {
+  animation: af-settle var(--af-travel-time) var(--af-spring);
+}
+
+[data-design='aforo'] .af-instrument[data-draw] > .af-column {
+  animation: af-rise var(--af-travel-time) var(--af-ease);
+}
+
+[data-design='aforo'] .af-hero-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+[data-design='aforo'] .af-hero-doubt {
+  display: flex;
+  gap: 10px;
+  color: var(--af-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+[data-design='aforo'] .af-hero-doubt .af-dot {
+  margin-top: 6px;
+  color: var(--af-ink);
+}
+
+[data-design='aforo'] :is(.af-hero-doubt a, .af-hero-pot, .af-rows a) {
+  color: var(--af-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--af-line);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+[data-design='aforo'] :is(.af-hero-doubt a, .af-hero-pot, .af-rows a):hover {
+  text-decoration-color: currentcolor;
+  text-decoration-thickness: 3px;
+}
+
+[data-design='aforo'] .af-hero-pot {
+  font-size: 0.875rem;
+}
+
+[data-design='aforo'] .af-rows {
+  border-top: 3px solid var(--af-ink);
+  background: var(--af-plate);
+}
+
+[data-design='aforo'] .af-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 12px;
+  gap: 4px 16px;
+  border-bottom: 1px solid var(--af-hair);
+  font-size: 0.9375rem;
+}
+
+[data-design='aforo'] .af-rows dt > span {
+  display: block;
+  color: var(--af-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+[data-design='aforo'] .af-rows dd {
+  text-align: right;
+  white-space: nowrap;
+}
+
+[data-design='aforo'] .af-row-extra {
+  margin-left: 5px;
+}
+
+[data-design='aforo'] .af-hero-hints {
+  display: grid;
+  gap: 3px;
+  color: var(--af-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+[data-design='aforo'] .af-hero-hints b {
+  color: var(--af-ink);
+  font-weight: 600;
+}
+
+[data-design='aforo'] .af-hero-notes {
+  display: grid;
+  margin-top: auto;
+  gap: 12px;
+}
+
+[data-design='aforo'] .af-hero-notes:empty {
+  display: none;
+}
+
+/* --- Gauges --- */
+
+[data-design='aforo'] .af-footer {
+  display: grid;
+  gap: 36px;
+}
+
+[data-design='aforo'] .af-gauges {
+  border-top: 3px solid var(--af-ink);
+  background: var(--af-plate);
+}
+
+[data-design='aforo'] .af-gauge {
+  --af-tone: var(--af-ink);
+
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(150px, 0.8fr) minmax(0, 2.2fr);
+  align-items: center;
+  padding: 14px 16px;
+  gap: 2px clamp(16px, 3vw, 40px);
+  border-bottom: 1px solid var(--af-hair);
+}
+
+[data-design='aforo'] .af-gauge[data-level='good'] {
+  --af-tone: var(--af-up);
+}
+
+[data-design='aforo'] .af-gauge[data-level='fair'] {
+  --af-tone: var(--af-warn);
+}
+
+[data-design='aforo'] .af-gauge[data-level='low'] {
+  --af-tone: var(--af-down);
+}
+
+[data-design='aforo'] .af-gauge h3 {
+  align-self: end;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+[data-design='aforo'] .af-gauge-figure {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+[data-design='aforo'] .af-gauge-figure span {
+  display: block;
+  color: var(--af-tone);
+  font-size: 0.875rem;
+  letter-spacing: 0;
+}
+
+[data-design='aforo'] .af-gauge-note {
+  align-self: start;
+  grid-row: 2;
+  grid-column: 1;
+  color: var(--af-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+[data-design='aforo'] .af-gauge-scale {
+  grid-row: 1 / 3;
+  grid-column: 3;
+}
+
+[data-design='aforo'] .af-gauge-track {
+  position: relative;
+  display: block;
+  height: 42px;
+}
+
+[data-design='aforo'] .af-gauge-track i {
+  position: absolute;
+  top: 0;
+  height: 14px;
+  min-width: 3px;
+  background: var(--af-tone);
+}
+
+/* The marks the reader set, let down from the scale. */
+[data-design='aforo'] .af-gauge-track b {
+  position: absolute;
+  top: -10px;
+  height: 32px;
+  border-left: 2px solid var(--af-ink);
+}
+
+[data-design='aforo'] .af-gauge-track b span {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  color: var(--af-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+[data-design='aforo'] .af-onward {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+
+[data-design='aforo'] .af-onward a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 72px;
+  padding: 12px 16px;
+  gap: 16px;
+  border: 1.5px solid var(--af-ink);
+  border-radius: 3px;
+  color: var(--af-muted);
+  font-size: 0.875rem;
+}
+
+[data-design='aforo'] .af-onward a:hover {
+  background: var(--af-hover);
+}
+
+[data-design='aforo'] .af-onward b {
+  display: block;
+  color: var(--af-ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+[data-design='aforo'] .af-onward svg {
+  flex: none;
+  width: 22px;
+  color: var(--af-ink);
+}
+
+/* --- Adding an entry --- */
+
+[data-design='aforo'] .af-quick {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+[data-design='aforo'] .af-quick-amount {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(104px, 128px);
+  align-items: end;
+  gap: 14px;
+}
+
+[data-design='aforo'] .af-quick-figure {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+[data-design='aforo']
+  .af-quick-figure
+  div:has(> input:is([data-slot='input'], [data-slot='form-control'])) {
+  height: 72px;
+  padding-inline: 0;
+  border-width: 0 0 3px;
+  border-color: var(--af-ink);
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-design='aforo'] .af-quick-figure div:has(> input[aria-invalid='true']) {
+  border-color: var(--af-down);
+}
+
+[data-design='aforo'] .af-quick-figure input:is([data-slot='input'], [data-slot='form-control']) {
+  height: 100%;
+  padding-inline: 0;
+  font-size: clamp(1.5rem, calc(100cqi / (var(--af-chars) * 0.62 + 0.4)), 3.5rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+[data-design='aforo'] .af-quick-ruler {
+  position: relative;
+  padding-top: 12px;
+}
+
+[data-design='aforo'] .af-quick-ruler > i {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 8px;
+  background: var(--af-level);
+  transform-origin: left;
+  transition: transform var(--af-travel-time) var(--af-spring);
+}
+
+[data-design='aforo'] .af-quick-pad {
+  display: none;
+}
+
+[data-design='aforo'] .af-quick-controls {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+[data-design='aforo'] .af-quick-controls:empty {
+  display: none;
+}
+
+[data-design='aforo'] .af-quick-row {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 12px;
+}
+
+/* --- The moment a balance is read --- */
+
+[data-design='aforo'] .af-moment {
+  display: grid;
+  gap: 14px;
+}
+
+[data-design='aforo'] .af-moment-name {
+  color: var(--af-muted);
+  font-size: 0.9375rem;
+}
+
+[data-design='aforo'] .af-moment-board {
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+  background: var(--af-ground);
+}
+
+[data-design='aforo'] .af-moment-board > .af-staff {
+  height: 100%;
+}
+
+[data-design='aforo'] .af-moment-board > .af-staff > span {
+  right: 7px;
+  font-size: 1rem;
+}
+
+/* The zero is out of the picture, and the staff is torn there. */
+[data-design='aforo'] .af-staff[data-torn]::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: 9px;
+  background: conic-gradient(from -45deg at 50% 50%, var(--af-ground) 90deg, transparent 0) 0 0 /
+    12px 18px;
+}
+
+[data-design='aforo'] :is(.af-moment-calculated, .af-moment-read, .af-moment-gap) {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+[data-design='aforo'] .af-moment-calculated {
+  height: 0;
+  margin-top: -1px;
+  border-top: 2px dashed var(--af-ink);
+}
+
+[data-design='aforo'] .af-moment-read {
+  height: 4px;
+  margin-top: -2px;
+  background: var(--af-level);
+  animation: af-moment-level 1500ms linear;
+}
+
+[data-design='aforo'] .af-moment-gap {
+  left: 96px;
+  width: 34px;
+  border-inline: 1.5px solid var(--af-down);
+  background: repeating-linear-gradient(-55deg, var(--af-down) 0 1.5px, transparent 1.5px 7px);
+  animation: af-moment-open 1500ms linear;
+}
+
+[data-design='aforo'] .af-moment-gap[data-side='over'] {
+  transform-origin: bottom;
+}
+
+[data-design='aforo'] .af-moment-gap[data-side='under'] {
+  transform-origin: top;
+}
+
+[data-design='aforo'] .af-moment-board > p {
+  position: absolute;
+  right: 12px;
+  left: 144px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+[data-design='aforo'] .af-moment-board > p > span:first-child {
+  color: var(--af-muted);
+}
+
+[data-design='aforo'] .af-moment-board > p[data-side='over'] {
+  padding-bottom: 7px;
+  transform: translateY(-100%);
+}
+
+[data-design='aforo'] .af-moment-board > p[data-side='under'] {
+  padding-top: 7px;
+}
+
+[data-design='aforo'] .af-moment-board > .af-moment-after {
+  display: grid;
+  justify-content: stretch;
+  justify-items: end;
+  gap: 0;
+}
+
+[data-design='aforo'] .af-moment-after [data-money] {
+  font-size: clamp(1.25rem, calc((100cqi - 160px) / (var(--af-chars) * 0.6 + 1.4)), 2.5rem);
+  letter-spacing: -0.03em;
+}
+
+[data-design='aforo'] .af-moment-after small {
+  font-size: 0.55em;
+}
+
+[data-design='aforo'] .af-moment-board > .af-moment-difference {
+  transform: translateY(-50%);
+  animation: af-show 240ms linear 900ms backwards;
+}
+
+[data-design='aforo'] .af-moment-difference [data-money] {
+  color: var(--af-down);
+}
+
+[data-design='aforo'] .af-moment-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  animation: af-show 200ms linear 900ms backwards;
+}
+
+[data-design='aforo'] .af-moment-check .af-dot {
+  color: var(--af-level);
+  animation: af-moment-dot 320ms var(--af-spring) 900ms backwards;
+}
+
+[data-design='aforo'] .af-moment-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* It waits on the dashed line long enough to be seen there, then goes and rests. */
+@keyframes af-moment-level {
+  0%,
+  22% {
+    transform: translateY(var(--af-from));
+    animation-timing-function: var(--af-spring);
+  }
+
+  64%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes af-moment-open {
+  0%,
+  22% {
+    transform: scaleY(0);
+    animation-timing-function: var(--af-spring);
+  }
+
+  64%,
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes af-moment-dot {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* --- Payments of a month --- */
+
+[data-design='aforo'] .af-calendar {
+  display: grid;
+  padding: 4px 0 18px;
+  gap: 18px;
+}
+
+[data-design='aforo'] .af-month {
+  display: grid;
+}
+
+[data-design='aforo'] .af-month > div {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 42px;
+  border-bottom: 1.5px solid var(--af-ink);
+  color: var(--af-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+[data-design='aforo'] .af-month > div::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 0.5px);
+  height: 7px;
+  border-left: 1px solid var(--af-ink);
+}
+
+[data-design='aforo'] .af-month > [data-major]::after {
+  height: 14px;
+  border-left-width: 2px;
+}
+
+[data-design='aforo'] .af-month > div > span {
+  position: absolute;
+  top: 4px;
+}
+
+[data-design='aforo'] .af-month > [data-today] > span {
+  top: 0;
+  padding: 3px 5px;
+  background: var(--af-level);
+  color: var(--af-on-level);
+  font-weight: 700;
+}
+
+[data-design='aforo'] .af-month > [data-today]::after {
+  height: 21px;
+  border-left: 3px solid var(--af-level);
+}
+
+/* The plumb line, and a weight on it for each payment. */
+[data-design='aforo'] .af-month b {
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 0.75px);
+  border-left: 1.5px solid var(--af-ink);
+}
+
+[data-design='aforo'] :is(.af-month, .af-calendar-totals dt) i {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--af-ink);
+  background: var(--af-ink);
+}
+
+[data-design='aforo'] .af-month b i {
+  position: absolute;
+  left: -6.25px;
+}
+
+[data-design='aforo'] :is(.af-month, .af-calendar-totals dt) i[data-kind='card'] {
+  border-color: var(--af-down);
+  background: repeating-linear-gradient(-55deg, var(--af-down) 0 1.5px, transparent 1.5px 4px)
+    var(--af-ground);
+}
+
+[data-design='aforo'] :is(.af-month, .af-calendar-totals dt) i[data-kind='paid'] {
+  border-radius: 50%;
+  background: var(--af-ground);
+}
+
+[data-design='aforo'] .af-calendar-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 44px;
+}
+
+[data-design='aforo'] .af-calendar-totals dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--af-muted);
+  font-size: 0.8125rem;
+}
+
+[data-design='aforo'] .af-calendar-totals dt i {
+  flex: none;
+}
+
+[data-design='aforo'] .af-calendar-totals dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+[data-design='aforo'] .af-calendar-totals small {
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+}
+
+[data-design='aforo'] .af-calendar-note {
+  max-width: 76ch;
+  color: var(--af-muted);
+  font-size: 0.8125rem;
+}
+
+[data-design='aforo'] [data-calendar-day] {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  border-top: 1.5px solid var(--af-ink);
+  background: var(--af-plate);
+}
+
+[data-design='aforo'] [data-calendar-day] > div:first-child {
+  padding: 14px 14px 10px;
+  border-right: 1px solid var(--af-hair);
+  color: var(--af-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+[data-design='aforo'] [data-calendar-day='today'] > div:first-child {
+  box-shadow: inset 5px 0 0 var(--af-level);
+}
+
+[data-design='aforo'] [data-calendar-day] > div:last-child {
+  gap: 0;
+}
+
+[data-design='aforo'] [data-calendar-row] {
+  padding: 11px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--af-hair);
+  border-radius: 0;
+  background: transparent;
+}
+
+/* What kind it is, always in the same place, and then its name. */
+[data-design='aforo'] [data-calendar-row] > div:first-child {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 172px minmax(0, 1fr);
+  align-items: baseline;
+}
+
+[data-design='aforo'] [data-calendar-row] [data-slot='badge'] {
+  justify-self: start;
+}
+
+[data-design='aforo'] [data-calendar-day] > div > :last-child [data-calendar-row] {
+  border-bottom: 0;
+}
+
+[data-design='aforo'] [data-calendar-row='paid']:hover {
+  background: var(--af-hover);
+}
+
+/* --- The days of the cards --- */
+
+[data-design='aforo'] .af-cycles {
+  padding-bottom: 14px;
+}
+
+[data-design='aforo'] .af-cycles h3 {
+  margin-bottom: 8px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+[data-design='aforo'] :is(.af-cycles-scale, .af-cycles li) {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 20px;
+}
+
+[data-design='aforo'] .af-cycles-scale > div {
+  position: relative;
+  grid-column: 2;
+  height: 34px;
+  border-bottom: 3px solid var(--af-ink);
+}
+
+[data-design='aforo'] .af-cycles-scale svg {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 14px;
+}
+
+[data-design='aforo'] .af-cycles-scale path {
+  stroke: var(--af-ink);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-design='aforo'] .af-cycles-scale span {
+  position: absolute;
+  top: 0;
+  color: var(--af-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  transform: translateX(-50%);
+}
+
+[data-design='aforo'] .af-cycles-scale i {
+  position: absolute;
+  top: 100%;
+  z-index: 1;
+  border: 7px solid transparent;
+  border-top: 10px solid var(--af-level);
+  border-bottom: 0;
+  transform: translateX(-50%);
+}
+
+[data-design='aforo'] .af-cycles li {
+  min-height: 56px;
+  border-bottom: 1px solid var(--af-hair);
+}
+
+[data-design='aforo'] .af-cycles-name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+[data-design='aforo'] .af-cycles-name > span {
+  display: block;
+  color: var(--af-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+[data-design='aforo'] .af-cycles-track {
+  position: relative;
+  align-self: stretch;
+  min-height: 26px;
+}
+
+[data-design='aforo'] .af-cycles-track b {
+  position: absolute;
+  bottom: 13px;
+  border-top: 2px dashed var(--af-line);
+}
+
+[data-design='aforo'] .af-cycles :is(.af-cycles-track, .af-key) i[data-kind='close'] {
+  width: 4px;
+  height: 22px;
+  background: var(--af-ink);
+}
+
+[data-design='aforo'] .af-cycles :is(.af-cycles-track, .af-key) i[data-kind='due'] {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--af-down);
+  background: repeating-linear-gradient(-55deg, var(--af-down) 0 1.5px, transparent 1.5px 4px)
+    var(--af-ground);
+}
+
+[data-design='aforo'] .af-cycles .af-cycles-track i {
+  position: absolute;
+  bottom: 14px;
+  transform: translateX(-50%);
+}
+
+[data-design='aforo'] .af-cycles .af-cycles-track i[data-kind='due'] {
+  bottom: 7px;
+  z-index: 1;
+}
+
+[data-design='aforo'] .af-cycles .af-key i[data-kind='close'] {
+  height: 14px;
+}
+
+[data-design='aforo'] .af-cycles .af-key i[data-kind='today'] {
+  border: 6px solid transparent;
+  border-top: 9px solid var(--af-level);
+  border-bottom: 0;
+}
+
+/* --- Groups --- */
+
+[data-design='aforo'] .af-group-mark {
+  display: inline-block;
+  margin-right: 12px;
+  vertical-align: -2px;
+}
+
+[data-design='aforo'] .af-group-mark path {
+  stroke: var(--af-ink);
+  stroke-width: 1.5;
+}
+
+[data-design='aforo'] .af-group-mark [data-you] {
+  stroke: var(--af-level);
+  stroke-width: 3;
+}
+
+[data-design='aforo'] .af-positions > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  padding: 9px 0 11px;
+  gap: 7px 16px;
+  font-size: 0.9375rem;
+}
+
+[data-design='aforo'] .af-positions dt {
+  overflow-wrap: anywhere;
+}
+
+[data-design='aforo'] .af-positions-track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 16px;
+  border-bottom: 1px solid var(--af-hair);
+}
+
+[data-design='aforo'] .af-positions-track::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: calc(50% - 1.5px);
+  z-index: 1;
+  border-left: 3px solid var(--af-ink);
+}
+
+[data-design='aforo'] .af-positions-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  background: var(--af-up);
+}
+
+[data-design='aforo'] .af-positions-track i[data-side='owes'] {
+  right: 50%;
+  left: auto;
+  border: 1.5px solid var(--af-down);
+  background: repeating-linear-gradient(-55deg, var(--af-down) 0 1.5px, transparent 1.5px 7px);
+}
+
+/* --- Widths --- */
+
+@media (max-width: 1023px) {
+  [data-design='aforo'] .af-hero-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  [data-design='aforo'] .af-month > div:not([data-major], [data-today]) > span {
+    display: none;
+  }
+
+  [data-design='aforo'] .af-month:has(> [data-today]) > [data-major]:has(+ [data-today]) > span,
+  [data-design='aforo'] .af-month > [data-today] + [data-major] > span {
+    display: none;
+  }
+
+  [data-design='aforo'] [data-calendar-day] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-design='aforo'] [data-calendar-day] > div:first-child {
+    padding-block: 11px 4px;
+    border-right: 0;
+  }
+
+  [data-design='aforo'] [data-calendar-row] > div:first-child {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  [data-design='aforo'] .af-group-mark {
+    display: none;
+  }
+
+  [data-design='aforo'] :is(.af-cycles-scale, .af-cycles li) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-design='aforo'] .af-cycles-scale > div {
+    grid-column: 1;
+  }
+
+  [data-design='aforo'] .af-cycles li {
+    padding-block: 10px 4px;
+  }
+
+  [data-design='aforo'] .af-cycles-track {
+    min-height: 40px;
+  }
+
+  [data-design='aforo'] .af-gauge {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 14px 12px;
+  }
+
+  [data-design='aforo'] .af-gauge-figure {
+    grid-row: 1;
+    text-align: right;
+  }
+
+  [data-design='aforo'] .af-gauge-scale {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+
+  [data-design='aforo'] .af-gauge-note {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+
+  [data-design='aforo'] .af-onward {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+/* The staff keeps to the edge and the names become rows, amounts on the right. */
+@media (max-width: 599px) {
+  [data-design='aforo'] .af-instrument > .af-staff {
+    width: 62px;
+  }
+
+  [data-design='aforo'] .af-instrument > .af-staff > span {
+    right: 6px;
+    font-size: 0.9375rem;
+  }
+
+  [data-design='aforo'] .af-hero-reading {
+    left: 74px;
+  }
+
+  [data-design='aforo'] .af-level[data-reading='calculated'] {
+    left: 62px;
+  }
+
+  [data-design='aforo'] .af-gutter-mark {
+    display: none;
+  }
+
+  [data-design='aforo'] .af-column {
+    left: 74px;
+    width: 40px;
+  }
+
+  [data-design='aforo'] .af-leads {
+    left: 115px;
+  }
+
+  [data-design='aforo'] .af-parts > div {
+    left: 132px;
+  }
+
+  [data-design='aforo'] .af-moment-board > .af-staff {
+    width: 68px;
+  }
+
+  [data-design='aforo'] .af-moment-board > .af-staff > span {
+    font-size: 0.8125rem;
+  }
+
+  [data-design='aforo'] .af-moment-gap {
+    left: 68px;
+    width: 22px;
+  }
+
+  [data-design='aforo'] .af-moment-board > p {
+    right: 10px;
+    left: 100px;
+  }
+
+  [data-design='aforo'] .af-moment-after [data-money] {
+    font-size: clamp(1.125rem, calc((100cqi - 112px) / (var(--af-chars) * 0.6 + 1.4)), 2.25rem);
+  }
+}
+
+/* A thumb gets its own pad, and the form the whole height. */
+@media (max-width: 767px) and (pointer: coarse) {
+  [data-design='aforo'] .af-quick-pad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border: 1.5px solid var(--af-ink);
+    border-radius: 3px;
+  }
+
+  [data-design='aforo'] .af-quick-pad > button {
+    display: grid;
+    place-items: center;
+    height: 46px;
+    border-top: 1px solid var(--af-hair);
+    font-size: 1.375rem;
+    font-weight: 600;
+  }
+
+  [data-design='aforo'] .af-quick-pad > button:nth-child(-n + 3) {
+    border-top: 0;
+  }
+
+  [data-design='aforo'] .af-quick-pad > button:not(:nth-child(3n + 1)) {
+    border-left: 1px solid var(--af-hair);
+  }
+
+  [data-design='aforo'] .af-quick-pad > button:active {
+    background: var(--af-press);
+  }
+
+  [data-design='aforo'] .af-quick-pad svg {
+    width: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design='aforo'] .af-instrument[data-draw] > :is(.af-level, .af-column),
+  [data-design='aforo']
+    :is(.af-moment-read, .af-moment-gap, .af-moment-check, .af-moment-check .af-dot),
+  [data-design='aforo'] .af-moment-board > .af-moment-difference {
+    animation: none;
+  }
+}

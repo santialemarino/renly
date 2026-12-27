@@ -1,0 +1,473 @@
+/*
+ * Aforo: the public pages. The landing is one long measurement on the silt; the help and legal pages keep
+ * their own layout on the lighter ground.
+ */
+
+[data-design='aforo'] [data-public] {
+  --background: var(--af-ground);
+}
+
+[data-design='aforo'] [data-public] > header {
+  border-top: 3px solid var(--af-ink);
+  border-bottom: 1.5px solid var(--af-ink);
+  background: var(--af-silt);
+  backdrop-filter: none;
+}
+
+[data-design='aforo'] [data-public] > header::before {
+  background: var(--af-silt);
+}
+
+[data-design='aforo'] [data-public] > footer {
+  border-top: 3px solid var(--af-ink);
+  background: var(--af-silt);
+}
+
+/* The bar over the landing stands on the same two edges as what is under it. */
+[data-design='aforo'] [data-public]:has(.af-landing) {
+  --background: var(--af-silt);
+  --af-side: clamp(20px, 5vw, 88px);
+}
+
+[data-design='aforo'] [data-public]:has(.af-landing) > header {
+  padding-inline: var(--af-side);
+}
+
+[data-design='aforo'] .af-landing {
+  --af-staff-side: 110px;
+
+  display: grid;
+  overflow: clip;
+  background: var(--af-silt);
+}
+
+[data-design='aforo'] .af-landing h2 {
+  font-size: clamp(1.625rem, 2.8vw, 2.375rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+[data-design='aforo'] .af-land-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* --- The question, and the staff that answers it --- */
+
+[data-design='aforo'] .af-land-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  align-items: end;
+  padding-inline: var(--af-side);
+  gap: 0 clamp(24px, 4vw, 72px);
+}
+
+[data-design='aforo'] .af-land-promise {
+  display: grid;
+  align-self: center;
+  padding-block: 40px 120px;
+  gap: 24px;
+}
+
+[data-design='aforo'] .af-land-promise h1 {
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+[data-design='aforo'] .af-land-promise p {
+  max-width: 50ch;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+[data-design='aforo'] .af-land-gauge {
+  position: relative;
+  height: 600px;
+  container-type: inline-size;
+}
+
+[data-design='aforo'] .af-land-gauge > .af-staff {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: var(--af-staff-side);
+}
+
+[data-design='aforo'] .af-land-gauge > .af-level {
+  right: calc(var(--af-side) * -1);
+}
+
+[data-design='aforo'] .af-land-hero > .af-zero {
+  z-index: 1;
+}
+
+[data-design='aforo'] .af-land-reading {
+  position: absolute;
+  top: 0;
+  right: calc(var(--af-staff-side) + 16px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  font-size: 0.8125rem;
+}
+
+[data-design='aforo'] .af-land-reading b {
+  padding-bottom: 5px;
+  font-size: clamp(1.75rem, 9.4cqi, 3.5rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+[data-design='aforo'] .af-land-reading small {
+  font-size: 0.5em;
+  letter-spacing: -0.01em;
+}
+
+[data-design='aforo'] .af-land-year {
+  position: absolute;
+  top: 0;
+  right: calc(var(--af-staff-side) + 1px);
+  left: 0;
+}
+
+[data-design='aforo'] .af-land-year svg {
+  width: 100%;
+  height: 100%;
+}
+
+[data-design='aforo'] .af-land-grid {
+  stroke: var(--af-hair);
+  vector-effect: non-scaling-stroke;
+}
+
+[data-design='aforo'] .af-land-year > span {
+  position: absolute;
+  display: grid;
+  transform: translate(-50%, -50%);
+}
+
+[data-design='aforo'] .af-land-year .af-dot[data-reading='calculated'] {
+  border-style: solid;
+  background: var(--af-silt);
+}
+
+[data-design='aforo'] .af-land-debt {
+  position: absolute;
+  right: calc(var(--af-staff-side) + 16px);
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+}
+
+[data-design='aforo'] .af-land-debt i {
+  width: 150px;
+  border: 1.5px solid var(--af-down);
+  border-top: 0;
+  background: repeating-linear-gradient(-55deg, var(--af-down) 0 2px, transparent 2px 7px);
+}
+
+[data-design='aforo'] .af-land-debt span {
+  font-size: 0.8125rem;
+  text-align: right;
+}
+
+[data-design='aforo'] .af-land-debt b {
+  display: block;
+  font-weight: 600;
+}
+
+/* The gauge writes its year once, and its level rises to meet it. */
+[data-design='aforo'] .af-land-year > svg {
+  animation: af-write 1100ms steps(12, end);
+}
+
+@keyframes af-land-level {
+  from {
+    transform: translateY(90px);
+  }
+}
+
+[data-design='aforo'] .af-land-gauge > .af-level {
+  animation: af-land-level var(--af-travel-time) var(--af-spring);
+}
+
+/* --- What counts as a reading --- */
+
+[data-design='aforo'] .af-land-readings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: start;
+  padding: clamp(56px, 9vw, 120px) var(--af-side);
+  gap: 40px clamp(40px, 7vw, 112px);
+  background: var(--af-ground);
+}
+
+[data-design='aforo'] .af-land-aside > p {
+  max-width: 46ch;
+  margin-block: 14px 24px;
+  color: var(--af-muted);
+}
+
+[data-design='aforo'] .af-land-aside dl > div {
+  padding-block: 12px;
+  border-top: 1px solid var(--af-line);
+}
+
+[data-design='aforo'] .af-land-aside dt {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+}
+
+[data-design='aforo'] .af-land-aside dd {
+  color: var(--af-muted);
+  font-size: 0.9375rem;
+}
+
+[data-design='aforo'] .af-land-plate {
+  border-top: 3px solid var(--af-ink);
+  background: var(--af-plate);
+}
+
+[data-design='aforo'] .af-land-plate figcaption {
+  padding: 12px 18px 16px;
+  background:
+    repeating-linear-gradient(to right, var(--af-ink) 0 1.5px, transparent 1.5px 40px) 0 100% / 100%
+      8px no-repeat,
+    repeating-linear-gradient(to right, var(--af-ink) 0 1px, transparent 1px 8px) 0 100% / 100% 4px
+      no-repeat;
+  color: var(--af-muted);
+  font-size: 0.8125rem;
+}
+
+[data-design='aforo'] .af-land-plate dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 62px;
+  padding: 8px 18px;
+  gap: 16px;
+  border-bottom: 1px solid var(--af-hair);
+  border-left: 5px solid transparent;
+}
+
+[data-design='aforo'] .af-land-plate [data-reading='read'] {
+  border-left-color: var(--af-ink);
+}
+
+[data-design='aforo'] .af-land-plate [data-reading='calculated'] {
+  border-left: 5px dashed var(--af-ink);
+}
+
+[data-design='aforo'] .af-land-plate dt span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--af-muted);
+  font-size: 0.8125rem;
+}
+
+[data-design='aforo'] .af-land-plate dt .af-dot {
+  color: var(--af-ink);
+}
+
+[data-design='aforo'] .af-land-plate dd {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+[data-design='aforo'] .af-land-plate [data-reading='calculated'] dd {
+  font-weight: 400;
+}
+
+[data-design='aforo'] .af-land-plate [data-owed] dd {
+  color: var(--af-down);
+}
+
+[data-design='aforo'] .af-land-plate [data-total] {
+  border-top: 3px solid var(--af-level);
+  padding-left: 23px;
+  border-bottom: 0;
+  border-left: 0;
+  font-weight: 600;
+}
+
+[data-design='aforo'] .af-land-plate [data-total] dd {
+  font-size: 1.375rem;
+  letter-spacing: -0.02em;
+}
+
+[data-design='aforo'] .af-land-plate [data-total] small {
+  font-size: 0.6em;
+}
+
+/* --- The rest --- */
+
+[data-design='aforo'] :is(.af-land-features, .af-land-steps) {
+  padding: clamp(56px, 8vw, 104px) var(--af-side);
+  border-top: 3px solid var(--af-ink);
+}
+
+[data-design='aforo'] .af-land-features > dl {
+  margin-top: 28px;
+  border-top: 1.5px solid var(--af-ink);
+}
+
+[data-design='aforo'] .af-land-features dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  padding: 16px 0;
+  gap: 4px 40px;
+  border-bottom: 1px solid var(--af-line);
+}
+
+[data-design='aforo'] .af-land-features dt {
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+[data-design='aforo'] .af-land-features dd {
+  max-width: 68ch;
+  color: var(--af-muted);
+}
+
+[data-design='aforo'] .af-land-steps {
+  background: var(--af-ground);
+}
+
+[data-design='aforo'] .af-land-steps ol {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin-top: 32px;
+  background: repeating-linear-gradient(to right, var(--af-ink) 0 1px, transparent 1px 12px) 0
+    30px / 100% 8px no-repeat;
+}
+
+[data-design='aforo'] .af-land-steps li {
+  padding-right: 32px;
+}
+
+[data-design='aforo'] .af-land-steps li > span {
+  position: relative;
+  display: block;
+  height: 38px;
+  padding-left: 10px;
+  border-left: 4px solid var(--af-ink);
+  margin-bottom: 16px;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* The line they all stand on. */
+[data-design='aforo'] .af-land-steps li > span::after {
+  content: '';
+  position: absolute;
+  right: -32px;
+  bottom: 0;
+  left: -4px;
+  height: 3px;
+  background: var(--af-ink);
+}
+
+[data-design='aforo'] .af-land-steps h3 {
+  margin-top: 26px;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+[data-design='aforo'] .af-land-steps p {
+  margin-top: 4px;
+  color: var(--af-muted);
+}
+
+[data-design='aforo'] .af-land-close {
+  display: grid;
+  justify-items: start;
+  padding: clamp(56px, 8vw, 104px) var(--af-side);
+  gap: 16px;
+  border-top: 3px solid var(--af-ink);
+}
+
+[data-design='aforo'] .af-land-close > p {
+  max-width: 56ch;
+}
+
+/* --- Widths --- */
+
+@media (max-width: 899px), (max-height: 599px) {
+  [data-design='aforo'] .af-land-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-design='aforo'] .af-land-promise {
+    padding-block: 44px 36px;
+  }
+}
+
+@media (max-width: 899px) {
+  [data-design='aforo'] .af-landing {
+    --af-staff-side: 78px;
+  }
+
+  [data-design='aforo'] .af-land-readings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-design='aforo'] .af-land-features dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 759px) {
+  [data-design='aforo'] .af-land-steps ol {
+    grid-auto-flow: row;
+    gap: 24px;
+    background: none;
+  }
+
+  [data-design='aforo'] .af-land-steps li > span::after {
+    display: none;
+  }
+
+  [data-design='aforo'] .af-land-steps li {
+    padding: 0 0 4px 20px;
+    border-left: 4px solid var(--af-ink);
+  }
+
+  [data-design='aforo'] .af-land-steps li > span {
+    height: auto;
+    padding: 0;
+    margin: 0 0 4px;
+    border: 0;
+  }
+
+  [data-design='aforo'] .af-land-steps h3 {
+    margin-top: 0;
+  }
+
+  [data-design='aforo'] .af-land-plate dl > div {
+    padding-inline: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design='aforo'] .af-land-year > svg,
+  [data-design='aforo'] .af-land-gauge > .af-level {
+    animation: none;
+  }
+}

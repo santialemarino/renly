@@ -1,0 +1,414 @@
+/*
+ * Aforo: a gauging station. Everything is measured from a written zero on a surveyor's staff, what somebody
+ * read is solid, what Renly calculated is dashed, and what is taken away is striped.
+ *
+ * Plain CSS outside any layer, so it wins over the utilities. This file holds the font, the tokens and the
+ * page's own type; `components.css` the shared components, `tables.css` the plates and lists, `shell.css` the
+ * bar and the staff, `charts.css` the drawings, `screens.css` what single screens draw, `landing.css` the
+ * public pages.
+ */
+
+/* The digits come from a second face of the same width, whose zero has no slash through it. */
+@font-face {
+  font-family: 'Aforo Sans';
+  src: url('/design-assets/aforo/fonts/strichpunkt-sans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Aforo Sans';
+  src: url('/design-assets/aforo/fonts/instrument-sans-digits.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+30-39;
+}
+
+/* Light: silt, enamel and ink, with one petrol for the level and what can be pressed. */
+:root[data-design='aforo'] {
+  color-scheme: light;
+
+  /* Aforo's own names; every token below is one of these. */
+  --af-silt: #c9bba4;
+  --af-ground: #e4daca;
+  --af-plate: #f6f2ea;
+  --af-ink: #17140f;
+  --af-muted: #473d30;
+  --af-line: #6b5e49;
+  --af-hair: rgb(23 20 15 / 20%);
+  --af-hover: rgb(23 20 15 / 7%);
+  --af-press: rgb(23 20 15 / 13%);
+  --af-level: #0c4a57;
+  --af-on-level: #f6f2ea;
+  --af-level-hover: #17140f;
+  --af-on-level-hover: #e4daca;
+  --af-up: #1c4f2d;
+  --af-down: #7e1b1b;
+  --af-warn: #6a4300;
+  --af-focus: #0c4a57;
+  --af-focus-gap: #f6f2ea;
+  --af-veil: rgb(23 20 15 / 52%);
+
+  /* The staff: enamel over the zero, dark under it. */
+  --af-rod: #f6f2ea;
+  --af-rod-ink: #17140f;
+  --af-rod-soft: #a89b85;
+  --af-rod-edge: rgb(23 20 15 / 55%);
+  --af-under: #17140f;
+  --af-under-ink: #f6f2ea;
+
+  /* What the column is made of. */
+  --af-invested: #17140f;
+  --af-cash: #0c4a57;
+  --af-credit: #6b5e49;
+
+  /* The level moves on a spring; everything else answers at once. Reduced motion stops both, below. */
+  --af-spring: linear(
+    0,
+    0.065,
+    0.207,
+    0.371,
+    0.528,
+    0.662,
+    0.769,
+    0.851,
+    0.909,
+    0.949,
+    0.976,
+    0.992,
+    1.001,
+    1.005,
+    1.007,
+    1.007,
+    1.006,
+    1.005,
+    1.004,
+    1.003,
+    1
+  );
+  --af-ease: cubic-bezier(0.2, 0, 0, 1);
+  --af-quick: 140ms;
+  --af-open: 200ms;
+  --af-travel-time: 620ms;
+  --default-transition-duration: 140ms;
+  --default-transition-timing-function: var(--af-ease);
+
+  --font-plus-jakarta-sans: 'Aforo Sans';
+
+  --radius: 3px;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --radius-2xl: 3px;
+  --radius-3xl: 3px;
+
+  --background: var(--af-plate);
+  --body-background: var(--af-ground);
+  --foreground: var(--af-ink);
+  --foreground-alt: var(--af-ink);
+  --card: var(--af-plate);
+  --card-foreground: var(--af-ink);
+  --popover: var(--af-plate);
+  --popover-foreground: var(--af-ink);
+  --primary: var(--af-level);
+  --primary-foreground: var(--af-on-level);
+  --primary-hover: var(--af-level-hover);
+  --secondary: var(--af-ground);
+  --secondary-foreground: var(--af-ink);
+  --secondary-hover: var(--af-silt);
+  --muted: var(--af-hover);
+  --muted-foreground: var(--af-muted);
+  --accent: var(--af-hover);
+  --accent-foreground: var(--af-ink);
+  --accent-0: var(--af-plate);
+  --accent-2: var(--af-hair);
+  --accent-3: #b5a58a;
+  --destructive: var(--af-down);
+  --border: var(--af-hair);
+  --border-0: var(--af-hair);
+  --border-1: var(--af-hair);
+  --border-3: var(--af-hair);
+  --border-4: var(--af-line);
+  --border-5: var(--af-line);
+  --input: var(--af-plate);
+  --input-readonly: transparent;
+  --ring: var(--af-focus);
+  --contrast: var(--af-ink);
+  --backdrop: var(--af-veil);
+  --mid: var(--af-muted);
+  --mid-alt: var(--af-muted);
+  --mid-soft: var(--af-line);
+  --mid-strong: var(--af-ink);
+  --ghost: transparent;
+  --ghost-foreground: var(--af-ink);
+  --ghost-hover: var(--af-hover);
+  --outline: transparent;
+  --outline-hover: var(--af-hover);
+  --outline-active: var(--af-press);
+  --stone-700: var(--af-muted);
+  --sidebar: var(--af-silt);
+  --sidebar-foreground: var(--af-ink);
+  --sidebar-primary: var(--af-level);
+  --sidebar-primary-foreground: var(--af-on-level);
+  --sidebar-accent: var(--af-hover);
+  --sidebar-accent-foreground: var(--af-ink);
+  --sidebar-border: var(--af-line);
+  --sidebar-ring: var(--af-focus);
+  --sidebar-hover: var(--af-hover);
+  --sidebar-pressed: var(--af-press);
+  --brand: var(--af-level);
+  --brand-foreground: var(--af-on-level);
+  --brand-hover: var(--af-level-hover);
+  --brand-active: var(--af-level-hover);
+  --brand-interactive: var(--af-level);
+  --brand-muted: var(--af-muted);
+  --brand-faint: var(--af-line);
+  --brand-subtle: var(--af-ground);
+  --brand-border: var(--af-line);
+  --brand-border-subtle: var(--af-hair);
+  --success: var(--af-up);
+  --success-subtle: #dfe3cf;
+  --success-border: #6f8b69;
+  --warning: var(--af-warn);
+  --warning-subtle: #ecdcb8;
+  --warning-border: #a07a34;
+  --danger: var(--af-down);
+  --danger-subtle: #eed8cb;
+  --danger-border: #b26a5c;
+  --danger-solid: var(--af-down);
+  --danger-solid-hover: #5f1212;
+  --danger-solid-active: #5f1212;
+  --info: var(--af-muted);
+  --info-icon: var(--af-ink);
+  --info-subtle: var(--af-plate);
+  --info-border: var(--af-line);
+  --gain: var(--af-up);
+  --loss: var(--af-down);
+  --chart-gain: var(--af-up);
+  --chart-gain-soft: #123a20;
+  --chart-loss: var(--af-down);
+  --chart-primary: var(--af-ink);
+  --chart-secondary: var(--af-line);
+  --chart-1: #17140f;
+  --chart-2: #0c4a57;
+  --chart-3: #6b5e49;
+  --chart-4: #7d9aa0;
+  --chart-5: #a89b85;
+  --chart-slice-1: #17140f;
+  --chart-slice-2: #0c4a57;
+  --chart-slice-3: #6b5e49;
+  --chart-slice-4: #7d9aa0;
+  --chart-slice-5: #a89b85;
+  --chart-slice-6: #3f6f79;
+  --chart-slice-7: #473d30;
+  --chart-slice-8: #8a7a5f;
+  --chart-slice-9: #c2b59d;
+}
+
+/* Dark: the same station at night. The level is a lamp here, so whatever sits on it is ink. */
+:root[data-design='aforo'][data-theme='dark'] {
+  color-scheme: dark;
+
+  --af-silt: #0d2329;
+  --af-ground: #0d2329;
+  --af-plate: #14313a;
+  --af-ink: #efe7d8;
+  --af-muted: #a9b3ae;
+  --af-line: #6a8c94;
+  --af-hair: rgb(239 231 216 / 17%);
+  --af-hover: rgb(239 231 216 / 8%);
+  --af-press: rgb(239 231 216 / 15%);
+  --af-level: #e0c9a0;
+  --af-on-level: #17140f;
+  --af-level-hover: #efe7d8;
+  --af-on-level-hover: #0d2329;
+  --af-up: #8fd0a0;
+  --af-down: #f09a8c;
+  --af-warn: #e5bb72;
+  --af-focus: #0d2329;
+  --af-focus-gap: #f6f2ea;
+  --af-veil: rgb(3 11 14 / 68%);
+
+  --af-rod: #1b3d47;
+  --af-rod-ink: #efe7d8;
+  --af-rod-soft: #5c7d85;
+  --af-rod-edge: #6a8c94;
+  --af-under: #071519;
+  --af-under-ink: #a9b3ae;
+
+  --af-invested: #efe7d8;
+  --af-cash: #c2a56f;
+  --af-credit: #6a8c94;
+
+  --accent-3: #3f5f67;
+  --secondary: #1b3d47;
+  --secondary-hover: #24505c;
+  --ring: #f6f2ea;
+  --brand-subtle: #1b3d47;
+  --success-subtle: #1b4038;
+  --success-border: #55886a;
+  --warning-subtle: #36402f;
+  --warning-border: #94794a;
+  --danger-subtle: #3a3338;
+  --danger-border: #9b655f;
+  --danger-solid-hover: #f7b6ab;
+  --danger-solid-active: #f7b6ab;
+  --chart-gain-soft: #55886a;
+  --chart-1: #efe7d8;
+  --chart-2: #c2a56f;
+  --chart-3: #6a8c94;
+  --chart-4: #a9b3ae;
+  --chart-5: #3f6f79;
+  --chart-slice-1: #efe7d8;
+  --chart-slice-2: #c2a56f;
+  --chart-slice-3: #6a8c94;
+  --chart-slice-4: #a9b3ae;
+  --chart-slice-5: #3f6f79;
+  --chart-slice-6: #e0c9a0;
+  --chart-slice-7: #86a5ab;
+  --chart-slice-8: #8f7d57;
+  --chart-slice-9: #4c5f60;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-design='aforo'] {
+    --af-quick: 0s;
+    --af-open: 0s;
+    --af-travel-time: 0s;
+    --default-transition-duration: 0s;
+  }
+}
+
+/* --- The page's own type --- */
+
+:root[data-design='aforo'] {
+  font-family: 'Aforo Sans', 'Helvetica Neue', Arial, system-ui, sans-serif;
+  font-feature-settings:
+    'tnum' 1,
+    'lnum' 1;
+  scrollbar-color: var(--af-line) transparent;
+}
+
+[data-design='aforo'] body {
+  background: var(--af-ground);
+  color: var(--af-ink);
+}
+
+/* The app's type scale writes its sizes into the utilities, so no token reaches them. */
+[data-design='aforo'] [class*='text-heading-'] {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+[data-design='aforo'] :is([class*='text-paragraph-xs'], .text-xs) {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+[data-design='aforo'] [class*='text-paragraph-mini'] {
+  font-size: 0.75rem;
+}
+
+[data-design='aforo'] :is([class*='-medium'][class*='text-paragraph'], .font-medium) {
+  font-weight: 500;
+}
+
+[data-design='aforo'] :is([class*='-semibold'][class*='text-paragraph'], .font-semibold) {
+  font-weight: 600;
+}
+
+[data-design='aforo'] .font-mono {
+  font-family: inherit;
+}
+
+/* The library's own scaffolding, where a chart of the app is left as it is. */
+[data-design='aforo'] .recharts-cartesian-grid line {
+  stroke: var(--af-hair);
+}
+
+[data-design='aforo'] .recharts-cartesian-axis-tick-value {
+  fill: var(--af-muted);
+}
+
+/* Some steps of the radius scale are literals. */
+[data-design='aforo'] [class*='rounded']:where(:not([class*='rounded-full'])) {
+  border-radius: 3px;
+}
+
+/* Nothing floats on a shadow: a plate has an edge. */
+[data-design='aforo'] [class*='shadow'] {
+  --tw-shadow: 0 0 #0000;
+}
+
+[data-design='aforo'] [data-money] {
+  font-weight: 600;
+}
+
+/* Focus: a double ring, dark and light, so it is seen on the silt, on a plate and on a button. */
+[data-design='aforo'] :focus-visible {
+  --tw-ring-shadow: 0 0 #0000;
+
+  outline: 3px solid var(--af-focus);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--af-focus-gap),
+    0 0 0 6px var(--af-focus-gap);
+}
+
+[data-design='aforo'] :focus-visible[tabindex='-1'] {
+  outline: none;
+  box-shadow: none;
+}
+
+[data-design='aforo'] :is([class*='animate-focus-bump'], [class*='animate-pulse-scale']) {
+  animation: none;
+}
+
+[data-design='aforo'] .af-soft {
+  color: var(--af-muted);
+  font-weight: 400;
+}
+
+/* --- The two marks: read is solid, calculated is hollow and dashed --- */
+
+[data-design='aforo'] .af-dot {
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+[data-design='aforo'] .af-dot[data-reading='calculated'] {
+  width: 10px;
+  height: 10px;
+  border-style: dashed;
+  background: transparent;
+}
+
+[data-design='aforo'] .af-change-mark {
+  display: inline-block;
+  flex: none;
+  margin-right: 5px;
+  border: 4.5px solid transparent;
+  border-block-width: 0 7px;
+  border-bottom-color: currentcolor;
+  vertical-align: 1px;
+}
+
+[data-design='aforo'] .af-change-mark[data-tone='down'] {
+  border-block-width: 7px 0;
+  border-top-color: currentcolor;
+}
+
+[data-design='aforo'] [data-tone='up'] {
+  color: var(--af-up);
+}
+
+[data-design='aforo'] [data-tone='down'] {
+  color: var(--af-down);
+}

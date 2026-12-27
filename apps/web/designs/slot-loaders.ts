@@ -12,4 +12,5 @@ import type { DesignSlots } from '@/designs/types';
  */
 export const SLOT_LOADERS: Readonly<Record<string, () => Promise<{ slots: DesignSlots }>>> = {
   trazo: () => import('@/designs/trazo/slots'),
+  aforo: () => import('@/designs/aforo/slots'),
 };

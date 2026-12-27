@@ -4498,6 +4498,127 @@
           "card": "Tarjeta de crédito"
         }
       }
+    },
+    "aforo": {
+      "placesLabel": "Lugares",
+      "account": "Tu cuenta",
+      "zero": "Cero",
+      "original": "Original",
+      "places": {
+        "worth": "Patrimonio",
+        "entries": "Movimientos",
+        "accounts": "Cuentas",
+        "shared": "Compartido"
+      },
+      "pages": {
+        "overview": "Resumen",
+        "month": "Mes",
+        "performance": "Rendimiento"
+      },
+      "readings": {
+        "read": "Leído el {date}",
+        "calculated": "Calculado, leído el {date}",
+        "never": "Calculado, sin leer todavía",
+        "pending": "{count, plural, one {# saldo por leer} other {# saldos por leer}}",
+        "pendingLong": "Sin comparar con el saldo real en los últimos {days} días",
+        "allRead": "Todo leído desde el {date}"
+      },
+      "chart": {
+        "asTable": "Ver como tabla",
+        "monthHead": "Mes",
+        "single": "Un solo dato en este período: <figure></figure>, en {date}.",
+        "flat": "Sin cambios: <figure></figure> de {from} a {to}.",
+        "range": "El punto más bajo fue {low} (<lowFigure></lowFigure>) y el más alto, {high} (<highFigure></highFigure>).",
+        "calculatedPoint": "calculado",
+        "read": "Leído",
+        "calculatedSince": "Calculado desde el {date}, la lectura más vieja entre los saldos",
+        "calculatedUnknown": "Calculado: no todos los saldos tienen fecha de lectura",
+        "calculatedNever": "Calculado: ningún saldo se leyó todavía",
+        "calculatedSomeNever": "Calculado: {count, plural, one {# saldo nunca se leyó} other {# saldos nunca se leyeron}}",
+        "cut": "De cerca: la escala no empieza en cero",
+        "month": "En {month} entraron <income></income> y salieron <expenses></expenses>.",
+        "monthOpen": "En lo que va de {month} entraron <income></income> y salieron <expenses></expenses>.",
+        "running": "en curso",
+        "over": "{name}, sobre el cero",
+        "under": "{name}, bajo el cero",
+        "openMonth": "Mes en curso",
+        "allIn": "Todo está en <b>{name}</b>: <figure></figure>.",
+        "climbsMost": "El tramo más largo es <b>{name}</b>: <figure></figure>, el {share} de lo que tenés y debés.",
+        "mostIn": "Lo más grande es <b>{name}</b>: <figure></figure>, el {share} del total."
+      },
+      "hero": {
+        "before": "mes pasado",
+        "notToScale": "no a escala",
+        "enlarged": "×{times}, no a escala",
+        "zero": "Cero",
+        "zeroIn": "Cero en {currency}",
+        "level": "nivel",
+        "gain": "Ganancia de tus inversiones",
+        "flowNote": "Ingresos menos gastos del período elegido",
+        "doubt": "<link>{count, plural, one {# saldo} other {# saldos}} sin leer en los últimos {days} días</link>. El nivel es un cálculo hasta que {count, plural, one {lo compares} other {los compares}} con el saldo real."
+      },
+      "footer": {
+        "more": "Ver más",
+        "liquidity": "Compromisos fijos por <commitments></commitments> sobre ingresos de <income></income> al mes.",
+        "level": {
+          "good": "En buen nivel",
+          "fair": "Al límite",
+          "low": "Fuera de nivel"
+        }
+      },
+      "quick": {
+        "pad": "Teclado del monto",
+        "decimal": "Separador decimal",
+        "erase": "Borrar el último número"
+      },
+      "moment": {
+        "title": "Última lectura",
+        "balance": "Saldo",
+        "before": "Calculado",
+        "after": "Tu saldo real",
+        "difference": "Diferencia",
+        "same": "Calculado y leído: coinciden al centavo",
+        "again": "Ver de nuevo",
+        "done": "Listo"
+      },
+      "calendar": {
+        "commitments": "Por pagar: suscripciones, cuotas y obligaciones",
+        "cardDues": "Por pagar: resúmenes de tarjeta",
+        "paid": "Ya pagado",
+        "overlap": "Lo que se debita de una tarjeta también puede estar en su resumen: por eso los dos montos van separados."
+      },
+      "cycles": {
+        "title": "Cierres y vencimientos",
+        "days": "Cierra el {closing} y vence el {due}",
+        "sameDay": "Cierra y vence el {day}",
+        "close": "Cierre",
+        "due": "Vencimiento",
+        "today": "Hoy"
+      },
+      "auth": {
+        "line": "Todo se mide desde un cero."
+      },
+      "landing": {
+        "question": "¿A qué altura estás hoy?",
+        "gaugeLabel": "Ejemplo con datos inventados: un año de patrimonio que llega a {figure}",
+        "sample": "Un patrimonio de ejemplo, hoy",
+        "debt": "{name}, ×{times}: no a escala",
+        "title": "Leído o calculado, siempre a la vista",
+        "body": "Renly lleva la cuenta con lo que vas anotando. Cada tanto comparás un saldo con el del banco: esa es una lectura, y queda con su fecha.",
+        "read": "Leído",
+        "readMeans": "Lo comparaste con el saldo real, y se ve cuándo.",
+        "calculated": "Calculado",
+        "calculatedMeans": "Sale de tus movimientos desde la última lectura.",
+        "sampleRows": "Ejemplo con datos inventados",
+        "total": "Patrimonio neto",
+        "rows": {
+          "savings": "Caja de ahorro",
+          "wallet": "Billetera virtual",
+          "dollars": "Dólares guardados",
+          "cedears": "CEDEARs",
+          "card": "Tarjeta de crédito"
+        }
+      }
     }
   },
   "apiErrors": {

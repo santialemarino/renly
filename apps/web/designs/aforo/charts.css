@@ -1,0 +1,446 @@
+/*
+ * Aforo: the drawings. One frame for all of them, then the record of levels, the months on either side of
+ * the zero, the climb from the zero to the level, and the shares of a total.
+ */
+
+[data-design='aforo'] div:has(> [data-testid='aforo-chart-composition']) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+}
+
+[data-design='aforo'] div > [data-testid='aforo-chart-distribution'] {
+  flex: 1 1 0;
+}
+
+/* --- The frame --- */
+
+[data-design='aforo'] .af-figure {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+[data-design='aforo'] .af-figure-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px 16px;
+}
+
+[data-design='aforo'] .af-figure-head h3 {
+  margin-right: auto;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+[data-design='aforo'] .af-figure-switch {
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+
+[data-design='aforo'] .af-figure-switch:hover {
+  text-decoration-thickness: 3px;
+}
+
+[data-design='aforo'] .af-figure-switch[aria-pressed='true'] {
+  padding-inline: 10px;
+  background: var(--af-ink);
+  color: var(--af-ground);
+  text-decoration: none;
+}
+
+[data-design='aforo'] .af-figure-summary {
+  max-width: 90ch;
+  margin-bottom: 14px;
+  color: var(--af-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+[data-design='aforo'] .af-figure-summary :is(strong, [data-money]) {
+  color: var(--af-ink);
+  font-weight: 600;
+}
+
+[data-design='aforo'] .af-figure-table {
+  max-height: 420px;
+  overflow: auto;
+}
+
+[data-design='aforo'] .af-figure-empty {
+  display: flex;
+  align-items: flex-end;
+  min-height: 150px;
+  padding: 0 0 14px 14px;
+  border-bottom: 3px solid var(--af-ink);
+  background: repeating-linear-gradient(to top, transparent 0 35px, var(--af-hair) 35px 36px);
+  color: var(--af-muted);
+  font-size: 0.9375rem;
+}
+
+[data-design='aforo'] .af-figure > .af-figure-empty + * {
+  margin-top: 12px;
+}
+
+[data-design='aforo'] .af-stage {
+  position: relative;
+}
+
+[data-design='aforo'] .af-plot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+[data-design='aforo'] .af-plot > svg {
+  display: block;
+  overflow: visible;
+}
+
+[data-design='aforo'] .af-legend {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  gap: 6px 26px;
+  color: var(--af-muted);
+  font-size: 0.8125rem;
+}
+
+[data-design='aforo'] .af-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-design='aforo'] .af-key svg {
+  flex: none;
+  overflow: visible;
+}
+
+/* --- Axes and the plate that says what a point reads --- */
+
+[data-design='aforo'] .af-axis path {
+  stroke: var(--af-hair);
+}
+
+[data-design='aforo'] :is(.af-axis text, .af-axis-date) {
+  fill: var(--af-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+[data-design='aforo'] .af-ground {
+  stroke: var(--af-ink);
+  stroke-width: 3;
+}
+
+[data-design='aforo'] .af-cut {
+  fill: none;
+  stroke: var(--af-ink);
+  stroke-width: 1.5;
+}
+
+[data-design='aforo'] .af-readout {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  padding: 7px 11px;
+  border-radius: 2px;
+  background: var(--af-ink);
+  color: var(--af-ground);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+[data-design='aforo'] .af-readout b {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+[data-design='aforo'] .af-reading-line path {
+  stroke: var(--af-level);
+  stroke-width: 2.5;
+  transition: transform var(--af-quick) var(--af-ease);
+}
+
+[data-design='aforo'] .af-reading-line circle {
+  fill: var(--af-level);
+  stroke: var(--af-ground);
+  stroke-width: 2.5;
+}
+
+/* --- The record of levels --- */
+
+[data-design='aforo'] .af-step {
+  fill: none;
+  stroke: var(--af-ink);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-design='aforo'] .af-step[data-line='calculated'] {
+  stroke-dasharray: 2.5 3.5;
+}
+
+[data-design='aforo'] .af-step[data-line='own'] {
+  stroke: var(--af-line);
+  stroke-width: 1.5;
+}
+
+[data-design='aforo'] :is(.af-riser, .af-drops) {
+  fill: none;
+  stroke: var(--af-ink);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-design='aforo'] .af-drops {
+  stroke: var(--af-line);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+[data-design='aforo'] .af-point {
+  fill: var(--af-ink);
+  stroke: var(--af-ink);
+  stroke-width: 2;
+}
+
+[data-design='aforo'] .af-point[data-line='calculated'] {
+  fill: var(--af-ground);
+}
+
+/* The pen of the gauge writes from left to right, a month at a time. The zero and the scale never wait. */
+@keyframes af-write {
+  from {
+    clip-path: inset(-20px 100% -20px 0);
+  }
+
+  to {
+    clip-path: inset(-20px -20px -20px 0);
+  }
+}
+
+[data-design='aforo'] .af-record[data-draw] {
+  animation: af-write 900ms steps(var(--af-steps, 12), end);
+}
+
+[data-design='aforo'] .af-record[data-again] {
+  animation-duration: 420ms;
+}
+
+/* --- The months, over and under the zero --- */
+
+@keyframes af-tide {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+[data-design='aforo'] .af-tide[data-draw] {
+  animation: af-tide var(--af-travel-time) var(--af-spring) calc(var(--af-step) * 35ms) backwards;
+}
+
+[data-design='aforo'] .af-bar[data-tone='in'] {
+  fill: var(--af-up);
+}
+
+[data-design='aforo'] .af-bar[data-tone='out'] {
+  stroke: var(--af-ink);
+  stroke-width: 1.5;
+}
+
+[data-design='aforo'] .af-tide[data-open] .af-bar {
+  stroke-dasharray: 3 3;
+}
+
+[data-design='aforo'] .af-tide[data-open] .af-bar[data-tone='in'] {
+  fill: color-mix(in srgb, var(--af-up) 30%, transparent);
+  stroke: var(--af-up);
+  stroke-width: 1.5;
+}
+
+[data-design='aforo'] .af-hatch {
+  fill: var(--af-ink);
+}
+
+[data-design='aforo'] .af-hatch[data-tone='loss'] {
+  fill: var(--af-down);
+}
+
+[data-design='aforo'] .af-pick {
+  fill: var(--af-hover);
+}
+
+[data-design='aforo'] .af-key-block {
+  flex: none;
+  width: 22px;
+  height: 11px;
+}
+
+[data-design='aforo'] .af-key-block[data-tone='in'] {
+  background: var(--af-up);
+}
+
+[data-design='aforo'] .af-key-block[data-tone='out'] {
+  border: 1.5px solid var(--af-ink);
+  background: repeating-linear-gradient(-55deg, var(--af-ink) 0 1.5px, transparent 1.5px 5px);
+}
+
+[data-design='aforo'] .af-key-block[data-tone='open'] {
+  border: 1.5px dashed var(--af-line);
+}
+
+/* --- From the zero to the level --- */
+
+[data-design='aforo']
+  :is(.af-climb li, .af-climb-ruler, .af-share-row, .af-shares li, .af-shares-ruler) {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) minmax(150px, max-content);
+  align-items: center;
+  gap: 0 20px;
+}
+
+[data-design='aforo'] :is(.af-climb-ruler, .af-shares-ruler) > .af-lying {
+  grid-column: 2;
+}
+
+[data-design='aforo'] :is(.af-climb, .af-shares) li {
+  position: relative;
+  min-height: 52px;
+  border-bottom: 1px solid var(--af-hair);
+}
+
+[data-design='aforo'] :is(.af-climb-name, .af-share-name) {
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+[data-design='aforo'] :is(.af-climb-name, .af-share-name) > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--af-muted);
+  font-size: 0.8125rem;
+}
+
+[data-design='aforo'] :is(.af-climb-value, .af-share-value) {
+  text-align: right;
+}
+
+[data-design='aforo'] :is(.af-climb-value, .af-share-value) > span:last-child {
+  display: block;
+  color: var(--af-muted);
+  font-size: 0.8125rem;
+}
+
+[data-design='aforo'] :is(.af-climb-track, .af-share-track) {
+  position: relative;
+  align-self: stretch;
+}
+
+[data-design='aforo'] :is(.af-climb-track, .af-share-track) i {
+  position: absolute;
+  top: 15px;
+  bottom: 15px;
+  min-width: 3px;
+  background: var(--af-ink);
+}
+
+[data-design='aforo'] .af-climb-track i[data-kind='cash'] {
+  background: var(--af-cash);
+}
+
+[data-design='aforo'] .af-climb-track i[data-kind='investment'] {
+  background: var(--af-invested);
+}
+
+[data-design='aforo'] .af-climb-track i[data-kind='receivable'] {
+  border: 1.5px solid var(--af-ink);
+  background: var(--af-ground);
+}
+
+[data-design='aforo'] .af-climb-track i[data-kind='owed'] {
+  border: 1.5px solid var(--af-down);
+  background: repeating-linear-gradient(-55deg, var(--af-down) 0 1.5px, transparent 1.5px 6px);
+}
+
+/* Where the step before ended, carried down to where this one starts. */
+[data-design='aforo'] .af-climb-track b {
+  position: absolute;
+  top: -15px;
+  height: 30px;
+  border-left: 1.5px solid var(--af-ink);
+}
+
+@keyframes af-reach {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+[data-design='aforo'] :is(.af-climb, .af-shares)[data-draw] li i:not(.af-dot) {
+  transform-origin: left;
+  animation: af-reach var(--af-travel-time) var(--af-spring) calc(var(--af-step) * 70ms) backwards;
+}
+
+[data-design='aforo'] .af-climb[data-draw] li i[data-kind='owed'] {
+  transform-origin: right;
+}
+
+/* --- The shares of a total --- */
+
+[data-design='aforo'] .af-share-track i {
+  background: var(--af-line);
+}
+
+[data-design='aforo'] .af-share-track i[data-top] {
+  background: var(--af-level);
+}
+
+@container (max-width: 620px) {
+  [data-design='aforo'] :is(.af-climb li, .af-shares li) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 9px 8px;
+  }
+
+  [data-design='aforo'] :is(.af-climb-ruler, .af-shares-ruler) {
+    display: block;
+  }
+
+  [data-design='aforo'] :is(.af-climb-track, .af-share-track) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 16px;
+    margin-top: 6px;
+  }
+
+  [data-design='aforo'] :is(.af-climb-track, .af-share-track) i {
+    top: 0;
+    bottom: 0;
+  }
+
+  [data-design='aforo'] .af-climb-track b {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design='aforo'] :is(.af-record, .af-tide)[data-draw],
+  [data-design='aforo'] :is(.af-climb, .af-shares)[data-draw] li i {
+    animation: none;
+  }
+}

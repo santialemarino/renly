@@ -1,0 +1,863 @@
+/*
+ * Aforo: what this design's slots draw on every page. The bar, the pages under it, the account menu, the
+ * page's title, the staff every reading is taken on, an empty one, and the way in.
+ */
+
+/* --- Frame --- */
+
+/* While the places are along the bottom edge, whatever else sits there sits above them. */
+[data-design='aforo']:has(.af-shell) {
+  --af-dock: 0px;
+
+  scroll-padding-block: 84px calc(var(--af-dock) + 16px);
+}
+
+[data-design='aforo'] .af-shell {
+  --af-gutter: clamp(16px, 2.8vw, 48px);
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding-bottom: var(--af-dock);
+}
+
+[data-design='aforo'] .af-shell > main > [class~='p-8'] {
+  padding: 26px var(--af-gutter) 72px;
+}
+
+[data-design='aforo']
+  :is([data-testid='cookie-consent'], [data-sonner-toaster][data-y-position='bottom']) {
+  bottom: var(--af-dock, 0px);
+}
+
+[data-design='aforo'] [data-sonner-toaster][data-y-position='bottom'] {
+  bottom: calc(var(--af-dock, 0px) + 16px);
+}
+
+/* --- The name --- */
+
+[data-design='aforo'] .af-wordmark {
+  position: relative;
+  display: inline-block;
+  color: var(--af-ink);
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+[data-design='aforo'] .af-wordmark[data-size='sm'] {
+  font-size: 1.5rem;
+}
+
+[data-design='aforo'] .af-wordmark[data-size='lg'] {
+  font-size: clamp(3.5rem, 7vw, 6rem);
+}
+
+[data-design='aforo'] .af-wordmark-word {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+/* The target is a thumb's size; the name is not. */
+[data-design='aforo'] a.af-wordmark::after {
+  content: '';
+  position: absolute;
+  inset: -8px -10px;
+}
+
+[data-design='aforo'] .af-letter {
+  width: auto;
+  height: 0.514em;
+  margin-right: -0.012em;
+  overflow: visible;
+}
+
+[data-design='aforo'] .af-letter-stem {
+  fill: currentcolor;
+}
+
+[data-design='aforo'] .af-letter-arm {
+  fill: var(--af-level);
+}
+
+/* --- The bar --- */
+
+[data-design='aforo'] .af-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  min-height: 66px;
+  padding: 0 calc(var(--af-gutter) - 10px) 0 var(--af-gutter);
+  gap: 6px 14px;
+  border-top: 3px solid var(--af-ink);
+  border-bottom: 1.5px solid var(--af-ink);
+  background: var(--af-silt);
+}
+
+[data-design='aforo'] .af-places {
+  display: flex;
+  align-self: stretch;
+  margin-left: 16px;
+  gap: 2px;
+}
+
+[data-design='aforo'] .af-places a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-inline: 11px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+[data-design='aforo'] .af-places a:hover {
+  background: var(--af-hover);
+}
+
+[data-design='aforo'] .af-places a[aria-current] {
+  font-weight: 700;
+}
+
+[data-design='aforo'] .af-places a[aria-current]::after {
+  content: '';
+  position: absolute;
+  inset: auto 11px -1.5px;
+  height: 5px;
+  background: var(--af-level);
+}
+
+[data-design='aforo'] .af-balances {
+  display: none;
+  align-items: center;
+  min-height: 44px;
+  gap: 7px;
+  color: var(--af-ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--af-line);
+  text-underline-offset: 5px;
+  white-space: nowrap;
+}
+
+[data-design='aforo'] .af-balances:hover {
+  text-decoration-color: currentcolor;
+}
+
+[data-design='aforo'] .af-zero-control {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 9px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+[data-design='aforo'] .af-choice {
+  display: inline-flex;
+  border: 1.5px solid var(--af-ink);
+  border-radius: 3px;
+}
+
+[data-design='aforo'] .af-choice > button {
+  min-width: 44px;
+  height: 35px;
+  padding-inline: 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[data-design='aforo'] .af-choice > button + button {
+  border-left: 1.5px solid var(--af-ink);
+}
+
+[data-design='aforo'] .af-choice > button:hover {
+  background: var(--af-hover);
+}
+
+[data-design='aforo'] .af-choice > button[aria-pressed='true'] {
+  background: var(--af-ink);
+  color: var(--af-ground);
+}
+
+[data-design='aforo'] .af-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding-inline: 14px 18px;
+  gap: 7px;
+  border-radius: 3px;
+  background: var(--af-level);
+  color: var(--af-on-level);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform var(--af-quick) var(--af-ease);
+}
+
+[data-design='aforo'] .af-add:hover {
+  background: var(--af-level-hover);
+  color: var(--af-on-level-hover);
+}
+
+[data-design='aforo'] .af-add:active {
+  transform: translateY(2px);
+}
+
+[data-design='aforo'] .af-add svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.6;
+}
+
+[data-design='aforo'] :is(.af-icon-button, .af-bar [data-testid='notification-bell']) {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 3px;
+  color: var(--af-ink);
+  cursor: pointer;
+}
+
+[data-design='aforo'] .af-bar [data-testid='notification-bell'] {
+  margin-right: -12px;
+}
+
+[data-design='aforo'] :is(.af-icon-button, .af-bar [data-testid='notification-bell']):hover,
+[data-design='aforo']
+  :is(.af-icon-button, .af-bar [data-testid='notification-bell'])[data-state='open'] {
+  background: var(--af-hover);
+}
+
+[data-design='aforo'] :is(.af-icon-button, .af-bar [data-testid='notification-bell']) svg {
+  width: 21px;
+  height: 21px;
+  color: inherit;
+  stroke-width: 2;
+}
+
+[data-design='aforo'] .af-icon-button[data-active]::after {
+  content: '';
+  position: absolute;
+  inset: auto 9px 2px;
+  height: 4px;
+  background: var(--af-level);
+}
+
+[data-design='aforo'] .af-bar [data-testid='notification-bell'] > span {
+  top: 8px;
+  right: 8px;
+  width: 10px;
+  height: 10px;
+  background: var(--af-down);
+  box-shadow: 0 0 0 2px var(--af-silt);
+}
+
+/* From the bar it drops under its button, where there is room. */
+[data-design='aforo']
+  [data-slot='popover-content'][data-testid='notification-panel'][data-side='left'] {
+  position: relative;
+  top: 54px;
+  left: 50px;
+}
+
+/* --- The pages of a place --- */
+
+[data-design='aforo'] .af-pages-row {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 4px calc(var(--af-gutter) - 10px);
+  gap: 0 4px;
+  border-bottom: 1px solid var(--af-hair);
+}
+
+[data-design='aforo'] .af-pages-row > * {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 10px;
+  color: var(--af-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+[data-design='aforo'] .af-pages-row > *:hover {
+  color: var(--af-ink);
+}
+
+[data-design='aforo'] .af-pages-row > :is(:hover, [aria-current='page'])::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px 8px;
+  height: 1.5px;
+  background: var(--af-line);
+}
+
+[data-design='aforo'] .af-pages-row > [aria-current='page'] {
+  color: var(--af-ink);
+  font-weight: 700;
+}
+
+[data-design='aforo'] .af-pages-row > [aria-current='page']::after {
+  height: 3px;
+  background: var(--af-level);
+}
+
+[data-design='aforo'] .af-pages-row > button {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+[data-design='aforo'] .af-pages-fold {
+  display: none;
+  border-bottom: 1px solid var(--af-hair);
+}
+
+[data-design='aforo'] .af-pages-fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding-inline: var(--af-gutter);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+[data-design='aforo'] .af-pages-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+[data-design='aforo'] .af-pages-fold summary svg {
+  width: 20px;
+  transition: transform var(--af-quick) var(--af-ease);
+}
+
+[data-design='aforo'] .af-pages-fold[open] summary svg {
+  transform: rotate(180deg);
+}
+
+[data-design='aforo'] .af-pages-fold a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--af-gutter);
+  border-top: 1px solid var(--af-hair);
+  background: var(--af-plate);
+}
+
+[data-design='aforo'] .af-pages-fold a[aria-current='page'] {
+  box-shadow: inset 5px 0 0 var(--af-level);
+  font-weight: 700;
+}
+
+/* --- The account menu --- */
+
+[data-design='aforo'] .af-menu {
+  width: 500px;
+  max-width: calc(100vw - 32px);
+  max-height: min(var(--radix-popover-content-available-height, 82dvh), 82dvh);
+  padding: 16px 20px 8px;
+  gap: 0;
+  overflow-y: auto;
+}
+
+[data-design='aforo'] [data-slot='sheet-content'].af-menu {
+  width: 100%;
+  max-width: none;
+  padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+}
+
+[data-design='aforo'] .af-menu-title {
+  padding-bottom: 14px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+[data-design='aforo'] .af-menu-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 28px;
+}
+
+[data-design='aforo'] .af-menu-group {
+  padding-bottom: 16px;
+}
+
+[data-design='aforo'] .af-menu-group h2 {
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid var(--af-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+[data-design='aforo'] .af-menu-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--af-hair);
+  font-size: 0.9375rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-design='aforo'] .af-menu-row:hover {
+  background: var(--af-hover);
+}
+
+[data-design='aforo'] .af-menu-row[aria-current] {
+  box-shadow: inset 4px 0 0 var(--af-level);
+  font-weight: 700;
+}
+
+[data-design='aforo'] .af-menu-row[aria-current]:focus-visible {
+  box-shadow: 0 0 0 6px var(--af-focus-gap);
+}
+
+[data-design='aforo'] .af-menu-leave {
+  color: var(--af-down);
+  font-weight: 600;
+}
+
+[data-design='aforo'] .af-menu-leave:disabled {
+  color: var(--af-muted);
+}
+
+/* --- The page's title --- */
+
+[data-design='aforo'] .af-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+}
+
+[data-design='aforo'] .af-page-header h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+[data-design='aforo'] .af-page-header h2 {
+  flex-basis: 100%;
+  color: var(--af-muted);
+  font-size: 0.9375rem;
+}
+
+/* --- The staff --- */
+
+[data-design='aforo'] .af-staff {
+  position: relative;
+  width: 96px;
+  overflow: hidden;
+  background: var(--af-rod);
+}
+
+[data-design='aforo'] .af-staff svg {
+  display: block;
+  width: 100%;
+}
+
+[data-design='aforo'] .af-staff::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-inline: 1px solid var(--af-rod-edge);
+}
+
+[data-design='aforo'] .af-staff-reached {
+  fill: var(--af-rod-ink);
+}
+
+[data-design='aforo'] .af-staff-beyond {
+  fill: var(--af-rod-soft);
+}
+
+[data-design='aforo'] .af-staff-under {
+  fill: var(--af-under);
+}
+
+[data-design='aforo'] .af-staff-ticks {
+  fill: var(--af-under-ink);
+}
+
+[data-design='aforo'] .af-staff > span {
+  position: absolute;
+  right: 9px;
+  color: var(--af-rod-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 24px;
+  transform: translateY(-26px);
+}
+
+[data-design='aforo'] .af-staff > span[data-under] {
+  color: var(--af-under-ink);
+  font-size: 0.8125rem;
+}
+
+/* The two lines every reading hangs from. */
+[data-design='aforo'] :is(.af-level, .af-zero) {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 3px;
+  margin-top: -1.5px;
+  pointer-events: none;
+}
+
+[data-design='aforo'] .af-level {
+  background: var(--af-level);
+}
+
+[data-design='aforo'] .af-zero {
+  background: var(--af-ink);
+}
+
+/* --- Laid on its side --- */
+
+[data-design='aforo'] .af-lying {
+  position: relative;
+  height: 32px;
+}
+
+[data-design='aforo'] .af-lying svg {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 14px;
+  border-bottom: 1.5px solid var(--af-ink);
+  overflow: visible;
+}
+
+[data-design='aforo'] .af-lying path {
+  fill: none;
+  stroke: var(--af-ink);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-design='aforo'] .af-lying > span {
+  position: absolute;
+  top: 0;
+  color: var(--af-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+[data-design='aforo'] .af-lying > span[data-zero] {
+  color: var(--af-ink);
+}
+
+/* Off the edge, a number would be cut. */
+[data-design='aforo'] .af-lying > span[style*='left: 0%'] {
+  transform: none;
+}
+
+/* --- Nothing yet --- */
+
+[data-design='aforo'] .af-empty {
+  display: flex;
+  align-items: flex-end;
+  padding: 24px 20px 0;
+  margin-bottom: 20px;
+  gap: 20px;
+  border-bottom: 3px solid var(--af-ink);
+}
+
+[data-design='aforo'] .af-empty-staff {
+  flex: none;
+  border-inline: 1px solid var(--af-rod-edge);
+  background: var(--af-rod);
+}
+
+[data-design='aforo'] .af-empty-staff path {
+  fill: var(--af-rod-soft);
+}
+
+[data-design='aforo'] .af-empty-words {
+  align-self: center;
+  max-width: 62ch;
+  padding-bottom: 14px;
+  color: var(--af-muted);
+}
+
+[data-design='aforo'] .af-empty-title {
+  display: flex;
+  align-items: center;
+  margin-bottom: 3px;
+  gap: 8px;
+  color: var(--af-ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+[data-design='aforo'] .af-empty-title svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* --- The way in --- */
+
+[data-design='aforo'] .af-auth {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  align-items: center;
+  min-height: 100svh;
+  padding: 40px clamp(32px, 8vw, 128px) 40px calc(clamp(32px, 6vw, 96px) + 132px);
+  gap: 40px clamp(40px, 7vw, 120px);
+  overflow: clip;
+  background: var(--af-silt);
+}
+
+[data-design='aforo'] .af-auth-staff {
+  position: absolute;
+  bottom: 0;
+  left: clamp(32px, 6vw, 96px);
+}
+
+/* The zero runs the whole width, under everything. */
+[data-design='aforo'] .af-auth::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 88px;
+  left: 0;
+  height: 3px;
+  background: var(--af-ink);
+}
+
+[data-design='aforo'] .af-auth-lead {
+  display: grid;
+  gap: 18px;
+}
+
+[data-design='aforo'] .af-auth-lead p {
+  max-width: 14ch;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+[data-design='aforo'] .af-auth-plate {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  border-top: 3px solid var(--af-ink);
+  background: var(--af-plate);
+}
+
+[data-design='aforo'] .af-auth-plate [data-slot='card'] {
+  padding: 28px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+
+/* --- Widths --- */
+
+@media (min-width: 1240px) {
+  [data-design='aforo'] .af-balances {
+    display: inline-flex;
+  }
+}
+
+/* The four places and the one action go to the bottom edge, under the thumb. */
+@media (max-width: 1000px) {
+  [data-design='aforo']:has(.af-shell) {
+    --af-dock: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  [data-design='aforo'] .af-places {
+    position: fixed;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 72px repeat(2, minmax(0, 1fr));
+    height: var(--af-dock);
+    padding: 0 4px env(safe-area-inset-bottom);
+    margin: 0;
+    gap: 0;
+    border-top: 1.5px solid var(--af-ink);
+    background: var(--af-silt);
+  }
+
+  [data-design='aforo'] .af-places a {
+    justify-content: center;
+    padding-inline: 2px;
+    font-size: 0.8125rem;
+  }
+
+  [data-design='aforo'] .af-places a:nth-child(3) {
+    grid-column: 4;
+  }
+
+  [data-design='aforo'] .af-places a[aria-current]::after {
+    inset: -1.5px 8px auto;
+  }
+
+  [data-design='aforo'] .af-add {
+    position: fixed;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    left: 50%;
+    z-index: 1;
+    width: 56px;
+    height: 48px;
+    padding: 0;
+    margin-left: -28px;
+  }
+
+  [data-design='aforo'] .af-add > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-design='aforo'] .af-add svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1000px) {
+  [data-design='aforo'] .af-balances {
+    display: inline-flex;
+    margin-left: 12px;
+  }
+}
+
+@media (max-width: 899px) {
+  [data-design='aforo'] .af-auth {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    justify-items: center;
+    padding: 32px 24px 120px 120px;
+  }
+
+  [data-design='aforo'] .af-auth-staff {
+    left: 16px;
+  }
+
+  [data-design='aforo'] .af-auth-lead,
+  [data-design='aforo'] .af-auth-plate {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  [data-design='aforo'] .af-auth-lead p {
+    max-width: none;
+  }
+}
+
+@media (max-width: 639px) {
+  [data-design='aforo'] .af-bar {
+    min-height: 58px;
+    gap: 4px 10px;
+  }
+
+  [data-design='aforo'] .af-bar [data-testid='notification-bell'] {
+    margin-right: -10px;
+  }
+
+  /* Only its first letter has room; the whole name is still there for a screen reader. */
+  [data-design='aforo'] .af-bar .af-wordmark-word > span {
+    display: none;
+  }
+
+  [data-design='aforo'] .af-bar .af-letter {
+    height: 26px;
+  }
+
+  [data-design='aforo'] .af-shell > main > [class~='p-8'] {
+    padding-block: 18px 40px;
+  }
+
+  [data-design='aforo'] .af-pages-row[data-many] {
+    display: none;
+  }
+
+  [data-design='aforo'] .af-pages-fold {
+    display: block;
+  }
+
+  [data-design='aforo'] .af-menu-row {
+    min-height: 46px;
+  }
+
+  [data-design='aforo'] .af-choice > button {
+    height: 41px;
+  }
+
+  [data-design='aforo'] .af-page-header h1 {
+    font-size: 1.25rem;
+  }
+
+  [data-design='aforo'] .af-auth {
+    align-content: start;
+    padding: 28px 16px 120px;
+  }
+
+  [data-design='aforo'] .af-auth-staff {
+    display: none;
+  }
+
+  [data-design='aforo'] .af-auth-plate [data-slot='card'] {
+    padding: 22px 16px;
+  }
+}
+
+/* The longest place names need the button's own margins to stay apart. */
+@media (max-width: 430px) {
+  [data-design='aforo'] .af-places {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) 58px repeat(2, minmax(0, 1fr));
+    padding-inline: 2px;
+  }
+
+  [data-design='aforo'] .af-places a {
+    padding-inline: 0;
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 359px) {
+  [data-design='aforo'] .af-zero-control > span {
+    display: none;
+  }
+
+  [data-design='aforo'] .af-places a {
+    font-size: 0.6875rem;
+    letter-spacing: -0.01em;
+  }
+}

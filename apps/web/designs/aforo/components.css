@@ -1,0 +1,1255 @@
+/*
+ * Aforo: the shared components, in every state. The hooks are the `data-slot`, `data-variant` and
+ * `data-state` attributes and the ARIA roles the components already carry; a control inside a form takes
+ * the form's own `data-slot`, so those are matched by role or by tag.
+ */
+
+/* --- Buttons: a filled block to act, an inked edge for the rest --- */
+
+[data-design='aforo']
+  :is(button, a)[data-size][data-variant]:not([data-slot^='toggle'], [data-day]) {
+  gap: 7px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  transition: transform var(--af-quick) var(--af-ease);
+}
+
+[data-design='aforo'] :is(button, a)[data-size='default'][data-variant]:not([data-slot^='toggle']) {
+  height: 40px;
+  padding-inline: 16px;
+}
+
+[data-design='aforo'] :is(button, a)[data-size='lg'][data-variant]:not([data-slot^='toggle']) {
+  height: 46px;
+  padding-inline: 20px;
+}
+
+[data-design='aforo'] :is(button, a)[data-size='sm'][data-variant]:not([data-slot^='toggle']) {
+  height: 36px;
+  padding-inline: 13px;
+  font-size: 0.875rem;
+}
+
+[data-design='aforo']
+  :is(button, a)[data-size='icon'][data-variant]:not([data-slot^='toggle'], [data-day]) {
+  width: 36px;
+  height: 36px;
+}
+
+[data-design='aforo']
+  :is(button, a)[data-size][data-variant]:not([data-slot^='toggle'], [data-day]):active {
+  transform: translateY(2px);
+}
+
+[data-design='aforo'] :is(button, a)[data-size][data-variant='default']:not([data-day]):hover {
+  background: var(--af-level-hover);
+  color: var(--af-on-level-hover);
+}
+
+[data-design='aforo'] [data-size][data-variant='destructive'] {
+  background: var(--af-down);
+  color: var(--af-ground);
+}
+
+[data-design='aforo'] [data-size][data-variant='destructive']:hover {
+  background: var(--danger-solid-hover);
+}
+
+[data-design='aforo']
+  :is(button, a)[data-size][data-variant='outline']:not(
+    [data-picker],
+    [role='combobox'],
+    [aria-pressed],
+    [data-slot='pagination-link'],
+    [data-slot^='toggle']
+  ) {
+  border: 1.5px solid var(--af-ink);
+  background: transparent;
+  color: var(--af-ink);
+}
+
+[data-design='aforo']
+  :is(button, a)[data-size][data-variant='outline']:not(
+    [data-picker],
+    [role='combobox'],
+    [aria-pressed],
+    [data-slot='pagination-link'],
+    [data-slot^='toggle']
+  ):is(:hover, [aria-expanded='true']) {
+  background: var(--af-press);
+}
+
+[data-design='aforo'] [data-size][data-variant='ghost']:hover {
+  background: var(--af-press);
+  color: inherit;
+}
+
+[data-design='aforo'] [data-size][data-variant='ghost'][class*='hover:text-destructive']:hover {
+  color: var(--af-down);
+}
+
+[data-design='aforo'] [data-size][data-variant='link'] {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+
+[data-design='aforo'] [data-size][data-variant='link']:hover {
+  text-decoration-thickness: 3px;
+}
+
+/* The way past the bar, for a keyboard: nowhere until it is reached. */
+[data-design='aforo']
+  [data-testid='skip-link'][data-size='default'][data-variant='outline']:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+}
+
+[data-design='aforo'] [data-testid='skip-link'][data-size='default'][data-variant='outline']:focus {
+  position: fixed;
+  background: var(--af-plate);
+}
+
+/* Not available: the block is emptied and its edge dashed. */
+[data-design='aforo']
+  :is(button, a)[data-size][data-variant]:not([data-slot^='toggle'], [data-day]):disabled {
+  border: 1.5px dashed var(--af-line);
+  background: transparent;
+  color: var(--af-muted);
+  opacity: 1;
+}
+
+[data-design='aforo']
+  [data-size]:is([data-variant='ghost'], [data-variant='link']):not([data-day]):disabled {
+  border-color: transparent;
+  opacity: 0.55;
+}
+
+/* --- Badges: a small plate with an edge --- */
+
+[data-design='aforo'] [data-slot='badge'] {
+  padding: 1px 7px;
+  border: 1px solid currentcolor;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--af-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+[data-design='aforo']
+  [data-slot='badge']:is(
+    [data-variant='outline'],
+    [data-variant='secondary'],
+    [data-variant='square']
+  ) {
+  border-color: var(--af-line);
+  color: var(--af-muted);
+}
+
+[data-design='aforo'] [data-slot='badge'][data-variant='destructive'],
+[data-design='aforo'] [data-slot='badge']:is([class*='text-danger'], [class*='text-destructive']) {
+  border-color: currentcolor;
+  color: var(--af-down);
+}
+
+[data-design='aforo'] [data-slot='badge'][class*='text-success'] {
+  border-color: currentcolor;
+  color: var(--af-up);
+}
+
+[data-design='aforo'] [data-slot='badge'][class*='text-warning'] {
+  border: 1px dashed currentcolor;
+  color: var(--af-warn);
+}
+
+/* --- Fields --- */
+
+[data-design='aforo'] :is([data-slot='label'], [data-slot='form-label']) {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+[data-design='aforo'] [data-slot='form-label'][data-error='true'] {
+  color: var(--af-down);
+}
+
+[data-design='aforo'] div:has(> input:is([data-slot='input'], [data-slot='form-control'])) {
+  height: 42px;
+  border: 1.5px solid var(--af-line);
+  background: var(--af-plate);
+  box-shadow: none;
+  transition: none;
+}
+
+[data-design='aforo'][data-theme='dark']
+  div:has(> input:is([data-slot='input'], [data-slot='form-control'])),
+[data-design='aforo'][data-theme='dark'] textarea,
+[data-design='aforo'][data-theme='dark']
+  :is(button[data-picker], button[role='combobox'])[data-variant='outline'] {
+  --af-plate: var(--af-ground);
+}
+
+[data-design='aforo'] div:has(> input:is([data-slot='input'], [data-slot='form-control'])):hover {
+  border-color: var(--af-ink);
+}
+
+[data-design='aforo'] div:has(> input:is([data-slot='input'], [data-slot='form-control']):focus),
+[data-design='aforo']
+  div:has(> input:is([data-slot='input'], [data-slot='form-control'])):has(button:focus-visible) {
+  border-color: var(--af-ink);
+  outline: 3px solid var(--af-focus);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--af-focus-gap),
+    0 0 0 6px var(--af-focus-gap);
+}
+
+[data-design='aforo'] input:is([data-slot='input'], [data-slot='form-control']) {
+  font-size: 0.9375rem;
+}
+
+[data-design='aforo'] input:is([data-slot='input'], [data-slot='form-control']):focus-visible,
+[data-design='aforo'] [data-close-kind='field']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+[data-design='aforo'] :is(input, textarea)::placeholder {
+  color: var(--af-muted);
+  opacity: 1;
+}
+
+/* A figure nobody may type over keeps only a dashed line under it. */
+[data-design='aforo']
+  div:has(> input:is([data-slot='input'], [data-slot='form-control']):read-only) {
+  border-color: transparent;
+  border-bottom: 1.5px dashed var(--af-line);
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-design='aforo'] div:has(> input:is([data-slot='input'], [data-slot='form-control']):disabled),
+[data-design='aforo'] textarea:disabled {
+  border-style: dashed;
+  border-color: var(--af-line);
+  background: transparent;
+}
+
+[data-design='aforo'] :is(input, textarea):disabled {
+  color: var(--af-muted);
+  opacity: 1;
+}
+
+[data-design='aforo'] div:has(> input[aria-invalid='true']),
+[data-design='aforo'] textarea[aria-invalid='true'],
+[data-design='aforo'] button[aria-invalid='true'][data-variant='outline'] {
+  border: 2px solid var(--af-down);
+}
+
+[data-design='aforo'] textarea {
+  padding: 9px 12px;
+  border: 1.5px solid var(--af-line);
+  background: var(--af-plate);
+  box-shadow: none;
+  font-size: 0.9375rem;
+  transition: none;
+}
+
+[data-design='aforo'] textarea:hover {
+  border-color: var(--af-ink);
+}
+
+/* The pickers: a button that is a field. */
+[data-design='aforo']
+  button[data-size][data-variant='outline']:is([data-picker], [role='combobox']) {
+  height: 42px;
+  padding-inline: 12px;
+  border: 1.5px solid var(--af-line);
+  background: var(--af-plate);
+  color: var(--af-muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+[data-design='aforo']
+  button[data-size][data-variant='outline']:is([data-picker], [role='combobox']):not(
+    [class~='text-muted-foreground']
+  ) {
+  color: var(--af-ink);
+}
+
+[data-design='aforo']
+  button[data-size][data-variant='outline']:is([data-picker], [role='combobox']):is(
+    :hover,
+    [aria-expanded='true']
+  ) {
+  border-color: var(--af-ink);
+  background: var(--af-plate);
+}
+
+[data-design='aforo']
+  button[data-size][data-variant='outline']:is([data-picker], [role='combobox']):active {
+  transform: none;
+}
+
+[data-design='aforo']
+  button[data-size][data-variant='outline']:is([data-picker], [role='combobox']):has(
+    > .lucide-chevron-down
+  ) {
+  justify-content: space-between;
+}
+
+[data-design='aforo'] button[data-size][data-variant='outline'] svg[class~='text-brand'] {
+  color: var(--af-muted);
+}
+
+/* Two actions side by side keep their words whole, and go one under the other when they must. */
+[data-design='aforo'] [data-testid='entity-list-toolbar'] > div {
+  flex-wrap: wrap;
+}
+
+[data-design='aforo'] [data-testid='entity-list-toolbar'] > div > button {
+  min-width: max-content;
+}
+
+/* The search that opens a list is the same field. */
+[data-design='aforo'] button:has(> .lucide-search) {
+  height: 42px;
+  border: 1.5px solid var(--af-line);
+  background: var(--af-plate);
+  font-size: 0.9375rem;
+}
+
+[data-design='aforo'] button:has(> .lucide-search):hover {
+  border-color: var(--af-ink);
+}
+
+[data-design='aforo'] :is([data-slot='form-message'], [data-slot='form-error']) {
+  color: var(--af-down);
+  font-weight: 500;
+}
+
+[data-design='aforo'] [role='checkbox'] {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--af-line);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--af-on-level);
+}
+
+[data-design='aforo'] [role='checkbox']:hover {
+  border-color: var(--af-ink);
+}
+
+[data-design='aforo'] [role='checkbox'][data-state='checked'] {
+  border-color: var(--af-level);
+  background: var(--af-level);
+  color: var(--af-on-level);
+}
+
+[data-design='aforo'] [data-slot='checkbox-indicator'] {
+  opacity: 1;
+  scale: none;
+}
+
+[data-design='aforo'] [data-slot='checkbox-indicator'] svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 3.4;
+}
+
+[data-design='aforo'] [role='checkbox'][aria-invalid='true'] {
+  border-color: var(--af-down);
+}
+
+[data-design='aforo'] [role='checkbox']:disabled {
+  border-style: dashed;
+  border-color: var(--af-line);
+  background: transparent;
+  color: var(--af-muted);
+}
+
+/* A slide: the weight runs from one stop to the other. */
+[data-design='aforo'] [role='switch'] {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  border: 1.5px solid var(--af-line);
+  border-radius: 3px;
+  background: transparent;
+}
+
+[data-design='aforo'] [role='switch']:hover {
+  border-color: var(--af-ink);
+}
+
+[data-design='aforo'] [role='switch'][data-state='checked'] {
+  border-color: var(--af-level);
+  background: var(--af-level);
+}
+
+[data-design='aforo'] [data-slot='switch-thumb'] {
+  width: 15px;
+  height: 15px;
+  border-radius: 1px;
+  background: var(--af-line);
+  transition: translate var(--af-quick) var(--af-ease);
+}
+
+[data-design='aforo'] [role='switch'] [data-slot='switch-thumb'][data-state='checked'] {
+  background: var(--af-on-level);
+  translate: 18px 0;
+}
+
+[data-design='aforo'] [role='switch']:disabled {
+  border-style: dashed;
+  border-color: var(--af-line);
+  background: transparent;
+  opacity: 1;
+}
+
+[data-design='aforo'] [role='switch']:disabled [data-slot='switch-thumb'] {
+  background: var(--af-line);
+}
+
+/* --- One of several: divisions of one bordered bar, the chosen one filled --- */
+
+[data-design='aforo'] [data-slot='toggle-group'],
+[data-design='aforo'] [role='group']:has(> button[data-variant][aria-pressed]) {
+  height: auto;
+  padding: 0;
+  gap: 0;
+  border: 1.5px solid var(--af-ink);
+  border-radius: 3px;
+  overflow: visible;
+  background: transparent;
+}
+
+[data-design='aforo'] [data-slot='toggle-group-item'],
+[data-design='aforo'] [data-slot='toggle'],
+[data-design='aforo'] button[data-variant='outline'][data-size][aria-pressed] {
+  height: 37px;
+  padding-inline: 13px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--af-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: none;
+}
+
+[data-design='aforo'] [data-slot='toggle-group-item'] + [data-slot='toggle-group-item'],
+[data-design='aforo']
+  [role='group']
+  > button[data-variant][aria-pressed]
+  + button[data-variant][aria-pressed] {
+  border-left: 1.5px solid var(--af-ink);
+}
+
+[data-design='aforo'] [data-slot='toggle-group-item']:hover,
+[data-design='aforo'] [data-slot='toggle']:hover,
+[data-design='aforo'] button[data-variant='outline'][data-size][aria-pressed]:hover {
+  background: var(--af-hover);
+  color: var(--af-ink);
+}
+
+[data-design='aforo'] :is([data-slot='toggle-group-item'], [data-slot='toggle'])[data-state='on'],
+[data-design='aforo'] button[data-variant='outline'][data-size][aria-pressed='true'] {
+  background: var(--af-ink);
+  color: var(--af-ground);
+}
+
+[data-design='aforo'] :is([data-slot='toggle-group-item'], [data-slot='toggle']):disabled {
+  color: var(--af-muted);
+  opacity: 0.6;
+}
+
+[data-design='aforo'] button[aria-pressed][class~='rounded-full'] {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--af-line);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--af-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+[data-design='aforo'] button[aria-pressed][class~='rounded-full']:hover {
+  border-color: var(--af-ink);
+}
+
+[data-design='aforo'] button[aria-pressed][class~='rounded-full'][aria-pressed='true'] {
+  border-color: var(--af-ink);
+  background: var(--af-ink);
+  color: var(--af-ground);
+}
+
+[data-design='aforo'] [data-slot='toggle-group-item'],
+[data-design='aforo'] [role='group'] > button[data-variant][aria-pressed] {
+  min-width: 44px;
+}
+
+/* A filter that stands alone keeps an edge to say it can be pressed. */
+[data-design='aforo']
+  div:not([role='group'])
+  > button[data-variant='outline'][data-size][aria-pressed] {
+  min-width: max-content;
+  height: 40px;
+  border: 1.5px solid var(--af-line);
+  border-radius: 3px;
+}
+
+[data-design='aforo']
+  div:not([role='group'])
+  > button[data-variant='outline'][data-size][aria-pressed='true'] {
+  border-color: var(--af-ink);
+}
+
+/* --- Sections: a plate under a thick line --- */
+
+[data-design='aforo'] [data-slot='card'] {
+  padding: 18px 20px;
+  border: 0;
+  border-top: 3px solid var(--af-ink);
+  border-radius: 0;
+  background: var(--af-plate);
+}
+
+/* The name of a section leads; the scale it comes with is a caption's. */
+[data-design='aforo'] main :is(h2, h3)[class*='text-paragraph'] {
+  color: var(--af-ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+[data-design='aforo'] main :is(h2, h3)[class*='text-paragraph'][class*='text-d'] {
+  color: var(--af-down);
+}
+
+[data-design='aforo'] [data-slot='card'] > * {
+  padding-inline: 0;
+}
+
+[data-design='aforo'] [data-slot='card-title'] {
+  color: var(--af-ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+[data-design='aforo'] [data-slot='card-description'] {
+  font-size: 0.9375rem;
+}
+
+[data-design='aforo'] a:has(> [data-slot='card']):hover > [data-slot='card'] {
+  border-top-color: var(--af-level);
+  background: linear-gradient(var(--af-hover), var(--af-hover)) var(--af-plate);
+}
+
+/* A summary laid on the page is a plate of its own. */
+[data-design='aforo'] [class~='rounded-1.5xl'][class~='border-border']:not([data-slot='card']) {
+  border: 0;
+  border-top: 3px solid var(--af-ink);
+  border-radius: 0;
+  background: var(--af-plate);
+}
+
+[data-design='aforo'] [class*='rounded'][class~='bg-muted/40'] {
+  border-left: 4px solid var(--af-line);
+  border-radius: 0;
+  background: var(--af-hover);
+}
+
+/* A label on a thing. */
+[data-design='aforo'] span[class~='bg-muted'][class*='px-1.5'] {
+  padding: 1px 6px;
+  border: 1px solid var(--af-line);
+  border-radius: 2px;
+  background: transparent;
+  font-size: 0.75rem;
+}
+
+[data-design='aforo'] span[class~='bg-muted'][class~='size-12'] {
+  background: transparent;
+}
+
+/* One picked from many, with a way to take it off. */
+[data-design='aforo'] span[class~='bg-muted'][class*='px-2.5'] {
+  padding: 3px 4px 3px 9px;
+  gap: 6px;
+  border-color: var(--af-line);
+  background: transparent;
+}
+
+[data-design='aforo'] [data-slot='separator'] {
+  background: var(--af-hair);
+}
+
+/* --- Plates that come down: dialogs, sheets, popovers --- */
+
+@keyframes af-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-36px);
+  }
+}
+
+@keyframes af-lift {
+  to {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes af-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes af-hide {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes af-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes af-slide-out {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes af-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes af-slide-down {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+[data-design='aforo'] :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay']) {
+  background: var(--af-veil);
+}
+
+[data-design='aforo']
+  :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay'])[data-state='open'] {
+  animation: af-show var(--af-open) linear;
+}
+
+[data-design='aforo']
+  :is([data-slot='dialog-overlay'], [data-slot='sheet-overlay'])[data-state='closed'] {
+  animation: af-hide var(--af-quick) linear;
+}
+
+[data-design='aforo'] [data-slot='dialog-content'] {
+  border: 1.5px solid var(--af-ink);
+  border-top-width: 4px;
+  border-radius: 0;
+  background: var(--af-plate);
+}
+
+[data-design='aforo'] [data-slot='dialog-content'][data-state='open'] {
+  animation: af-drop var(--af-open) var(--af-ease);
+}
+
+[data-design='aforo'] [data-slot='dialog-content'][data-state='closed'] {
+  animation: af-lift var(--af-quick) var(--af-ease) forwards;
+}
+
+[data-design='aforo'] [data-slot='dialog-title'] {
+  padding-right: 36px;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+[data-design='aforo'] [data-slot='dialog-description'] {
+  font-size: 0.9375rem;
+}
+
+/* The way out is always in view, on its own strip of the plate. */
+[data-design='aforo'] [data-slot='dialog-content']:has(> [data-slot='dialog-footer']) {
+  padding-bottom: 0;
+}
+
+[data-design='aforo'] [data-slot='dialog-content'] > [data-slot='dialog-footer'] {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 14px 24px 20px;
+  margin-inline: -24px;
+  gap: 12px;
+  border-top: 1px solid var(--af-hair);
+  background: var(--af-plate);
+}
+
+[data-design='aforo'] [data-close-kind='surface'] {
+  width: 36px;
+  height: 36px;
+  margin: -6px -6px 0 0;
+  color: var(--af-ink);
+}
+
+[data-design='aforo'] [data-close-kind='surface']:hover {
+  background: var(--af-press);
+}
+
+[data-design='aforo'] [data-close-kind='surface'] svg {
+  width: 20px;
+  height: 20px;
+}
+
+[data-design='aforo']
+  :is([data-close-kind='inline'], [data-close-kind='field']):not([class~='opacity-0']) {
+  opacity: 0.85;
+}
+
+[data-design='aforo'] [data-slot='sheet-content'] {
+  border-width: 0;
+  border-color: var(--af-ink);
+  border-radius: 0;
+  background: var(--af-plate);
+}
+
+[data-design='aforo'] [data-slot='sheet-content'][data-side='right'] {
+  border-left: 3px solid var(--af-ink);
+}
+
+[data-design='aforo'] [data-slot='sheet-content'][data-side='bottom'] {
+  border-top: 4px solid var(--af-ink);
+}
+
+[data-design='aforo'] [data-slot='sheet-content'][data-side='right'][data-state='open'] {
+  animation: af-slide-in var(--af-open) var(--af-ease);
+}
+
+[data-design='aforo'] [data-slot='sheet-content'][data-side='right'][data-state='closed'] {
+  animation: af-slide-out var(--af-quick) var(--af-ease) forwards;
+}
+
+[data-design='aforo'] [data-slot='sheet-content'][data-side='bottom'][data-state='open'] {
+  animation: af-slide-up var(--af-open) var(--af-ease);
+}
+
+[data-design='aforo'] [data-slot='sheet-content'][data-side='bottom'][data-state='closed'] {
+  animation: af-slide-down var(--af-quick) var(--af-ease) forwards;
+}
+
+[data-design='aforo'] [data-slot='popover-content'] {
+  border: 1.5px solid var(--af-ink);
+  border-radius: 3px;
+  background: var(--af-plate);
+  box-shadow: none;
+}
+
+/* Two months are taller than a phone: they scroll, and the way to apply the range stays in view. */
+[data-design='aforo'] [data-slot='popover-content']:has(> [data-slot='calendar']) {
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+[data-design='aforo'] [data-slot='popover-content'] > [data-slot='calendar'] + div {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  border-top: 1px solid var(--af-hair);
+  background: var(--af-plate);
+}
+
+[data-design='aforo'] [data-slot='popover-content'][data-state='open'] {
+  animation: af-show var(--af-quick) linear;
+}
+
+[data-design='aforo'] [data-slot='popover-content'][data-state='closed'] {
+  animation: af-hide var(--af-quick) linear forwards;
+}
+
+[data-design='aforo'] [data-testid='notification-panel'] li:not(:last-child) {
+  border-bottom: 1px solid var(--af-hair);
+}
+
+[data-design='aforo'] [data-slot='tooltip-content'] {
+  padding: 6px 10px;
+  border-radius: 2px;
+  background: var(--af-ink);
+  color: var(--af-ground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  animation: af-show var(--af-quick) linear;
+}
+
+[data-design='aforo'] [data-slot='tooltip-content'][data-state='closed'] {
+  animation: af-hide var(--af-quick) linear forwards;
+}
+
+[data-design='aforo'] [data-slot='tooltip-content'] svg {
+  background: var(--af-ink);
+  fill: var(--af-ink);
+}
+
+/* --- Lists to pick from --- */
+
+[data-design='aforo'] [data-slot='command'] {
+  padding: 0;
+  background: transparent;
+}
+
+[data-design='aforo'] [data-slot='command-list']:focus-visible,
+[data-design='aforo'] [data-slot='command-input']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+[data-design='aforo'] [data-slot='command-input-wrapper'] {
+  border-bottom: 1.5px solid var(--af-ink);
+}
+
+[data-design='aforo'] [data-slot='command-input-wrapper']:focus-within {
+  box-shadow: inset 0 -3px 0 var(--af-level);
+}
+
+[data-design='aforo'] [data-slot='command-group'] {
+  padding: 0;
+}
+
+[data-design='aforo'] [data-slot='command-item'] {
+  min-height: 42px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--af-hair);
+  border-radius: 0;
+  font-size: 0.9375rem;
+  transition: none;
+}
+
+[data-design='aforo'] [data-slot='command-item']:last-child {
+  border-bottom: 0;
+}
+
+[data-design='aforo'] [data-slot='command-item'][data-selected='true'] {
+  background: var(--af-hover);
+  box-shadow: inset 5px 0 0 var(--af-level);
+}
+
+[data-design='aforo'] [data-slot='command-item'][data-disabled='true'] {
+  color: var(--af-muted);
+  text-decoration: line-through;
+}
+
+[data-design='aforo'] [data-slot='command-empty'] {
+  color: var(--af-muted);
+}
+
+/* --- Calendar --- */
+
+[data-design='aforo'] [data-slot='calendar'] {
+  --cell-size: 38px;
+
+  background: transparent;
+}
+
+[data-design='aforo'] [data-slot='calendar'] [data-day] {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: none;
+}
+
+[data-design='aforo'] [data-slot='calendar'] [data-day]:is(button):hover {
+  background: var(--af-press);
+  color: var(--af-ink);
+}
+
+[data-design='aforo'] [data-slot='calendar'] [data-today='true'] {
+  background: transparent;
+}
+
+[data-design='aforo'] [data-slot='calendar'] [data-today='true'] button::after {
+  content: '';
+  position: absolute;
+  inset: auto 8px 4px;
+  height: 3px;
+  background: currentcolor;
+}
+
+[data-design='aforo']
+  [data-slot='calendar']
+  button:is(
+    [data-selected-single='true'],
+    [data-range-start='true'],
+    [data-range-end='true']
+  )[data-day] {
+  background: var(--af-level);
+  color: var(--af-on-level);
+  font-weight: 700;
+}
+
+[data-design='aforo'] [data-slot='calendar'] button[data-range-middle='true'] {
+  background: var(--af-press);
+}
+
+[data-design='aforo']
+  [data-slot='calendar']
+  [data-outside='true']
+  button:not([data-selected-single='true']) {
+  color: var(--af-muted);
+}
+
+[data-design='aforo'] [data-slot='calendar'] button[data-day]:disabled {
+  color: var(--af-muted);
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+/* --- Pages of a list --- */
+
+[data-design='aforo'] [data-slot='pagination-content'] {
+  gap: 3px;
+}
+
+[data-design='aforo'] [data-slot='pagination-link'] {
+  border: 0;
+  background: transparent;
+}
+
+[data-design='aforo'] [data-slot='pagination-link']:hover {
+  background: var(--af-press);
+}
+
+[data-design='aforo'] [data-slot='pagination-link'][aria-current='page'] {
+  background: var(--af-ink);
+  color: var(--af-ground);
+}
+
+[data-design='aforo'] [data-slot='pagination-link'][aria-disabled='true'] {
+  color: var(--af-muted);
+  opacity: 0.65;
+}
+
+/* --- Waiting: an unread scale --- */
+
+@keyframes af-wait {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+[data-design='aforo'] [data-slot='skeleton'] {
+  border-radius: 0;
+  background:
+    repeating-linear-gradient(to right, var(--af-line) 0 1px, transparent 1px 8px) 0 100% / 100% 6px
+      no-repeat,
+    var(--af-hover);
+  animation: af-wait 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design='aforo'] [data-slot='skeleton'] {
+    animation: none;
+  }
+}
+
+/* --- Notes --- */
+
+[data-design='aforo'] [data-slot='hint'] {
+  align-items: flex-start;
+  padding: 3px 0 3px 14px;
+  border: 0;
+  border-left: 4px solid currentcolor;
+  border-radius: 0;
+  background: transparent;
+}
+
+[data-design='aforo'] [data-slot='hint'] p {
+  max-width: 88ch;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+[data-design='aforo'] [data-slot='hint'] > svg {
+  margin-top: 3px;
+}
+
+[data-design='aforo'] [data-slot='hint'][data-variant='info'] {
+  border-left: 1.5px solid var(--af-line);
+}
+
+/* --- Messages that come and go --- */
+
+/* The name twice: the library writes its own sheet after this one. */
+[data-design='aforo'] [data-sonner-toaster][data-sonner-toaster] {
+  --width: 400px;
+
+  font-family: inherit;
+}
+
+[data-design='aforo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast][data-styled='true'] {
+  padding: 6px 6px 6px 16px;
+  gap: 12px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--af-ink);
+  color: var(--af-ground);
+  box-shadow: 0 0 0 1.5px var(--af-ground);
+  font-family: inherit;
+  font-size: 0.9375rem;
+}
+
+[data-design='aforo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast][data-styled='true']:is(
+    [data-type='error'],
+    [data-type='warning']
+  ) {
+  border-left: 8px solid var(--af-down);
+}
+
+[data-design='aforo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast][data-styled='true'][data-type='warning'] {
+  border-left: 8px double var(--af-ground);
+}
+
+[data-design='aforo'] [data-sonner-toaster] [data-sonner-toast][data-sonner-toast] [data-title] {
+  font-weight: 600;
+}
+
+[data-design='aforo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast]
+  [data-description] {
+  color: inherit;
+}
+
+[data-design='aforo'] [data-sonner-toaster] [data-sonner-toast][data-sonner-toast] [data-content] {
+  flex: 1;
+  padding-block: 9px;
+}
+
+[data-design='aforo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast]
+  [data-close-button] {
+  position: static;
+  order: 9;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  transform: none;
+}
+
+[data-design='aforo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast]
+  [data-close-button]:hover {
+  background: color-mix(in srgb, var(--af-ground) 20%, transparent);
+}
+
+[data-design='aforo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast]
+  [data-close-button]:focus-visible {
+  outline: 3px solid var(--af-ground);
+  outline-offset: -5px;
+  box-shadow: none;
+}
+
+[data-design='aforo']
+  [data-sonner-toaster]
+  [data-sonner-toast][data-sonner-toast]
+  [data-close-button]
+  svg {
+  width: 16px;
+  height: 16px;
+}
+
+[data-design='aforo'] [data-testid='cookie-consent'] > section {
+  padding: 14px 20px;
+  gap: 12px 24px;
+  border: 1.5px solid var(--af-ink);
+  border-top-width: 4px;
+  border-radius: 0;
+  background: var(--af-plate);
+}
+
+/* The one drawing of the app in its own colours. */
+[data-design='aforo'] [data-testid='not-found'] svg {
+  filter: grayscale(1);
+}
+
+/* --- The first-run tour: Shepherd draws outside React --- */
+
+[data-design='aforo'] .shepherd-element {
+  border: 1.5px solid var(--af-ink);
+  border-top-width: 4px;
+  border-radius: 0;
+  background: var(--af-plate);
+  box-shadow: none;
+}
+
+[data-design='aforo'] .shepherd-arrow::before {
+  border: 1.5px solid var(--af-ink);
+  background: var(--af-plate);
+}
+
+[data-design='aforo'] .shepherd-title {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+[data-design='aforo'] .shepherd-text {
+  font-size: 0.9375rem;
+}
+
+[data-design='aforo'] .shepherd-footer {
+  padding: 16px 20px 20px;
+  gap: 12px;
+}
+
+[data-design='aforo'] .shepherd-button {
+  min-height: 40px;
+  border-radius: 3px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+[data-design='aforo'] .shepherd-button:not(:disabled):hover {
+  background: var(--af-level-hover);
+  color: var(--af-on-level-hover);
+}
+
+[data-design='aforo'] .shepherd-button.shepherd-button-secondary {
+  border: 1.5px solid var(--af-ink);
+  background: transparent;
+  color: var(--af-ink);
+}
+
+[data-design='aforo'] .shepherd-button.shepherd-button-secondary:not(:disabled):hover {
+  background: var(--af-press);
+  color: var(--af-ink);
+}
+
+[data-design='aforo']
+  :is(
+    .shepherd-button,
+    .shepherd-button.shepherd-button-secondary,
+    .shepherd-cancel-icon
+  ):focus-visible {
+  outline: 3px solid var(--af-focus);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--af-focus-gap),
+    0 0 0 6px var(--af-focus-gap);
+  animation: none;
+}
+
+/* --- Phone: thumbs, and plates that come up from the bottom edge --- */
+
+@media (max-width: 767px) {
+  [data-design='aforo']
+    :is(button, a):is([data-size='default'], [data-size='lg'])[data-variant]:not(
+      [data-slot^='toggle']
+    ),
+  [data-design='aforo'] div:has(> input:is([data-slot='input'], [data-slot='form-control'])),
+  [data-design='aforo']
+    button[data-size][data-variant='outline']:is([data-picker], [role='combobox']),
+  [data-design='aforo']
+    div:not([role='group'])
+    > button[data-variant='outline'][data-size][aria-pressed],
+  [data-design='aforo'] button:has(> .lucide-search) {
+    height: 46px;
+  }
+
+  [data-design='aforo'] [data-slot='toggle-group-item'],
+  [data-design='aforo'] button[data-variant='outline'][data-size][aria-pressed] {
+    height: 44px;
+  }
+
+  /* Half a phone is too narrow for a whole date on one line. */
+  [data-design='aforo']
+    button[data-variant='outline'][data-picker]:has(> [class*='lucide-calendar']) {
+    line-height: 1.15;
+    text-align: left;
+    white-space: normal;
+  }
+
+  /* Below 16px the browser zooms the page into the field. */
+  [data-design='aforo'] :is(input, textarea),
+  [data-design='aforo'] input:is([data-slot='input'], [data-slot='form-control']) {
+    font-size: 1rem;
+  }
+
+  [data-design='aforo'] [data-slot='card'] {
+    padding: 14px 14px 12px;
+  }
+
+  [data-design='aforo'] [data-slot='dialog-content'] {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    max-width: 100%;
+    max-height: 94dvh;
+    padding-inline: 16px;
+    border-width: 4px 0 0;
+    translate: none;
+  }
+
+  [data-design='aforo'] [data-slot='dialog-content'][data-state='open'] {
+    animation-name: af-slide-up;
+  }
+
+  [data-design='aforo'] [data-slot='dialog-content'][data-state='closed'] {
+    animation-name: af-slide-down;
+  }
+
+  [data-design='aforo'] [data-slot='dialog-header'] {
+    text-align: left;
+  }
+
+  [data-design='aforo'] [data-slot='dialog-content'] > [data-slot='dialog-footer'] {
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+    margin-inline: -16px;
+    flex-flow: row wrap;
+    gap: 8px;
+  }
+
+  [data-design='aforo'] [data-slot='dialog-content'] > [data-slot='dialog-footer'] > * {
+    flex: 1 1 30%;
+  }
+
+  [data-design='aforo'] [data-slot='calendar'] {
+    --cell-size: 42px;
+  }
+}
