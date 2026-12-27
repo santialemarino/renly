@@ -8,9 +8,17 @@ import { EmptyFigure, Figure } from '@/designs/aforo/charts/figure';
 import { Dot } from '@/designs/aforo/marks/dot';
 import { readingOf } from '@/designs/aforo/reading';
 import { LyingStaff } from '@/designs/aforo/staff/lying-staff';
-import type { CompositionChartSlotProps, CompositionSegment } from '@/designs/types';
+import { compositionLead, isDebt } from '@/designs/composition';
+import type { CompositionChartSlotProps } from '@/designs/types';
 import { useDrawing } from '@/designs/use-drawing';
 import { useFormatters } from '@/lib/i18n/formatters';
+
+const SENTENCES = {
+  allHeld: 'allIn',
+  allOwed: 'allOwed',
+  mostHeld: 'climbsMost',
+  mostOwed: 'climbsMostOwed',
+} as const;
 
 /*
  * From the zero to the level, one step per thing: each part starts where the one before it ended, and what
@@ -27,16 +35,15 @@ export function CompositionChart({
   const fmt = useFormatters();
   const { ref, isFirst } = useDrawing('composition');
 
-  const top = segments[0];
+  const [top, ...others] = segments;
   if (!top) return <EmptyFigure title={title} label={emptyLabel} />;
 
-  const isDebt = ({ kind, value }: CompositionSegment) => kind === 'liabilities' || value < 0;
   const byValue = [...segments].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   const drawn = [
     ...byValue.filter((segment) => !isDebt(segment)),
     ...byValue.filter((segment) => isDebt(segment)),
   ];
-  const largest = drawn[0]!;
+  const lead = compositionLead([top, ...others]);
   const reading = readingOf(cashProvenance);
 
   let at = 0;
@@ -53,11 +60,16 @@ export function CompositionChart({
     <Figure
       testId="aforo-chart-composition"
       title={title}
-      summary={t.rich(drawn.length === 1 ? 'allIn' : 'climbsMost', {
-        name: largest.label,
+      summary={t.rich(SENTENCES[lead.sentence], {
+        name: lead.segment.label,
         b: (chunks) => <strong>{chunks}</strong>,
-        share: `${fmt.sharePct(largest.percentage)}%`,
-        figure: () => <MoneyFigure>{fmt.value(largest.value)}</MoneyFigure>,
+        share: `${fmt.sharePct(lead.segment.percentage)}%`,
+        figure: () => (
+          <MoneyFigure>
+            {lead.isOwed && '−'}
+            {fmt.value(Math.abs(lead.segment.value))}
+          </MoneyFigure>
+        ),
       })}
       table={null}
     >

@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { MoneyFigure } from '@/components/money-figure';
+import { compositionLead, isDebt } from '@/designs/composition';
 import { ChartFigure, EmptyFigure } from '@/designs/trazo/charts/chart-figure';
 import { Pit, Volume, type VolumeVoice } from '@/designs/trazo/charts/volume';
 import { EstimateMark } from '@/designs/trazo/marks/estimate-mark';
@@ -21,6 +22,13 @@ const MIN_SHORT_COLUMN = 84;
 // The least that can still be seen and named. What is drawn taller than its value is said to be.
 const LEAST = 10;
 
+const SENTENCES = {
+  allHeld: 'allIn',
+  allOwed: 'allOwed',
+  mostHeld: 'standsMost',
+  mostOwed: 'standsMostOwed',
+} as const;
+
 /*
  * What the money is in, as an elevation: volumes from the smallest to the largest on one ground line,
  * to one scale, and before them what is owed, dug under it. Where the whole figures do not fit under the
@@ -37,15 +45,14 @@ export function CompositionChart({
   const id = useId();
   const { ref, width, isFirst } = useDrawing('composition');
 
-  const top = segments[0];
+  const [top, ...others] = segments;
   if (!top) return <EmptyFigure title={title} label={emptyLabel} />;
 
-  const isDebt = ({ kind, value }: CompositionSegment) => kind === 'liabilities' || value < 0;
   const byValue = [...segments].sort((a, b) => Math.abs(a.value) - Math.abs(b.value));
   const owned = byValue.filter((segment) => !isDebt(segment));
   const owed = byValue.filter(isDebt);
   const drawn = [...owed, ...owned];
-  const largest = owned.at(-1) ?? top;
+  const lead = compositionLead([top, ...others]);
 
   const size = width < NARROW ? 'narrow' : 'wide';
   const isShort = width / drawn.length < MIN_COLUMN;
@@ -90,14 +97,17 @@ export function CompositionChart({
     <ChartFigure
       testId="trazo-chart-composition"
       title={title}
-      summary={t.rich(drawn.length === 1 ? 'allIn' : 'standsMost', {
-        name: largest.label,
+      summary={t.rich(SENTENCES[lead.sentence], {
+        name: lead.segment.label,
         b: (chunks) => <strong>{chunks}</strong>,
-        share: `${fmt.sharePct(largest.percentage)}%`,
+        share: `${fmt.sharePct(lead.segment.percentage)}%`,
         figure: () => (
           <span className="tz-about">
-            {voiceOf(largest) === 'pencil' && <EstimateMark />}
-            <MoneyFigure>{fmt.value(largest.value)}</MoneyFigure>
+            {voiceOf(lead.segment) === 'pencil' && <EstimateMark />}
+            <MoneyFigure>
+              {lead.isOwed && '−'}
+              {fmt.value(Math.abs(lead.segment.value))}
+            </MoneyFigure>
           </span>
         ),
       })}

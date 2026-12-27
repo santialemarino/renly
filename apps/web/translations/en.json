@@ -4437,8 +4437,10 @@
         "running": "still running",
         "openMonth": "Month still running",
         "allIn": "It is all in <b>{name}</b>: <figure></figure>.",
+        "allOwed": "The only thing here is a debt, <b>{name}</b>: <figure></figure>.",
         "mostIn": "The largest is <b>{name}</b>: <figure></figure>, {share} of the total.",
         "standsMost": "The largest volume is <b>{name}</b>: <figure></figure>, {share} of what you hold and owe.",
+        "standsMostOwed": "The largest volume is a debt, <b>{name}</b>: <figure></figure>, {share} of what you hold and owe.",
         "notToScale": "Not to scale, so {count, plural, one {it shows} other {they show}}: {names}.",
         "dashedSomeNever": "Worked out by Renly: {count, plural, one {# balance was never checked} other {# balances were never checked}}",
         "dashedUnknown": "Worked out by Renly: not every balance has a date for its last check"
@@ -4546,7 +4548,9 @@
         "under": "{name}, under zero",
         "openMonth": "Month in progress",
         "allIn": "Everything is in <b>{name}</b>: <figure></figure>.",
+        "allOwed": "The only thing here is a debt, <b>{name}</b>: <figure></figure>.",
         "climbsMost": "The longest stretch is <b>{name}</b>: <figure></figure>, {share} of what you hold and owe.",
+        "climbsMostOwed": "The longest stretch is a debt, <b>{name}</b>: <figure></figure>, {share} of what you hold and owe.",
         "mostIn": "The largest is <b>{name}</b>: <figure></figure>, {share} of the total."
       },
       "hero": {
