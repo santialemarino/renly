@@ -65,6 +65,10 @@ function DrawnLevels({
   const spacing = xs.length > 1 ? (xs.at(-1)! - xs[0]!) / (xs.length - 1) : room;
   const hasDots = spacing >= DOT_ROOM;
   const last = line.length - 1;
+  // The latest date keeps inside the drawing, and the others keep clear of where it ends up.
+  const labelXs = xs.map((x, index) =>
+    index === last && last > 0 ? Math.min(x, width - LABEL_ROOM / 2) : x,
+  );
 
   const figure = (value: number) =>
     currency ? `${fmt.value(value)} ${currency}` : fmt.value(value);
@@ -168,15 +172,11 @@ function DrawnLevels({
                     </text>
                   </g>
                 ))}
-                {labelIndexes(xs, LABEL_ROOM).map((index) => (
+                {labelIndexes(labelXs, LABEL_ROOM).map((index) => (
                   <text
                     key={dates[index]}
                     className="af-axis-date"
-                    x={
-                      index === last && last > 0
-                        ? Math.min(xs[index]!, width - LABEL_ROOM / 2)
-                        : xs[index]
-                    }
+                    x={labelXs[index]}
                     y={HEIGHT - 8}
                     textAnchor="middle"
                   >
