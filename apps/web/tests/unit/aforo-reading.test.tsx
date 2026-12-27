@@ -106,6 +106,23 @@ describe('aforo: the staff of the net worth', () => {
   });
 });
 
+describe('aforo: the debt under the zero', () => {
+  const note = () => document.querySelector('.af-parts [data-owed] small')?.textContent ?? null;
+  const height = () =>
+    parseFloat(document.querySelector<HTMLElement>('.af-column [data-part="owed"]')!.style.height);
+
+  it.each([
+    // Even a hundred times larger it could not be seen: no factor is true of what is drawn.
+    [206_000_000, 20_000, 'not to scale'],
+    [206_000_000, 883_583, '×20, not to scale'],
+    [2_000_000, 3_000_000, null],
+  ])('of %d less %d says how it is drawn', (cashTotal, creditCardBalance, name) => {
+    renderHero({ netWorth: cashTotal - creditCardBalance, cashTotal, creditCardBalance });
+    expect(note()).toBe(name);
+    expect(height()).toBeGreaterThanOrEqual(4);
+  });
+});
+
 describe('aforo: the staff of a reconciliation', () => {
   it.each([
     ['900.00', '850.00', null],

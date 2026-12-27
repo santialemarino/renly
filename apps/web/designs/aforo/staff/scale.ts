@@ -63,6 +63,23 @@ export function staffScale({
 export const staffY = ({ zero, unit, factor }: StaffScale, value: number) =>
   zero - value * unit * (value < 0 ? factor : 1);
 
+// What keeps a debt off the line of the zero, and the least of it that can be seen.
+const ZERO_GAP = 1.5;
+const LEAST_OWED = 4;
+
+/*
+ * The bar of what is owed, from its top to its foot. Drawn at the least that can be seen it follows no
+ * factor, so none may be written beside it.
+ */
+export function owedBar({ zero, unit, factor }: StaffScale, owed: number) {
+  const drawn = owed * unit * factor - ZERO_GAP;
+  return {
+    top: zero + ZERO_GAP,
+    height: Math.max(LEAST_OWED, drawn),
+    isLeast: drawn < LEAST_OWED,
+  };
+}
+
 // The next round step, 1, 2 or 5 times a power of ten, that is not under `least`.
 export function niceStep(least: number): number {
   const magnitude = 10 ** Math.floor(Math.log10(least));

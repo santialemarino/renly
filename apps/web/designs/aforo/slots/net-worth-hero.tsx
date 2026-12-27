@@ -11,6 +11,7 @@ import { Dot } from '@/designs/aforo/marks/dot';
 import { readingOf } from '@/designs/aforo/reading';
 import { staffNumbers } from '@/designs/aforo/staff/numbers';
 import {
+  owedBar,
   placeLabels,
   stackParts,
   staffScale,
@@ -112,7 +113,12 @@ export function NetWorthHero({
     scale.zero - 8,
     LABEL_GAP,
   ).reverse();
-  const deepest = hanging * scale.unit * scale.factor;
+  const owedPart = owedBar(scale, hanging);
+  const owedNote = owedPart.isLeast
+    ? tHero('notToScale')
+    : scale.factor > 1
+      ? tHero('enlarged', { times: scale.factor })
+      : null;
 
   const figure = fmt.value(netWorth);
   const mark = before === null ? null : staffY(scale, before);
@@ -159,10 +165,7 @@ export function NetWorthHero({
               />
             ))}
             {hanging > 0 && (
-              <i
-                data-part="owed"
-                style={{ top: scale.zero + 1.5, height: Math.max(4, deepest - 1.5) }}
-              />
+              <i data-part="owed" style={{ top: owedPart.top, height: owedPart.height }} />
             )}
           </div>
           <svg aria-hidden className="af-leads" width="16" height={HEIGHT}>
@@ -228,7 +231,7 @@ export function NetWorthHero({
                 key={part.key}
                 name={part.name}
                 top={scale.zero + 10 + index * (LABEL + NOTE)}
-                note={scale.factor > 1 ? tHero('enlarged', { times: scale.factor }) : null}
+                note={owedNote}
                 isOwed
               >
                 −{fmt.value(part.value)}
