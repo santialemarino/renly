@@ -9,6 +9,7 @@ import { ROUTES, sharedPotPath } from '@/config/routes';
 import { ChangeMark } from '@/designs/aforo/marks/change';
 import { Dot } from '@/designs/aforo/marks/dot';
 import { readingOf } from '@/designs/aforo/reading';
+import { staffNumbers } from '@/designs/aforo/staff/numbers';
 import {
   placeLabels,
   stackParts,
@@ -17,6 +18,7 @@ import {
   type StaffScale,
 } from '@/designs/aforo/staff/scale';
 import { Staff } from '@/designs/aforo/staff/staff';
+import { StaffUnit } from '@/designs/aforo/staff/staff-unit';
 import { CHECK_WINDOW_DAYS, type ProvenanceSummary } from '@/designs/provenance';
 import type { NetWorthHeroSlotProps } from '@/designs/types';
 import { useDrawing } from '@/designs/use-drawing';
@@ -35,6 +37,8 @@ const BELOW = 96;
 // How far under the level the mark of the month before may push it before it is left out.
 const MOST_BEFORE = 1.6;
 const MARK_CLEAR = 12;
+// Over this the unit of the staff is written.
+const LEAST_MARK = 28;
 // The furthest the level travels when it arrives.
 const TRAVEL = 64;
 
@@ -116,8 +120,9 @@ export function NetWorthHero({
     mark !== null &&
     scale.unit > 0 &&
     before! > 0 &&
-    mark > 20 &&
+    mark > LEAST_MARK &&
     Math.abs(mark - level) > MARK_CLEAR;
+  const { base, numbers } = staffNumbers(scale, netWorth, fmt.value, hasMark ? [mark] : []);
   const travel = mark === null ? 24 : Math.max(-TRAVEL, Math.min(TRAVEL, mark - level));
 
   return (
@@ -137,12 +142,8 @@ export function NetWorthHero({
             } as CSSProperties
           }
         >
-          <Staff
-            scale={scale}
-            level={netWorth}
-            format={fmt.axisValue}
-            crossings={hasMark ? [mark] : []}
-          />
+          <Staff scale={scale} level={netWorth} numbers={numbers} />
+          <StaffUnit base={base} currency={overview.currency} />
           {hasMark && (
             <span aria-hidden className="af-gutter-mark" style={{ top: mark }}>
               {tHero('before')}

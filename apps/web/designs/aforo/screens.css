@@ -26,6 +26,17 @@
   inset: 0 auto auto 0;
 }
 
+[data-design='aforo'] .af-instrument > .af-staff > span[data-long] {
+  font-size: 1rem;
+}
+
+[data-design='aforo'] .af-instrument > .af-staff-unit {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 116px;
+}
+
 [data-design='aforo'] .af-hero-reading {
   position: absolute;
   top: 0;
@@ -547,6 +558,12 @@
 [data-design='aforo'] .af-moment-board > .af-staff > span {
   right: 7px;
   font-size: 1rem;
+}
+
+[data-design='aforo'] .af-moment-board > .af-staff-unit {
+  top: 6px;
+  font-size: 0.75rem;
+  line-height: 16px;
 }
 
 /* The zero is out of the picture, and the staff is torn there. */
@@ -1148,7 +1165,12 @@
     font-size: 0.9375rem;
   }
 
-  [data-design='aforo'] .af-hero-reading {
+  [data-design='aforo'] .af-instrument > .af-staff > span[data-long] {
+    right: 3px;
+    font-size: 0.75rem;
+  }
+
+  [data-design='aforo'] :is(.af-hero-reading, .af-instrument > .af-staff-unit) {
     left: 74px;
   }
 

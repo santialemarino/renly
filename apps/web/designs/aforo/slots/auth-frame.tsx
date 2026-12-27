@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Wordmark } from '@/designs/aforo/slots/wordmark';
+import { staffNumbers } from '@/designs/aforo/staff/numbers';
 import { staffScale } from '@/designs/aforo/staff/scale';
 import { Staff } from '@/designs/aforo/staff/staff';
 import type { AuthFrameSlotProps } from '@/designs/types';
@@ -22,7 +23,7 @@ export function AuthFrame({ content }: AuthFrameSlotProps) {
   return (
     <div className="af-auth">
       <div aria-hidden className="af-auth-staff">
-        <Staff scale={SCALE} level={0} format={fmt.axisValue} />
+        <Staff scale={SCALE} level={0} numbers={staffNumbers(SCALE, 0, fmt.value).numbers} />
       </div>
       <header className="af-auth-lead">
         <Wordmark brandName={t('brand')} size="lg" />

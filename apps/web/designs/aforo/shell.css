@@ -518,6 +518,14 @@
   font-size: 0.8125rem;
 }
 
+/* What the numbers on it count in. */
+[data-design='aforo'] .af-staff-unit {
+  color: var(--af-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 16px;
+}
+
 /* The two lines every reading hangs from. */
 [data-design='aforo'] :is(.af-level, .af-zero) {
   position: absolute;

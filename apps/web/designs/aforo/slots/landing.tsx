@@ -7,6 +7,7 @@ import { Button } from '@repo/ui/components';
 import { ROUTES } from '@/config/routes';
 import { Dot } from '@/designs/aforo/marks/dot';
 import type { Reading } from '@/designs/aforo/reading';
+import { staffNumbers } from '@/designs/aforo/staff/numbers';
 import { niceStep, staffScale, staffY } from '@/designs/aforo/staff/scale';
 import { Staff } from '@/designs/aforo/staff/staff';
 import type { LandingSlotProps } from '@/designs/types';
@@ -158,7 +159,11 @@ export function Landing({ isAuthenticated, signupMode, inviteHelp }: LandingSlot
                 })}
             </span>
           </div>
-          <Staff scale={SCALE} level={TOTAL} format={fmt.axisValue} />
+          <Staff
+            scale={SCALE}
+            level={TOTAL}
+            numbers={staffNumbers(SCALE, TOTAL, fmt.value).numbers}
+          />
           <i aria-hidden className="af-level" style={{ top: LEVEL }} />
         </figure>
         <i aria-hidden className="af-zero" style={{ bottom: HEIGHT - SCALE.zero }} />

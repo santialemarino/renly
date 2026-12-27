@@ -4503,6 +4503,7 @@
     },
     "aforo": {
       "placesLabel": "Places",
+      "staffUnit": "Scale in {base, select, millions {millions} other {thousands}}{currency, select, none {} other { of {currency}}}",
       "account": "Your account",
       "zero": "Zero",
       "original": "Original",

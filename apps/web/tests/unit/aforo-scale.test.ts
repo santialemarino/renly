@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { barOf } from '@/designs/aforo/charts/bar';
 import { stepBounds, stepPath } from '@/designs/aforo/charts/steps';
+import { staffNumbers, windowNumbers } from '@/designs/aforo/staff/numbers';
 import {
   baseOf,
   lyingMarks,
@@ -13,6 +14,7 @@ import {
   staffY,
 } from '@/designs/aforo/staff/scale';
 import { staffWindow, windowMarks, windowY } from '@/designs/aforo/staff/window';
+import { createFormatters } from '@/lib/i18n/create-formatters';
 
 const ROOM = { height: 560, top: 128, minBelow: 96 };
 
@@ -62,6 +64,59 @@ describe('aforo: the staff', () => {
   it('rounds a step to 1, 2 or 5, and counts in thousands or millions', () => {
     expect([1, 1.1, 3, 7, 0.03].map(niceStep)).toEqual([1, 2, 5, 10, 0.05]);
     expect([900, 45_000, 3_000_000].map(baseOf)).toEqual([1, 1e3, 1e6]);
+  });
+});
+
+describe('aforo: the numbers on the staff', () => {
+  const { value: format } = createFormatters('en');
+  const printed = (total: number, owed = 0) => {
+    const scale = staffScale({ ...ROOM, above: Math.max(0, total), owed });
+    const { base, numbers } = staffNumbers(scale, total, format);
+    return [base, numbers.map(({ text }) => text)];
+  };
+
+  it.each([
+    [900, 1, ['200', '400', '600', '800', '1,000']],
+    [12_000, 1e3, ['2', '4', '6', '8', '10', '14']],
+    [999_000, 1e3, ['200', '400', '600', '800', '1,200']],
+    [1_200_000, 1e3, ['200', '400', '600', '800', '1,000', '1,400']],
+    [206_801_887.72, 1e6, ['50', '100', '150', '250']],
+    [1_500_000_000, 1e6, ['200', '400', '600', '800', '1,000', '1,200', '1,600', '1,800']],
+  ])('counts %d in one unit, written whole', (total, base, texts) => {
+    expect(printed(total)).toEqual([base, texts]);
+  });
+
+  it('prints none, and so names no unit, at zero', () => {
+    expect(printed(0)).toEqual([1, []]);
+  });
+
+  it('counts what is left over the zero when the level falls under it', () => {
+    expect(printed(-750_000, 750_000)).toEqual([1e3, ['100']]);
+  });
+
+  it('leaves out a number another line crosses', () => {
+    const scale = staffScale({ ...ROOM, above: 12_000, owed: 0 });
+    const { numbers } = staffNumbers(scale, 12_000, format, [staffY(scale, 4_000) - 13]);
+    expect(numbers.map(({ text }) => text)).not.toContain('4');
+  });
+
+  it.each([
+    [900, 850, 1],
+    [12_000, 11_400, 1e3],
+    [999_000, 950_000, 1e3],
+    [1_200_000, 1_100_000, 1e3],
+    [206_000_000, 205_950_000, 1e3],
+    [1_500_000_000, 1_430_000_000, 1e6],
+    [0, -300, 1],
+    [-1_200_000, -1_100_000, 1e3],
+  ])('reads %d against %d in one unit', (before, after, base) => {
+    const marks = windowMarks(staffWindow(300, before, after), () => true);
+    const read = windowNumbers(marks, format);
+    expect(read.base).toBe(base);
+    expect(read.numbers.length).toBeGreaterThan(2);
+    for (const { value, text } of read.numbers) {
+      expect(Number(text.replaceAll(',', '')) * base).toBeCloseTo(value, 1);
+    }
   });
 });
 

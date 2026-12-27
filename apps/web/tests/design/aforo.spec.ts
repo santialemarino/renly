@@ -525,6 +525,30 @@ test.describe('design: Aforo', () => {
     }
   });
 
+  test('the staff of a reconciliation names its unit clear of the balance on a phone', async ({
+    page,
+  }) => {
+    const marker = testMarker('aforo-unit');
+    await page.setViewportSize(PHONE);
+    await openAforo(page, 'dark', ROUTES.accounts);
+    try {
+      await createAccount(page, marker, '12000');
+      await accountRow(page, marker).getByTestId('account-reconcile').click();
+      await page.getByTestId('account-reconcile-balance').fill('12500');
+      await page.getByTestId('account-reconcile-submit').click();
+      const moment = page.getByTestId('aforo-moment');
+      const unit = moment.getByTestId('aforo-staff-unit');
+      await expect(unit).toHaveText('Escala en miles de ARS', { timeout: NAV_TIMEOUT });
+      const name = (await unit.boundingBox())!;
+      const balance = (await moment.locator('.af-moment-after').boundingBox())!;
+      const staff = (await moment.locator('.af-staff').boundingBox())!;
+      expect(name.y + name.height).toBeLessThanOrEqual(balance.y);
+      expect(name.x).toBeGreaterThanOrEqual(staff.x + staff.width);
+    } finally {
+      await deleteAccountByMarker(page, marker);
+    }
+  });
+
   test('a card statement is dated by the day it was checked, not by its period', async ({
     page,
   }) => {

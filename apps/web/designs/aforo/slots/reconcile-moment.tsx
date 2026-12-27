@@ -7,15 +7,14 @@ import { useTranslations } from 'next-intl';
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/components';
 import { MoneyFigure } from '@/components/money-figure';
 import { Dot } from '@/designs/aforo/marks/dot';
+import { NUMBER_CLEAR, windowNumbers } from '@/designs/aforo/staff/numbers';
+import { StaffUnit } from '@/designs/aforo/staff/staff-unit';
 import { staffWindow, windowMarks, windowY } from '@/designs/aforo/staff/window';
 import { useRememberedMoment, useReplayedMoment } from '@/designs/moment-replay';
 import type { ReconcileMomentSlotProps } from '@/designs/types';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 const HEIGHT = 300;
-// How close a line may come to the middle of a number.
-const NUMBER_CLEAR = 17;
-const LONGEST_NUMBER = 8;
 
 /*
  * The reading is taken. The level Renly had calculated stays as a dashed line, the solid one leaves it and
@@ -41,6 +40,7 @@ export function ReconcileMoment({ onDone, ...figures }: ReconcileMomentSlotProps
   const marks = windowMarks(view, (y) =>
     [calculated, read].every((line) => Math.abs(line - y) > NUMBER_CLEAR),
   );
+  const { base, numbers } = windowNumbers(marks, fmt.value);
   const isOver = read <= calculated;
   // Printed once, beside the balance; the figures read on their own say it too.
   const spokenCurrency = <span className="sr-only"> {currencyCode}</span>;
@@ -73,15 +73,13 @@ export function ReconcileMoment({ onDone, ...figures }: ReconcileMomentSlotProps
             <path className="af-staff-reached" d={marks.over} />
             <path className="af-staff-ticks" d={marks.under} />
           </svg>
-          {marks.numbers.map(({ value, y }) => {
-            const text = fmt.value(value / marks.base);
-            return text.length > LONGEST_NUMBER ? null : (
-              <span key={value} data-under={value < 0 || undefined} style={{ top: y }}>
-                {text}
-              </span>
-            );
-          })}
+          {numbers.map(({ value, y, text }) => (
+            <span key={value} data-under={value < 0 || undefined} style={{ top: y }}>
+              {text}
+            </span>
+          ))}
         </div>
+        <StaffUnit base={base} currency={currencyCode} />
         {hasZero && <i aria-hidden className="af-zero" style={{ top: zero }} />}
         {gap !== 0 && (
           <i

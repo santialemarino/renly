@@ -56,8 +56,8 @@ export function windowMarks(view: StaffWindow, isClear: (y: number) => boolean):
       numbers.push({ value: index * step, y });
     }
   }
-  const largest = Math.max(Math.abs(from), Math.abs(to));
+  const largest = baseOf(Math.max(Math.abs(from), Math.abs(to)));
   // Counted in thousands or millions only while that still tells two neighbours apart.
-  const base = step * 10 >= baseOf(largest) / 10 ? baseOf(largest) : 1;
+  const base = [1e6, 1e3].find((nice) => nice <= largest && step * 10 >= nice / 10) ?? 1;
   return { over, under, numbers, base };
 }

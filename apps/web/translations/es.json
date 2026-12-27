@@ -4503,6 +4503,7 @@
     },
     "aforo": {
       "placesLabel": "Lugares",
+      "staffUnit": "Escala en {base, select, millions {millones} other {miles}}{currency, select, none {} other { de {currency}}}",
       "account": "Tu cuenta",
       "zero": "Cero",
       "original": "Original",
