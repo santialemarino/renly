@@ -93,7 +93,9 @@
 [data-design='aforo'] .af-zero-name {
   position: absolute;
   right: 0;
-  padding-top: 8px;
+  margin-top: 8px;
+  padding-left: 8px;
+  background: var(--af-ground);
   color: var(--af-ink);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -167,10 +169,12 @@
   stroke: var(--af-line);
 }
 
+/* On the ground's own colour: the level can fall at the height of a name, and stops beside it. */
 [data-design='aforo'] .af-parts > div {
   position: absolute;
-  right: 0;
   left: 280px;
+  padding-right: 8px;
+  background: var(--af-ground);
 }
 
 [data-design='aforo'] .af-parts dt {

@@ -42,6 +42,8 @@ const MARK_CLEAR = 12;
 const LEAST_MARK = 28;
 // The furthest the level travels when it arrives.
 const TRAVEL = 64;
+// How far under the zero the level has to be for its name to clear the zero's.
+const NAME_CLEAR = 45;
 
 interface Part {
   key: string;
@@ -103,6 +105,7 @@ export function NetWorthHero({
   const before = netWorthChange === null ? null : netWorth - netWorthChange;
   const { scale, isGross } = scaleFor(netWorth, before, owned, owed);
   const level = staffY(scale, netWorth);
+  const hasLevelName = isGross && (level <= scale.zero || level >= scale.zero + NAME_CLEAR);
   const parts = stackParts(
     scale,
     owned.map(({ value }) => value),
@@ -212,7 +215,7 @@ export function NetWorthHero({
             data-reading={reading ?? undefined}
             style={{ top: level }}
           />
-          {isGross && (
+          {hasLevelName && (
             <span aria-hidden className="af-level-name" style={{ top: level }}>
               {tHero('level')}
             </span>

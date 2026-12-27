@@ -19,6 +19,7 @@ import {
   testMarker,
 } from '../e2e/helpers/factories';
 import { seedGroup } from '../e2e/helpers/group-seed';
+import { seedMoney } from '../e2e/helpers/money-seed';
 import { NAV_TIMEOUT, sidebarRoutes } from '../e2e/helpers/navigation';
 import { findSettledClipping } from '../e2e/helpers/overflow';
 
@@ -456,6 +457,109 @@ test.describe('design: Aforo', () => {
       expect(text).toMatch(/^[A-Z]{3}/);
     });
   }
+
+  test('a net worth under the zero crosses no name and no amount', async ({ page }) => {
+    test.slow();
+    const seed = await seedMoney();
+    const api = await playwrightRequest.newContext();
+    const headers = { Authorization: `Bearer ${await apiToken()}` };
+    const read = async (path: string) => {
+      const response = await api.get(`${API_BASE}${path}`, { headers });
+      expect(response.ok(), `GET ${path}: ${response.status()}`).toBe(true);
+      return response.json();
+    };
+    try {
+      const currency: string = (await read('/settings')).primary_currency ?? 'ARS';
+      const netWorth = async () =>
+        Number((await read(`/dashboard/overview?currency=${currency}`)).net_worth);
+      for (const target of [-1_000_000, -3_000_000, -9_000_000]) {
+        const created = await api.post(`${API_BASE}/accounts`, {
+          headers,
+          data: {
+            name: testMarker('aforo-under'),
+            type: 'bank',
+            currency,
+            opening_balance: (target - (await netWorth())).toFixed(2),
+            opening_date: new Date().toISOString().slice(0, 10),
+          },
+        });
+        expect(created.ok(), `POST /accounts: ${await created.text()}`).toBe(true);
+        const { id } = (await created.json()) as { id: number };
+        try {
+          expect(await netWorth()).toBeCloseTo(target, 0);
+          for (const viewport of [PHONE, DESKTOP]) {
+            const at = `${target} at ${viewport.width}px`;
+            await page.setViewportSize(viewport);
+            await openAforo(page, 'light', ROUTES.dashboard);
+            await settleForScan(page);
+            const instrument = page.locator('.af-instrument');
+            await instrument.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+
+            // Every line of text beside the staff, where it is painted.
+            const lines = await instrument.evaluate((element) =>
+              [...element.querySelectorAll('.af-parts, .af-zero-name, .af-level-name')].flatMap(
+                (group) => {
+                  const texts = document.createTreeWalker(group, NodeFilter.SHOW_TEXT);
+                  const found = [];
+                  while (texts.nextNode()) {
+                    const range = document.createRange();
+                    range.selectNodeContents(texts.currentNode);
+                    const { x, y, width, height } = range.getBoundingClientRect();
+                    if (width > 0)
+                      found.push({ text: texts.currentNode.textContent!, x, y, width, height });
+                  }
+                  return found;
+                },
+              ),
+            );
+            expect(lines.length, at).toBeGreaterThan(4);
+            const collisions = lines.flatMap((one, index) =>
+              lines
+                .slice(index + 1)
+                .filter(
+                  (other) =>
+                    Math.min(one.x + one.width, other.x + other.width) - Math.max(one.x, other.x) >
+                      1 &&
+                    Math.min(one.y + one.height, other.y + other.height) -
+                      Math.max(one.y, other.y) >
+                      1,
+                )
+                .map((other) => `${one.text} / ${other.text}`),
+            );
+            expect.soft(collisions, `text over text, ${at}`).toEqual([]);
+
+            // Taking the level and the zero away changes no pixel of a text they do not cross.
+            const rules = instrument.locator('.af-level, .af-zero');
+            const shots = async () => {
+              const taken: string[] = [];
+              for (const { x, y, width, height } of lines)
+                taken.push(
+                  (await page.screenshot({ clip: { x, y, width, height } })).toString('base64'),
+                );
+              return taken;
+            };
+            const drawn = await shots();
+            await rules.evaluateAll((elements) =>
+              elements.forEach((element) => (element.style.visibility = 'hidden')),
+            );
+            const without = await shots();
+            const crossed = lines.filter((_, index) => drawn[index] !== without[index]);
+            expect
+              .soft(
+                crossed.map(({ text }) => text),
+                `crossed by a line, ${at}`,
+              )
+              .toEqual([]);
+          }
+        } finally {
+          await api.delete(`${API_BASE}/accounts/${id}`, { headers });
+        }
+      }
+    } finally {
+      await api.dispose();
+      await seed.cleanup();
+    }
+  });
 
   test('a chart can be walked with the keyboard and read as a table', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
