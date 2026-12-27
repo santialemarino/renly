@@ -248,6 +248,9 @@ test.describe('design: Aforo', () => {
         ROUTES.income,
         ROUTES.investments,
         ROUTES.investorDashboard,
+        ROUTES.subscriptions,
+        ROUTES.installments,
+        ROUTES.paymentObligations,
         ROUTES.shared,
         sharedGroupPath(group.groupId),
       ];
@@ -443,6 +446,20 @@ test.describe('design: Aforo', () => {
     await expect(submit).toBeInViewport({ ratio: 1 });
   });
 
+  test('the date of an account is asked for on one line on a phone', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openAforo(page, 'light', ROUTES.accounts);
+    await page.getByTestId('entity-list-add').click();
+    const field = page.getByTestId('account-form-opening-date');
+    await expect(field).toHaveText('Seleccioná una fecha', { timeout: NAV_TIMEOUT });
+    const lines = await field.evaluate((element) => {
+      const words = document.createRange();
+      words.selectNodeContents(element.lastChild!);
+      return words.getClientRects().length;
+    });
+    expect(lines).toBe(1);
+  });
+
   test('a reconciliation ends on the figures it saved, and can be seen again', async ({
     page,
     makeAxeBuilder,
@@ -462,7 +479,7 @@ test.describe('design: Aforo', () => {
       await reconcile('1250');
       await expect(moment).toBeVisible({ timeout: NAV_TIMEOUT });
       const amounts = moment.locator('.af-moment-board [data-money]');
-      await expect(amounts).toHaveText([/^1[.,]?000/, /^\+250/, /1[.,]?250/]);
+      await expect(amounts).toHaveText([/^1[.,]?000.* ARS$/, /^\+250.* ARS$/, /^ARS 1[.,]?250/]);
       await expect(moment.getByRole('status')).toContainText(/le[ií]d[oa] el .*\d{4}/i);
       await settleForScan(page);
       await expectNoA11yViolations(
@@ -472,6 +489,18 @@ test.describe('design: Aforo', () => {
         'aforo-moment',
         { wholePage: false },
       );
+
+      // With reduced motion the reading is taken from the start: nothing in the moment moves.
+      const running = () =>
+        moment.evaluate((element) => element.getAnimations({ subtree: true }).length);
+      const again = moment.getByRole('button').first();
+      await again.click();
+      expect(await running()).toBeGreaterThan(0);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await again.click();
+      expect(await running()).toBe(0);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+
       await moment.getByRole('button').last().click();
       await expect(moment).toBeHidden();
 
