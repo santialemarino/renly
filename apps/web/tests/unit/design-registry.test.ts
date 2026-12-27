@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -13,6 +13,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 const WEB = join(here, '..', '..');
 const DESIGNS_DIR = join(WEB, 'designs');
 const FIXTURE_DIR = join(here, '..', 'fixtures', 'designs');
+
+// Every stylesheet and font inside a design's folder, as its manifest names them.
+const filesToServe = (dir: string): string[] =>
+  readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .map((path) => path.split(sep).join('/'))
+    .filter((path) => /\.(css|woff2?|ttf|otf)$/.test(path))
+    .sort();
 
 // Every selector of a stylesheet, without comments, at-rule preludes and keyframe steps.
 function selectorsOf(css: string): string[] {
@@ -51,6 +58,9 @@ function problemsIn(dir: string, designs: readonly DesignManifest[], loaders: st
         ...paths
           .filter((path) => path.split('/').includes('..') || !existsSync(join(dir, slug, path)))
           .map((path) => `${slug}/${path}: no such file`),
+        ...(existsSync(join(dir, slug)) ? filesToServe(join(dir, slug)) : [])
+          .filter((path) => !(path.endsWith('.css') ? stylesheets : paths).includes(path))
+          .map((path) => `${slug}/${path}: on disk, not in the manifest`),
         ...stylesheets
           .filter((path) => !paths.includes(path))
           .map((path) => `${slug}/${path}: stylesheet not among the assets`),
@@ -86,6 +96,18 @@ describe('designs and their registry', () => {
     expect(problemsIn(FIXTURE_DIR, [{ ...fixtureDesign, assets }], ['fixture'])).toEqual([
       'fixture/gone.woff2: no such file',
       'fixture/design.css: stylesheet not among the assets',
+    ]);
+    expect(problemsIn(FIXTURE_DIR, [{ ...fixtureDesign, stylesheets: [] }], ['fixture'])).toEqual([
+      'fixture/design.css: on disk, not in the manifest',
+    ]);
+    const [aforo] = DESIGNS.filter(({ slug }) => slug === 'aforo');
+    const withoutFonts = aforo!.assets.filter(({ path }) => path.endsWith('.css'));
+    expect(problemsIn(DESIGNS_DIR, [{ ...aforo!, assets: withoutFonts }], ['aforo'])).toEqual([
+      ...DESIGNS.filter(({ slug }) => slug !== 'aforo').map(
+        ({ slug }) => `${slug}: not registered`,
+      ),
+      'aforo/fonts/instrument-sans-digits.woff2: on disk, not in the manifest',
+      'aforo/fonts/strichpunkt-sans.woff2: on disk, not in the manifest',
     ]);
   });
 
