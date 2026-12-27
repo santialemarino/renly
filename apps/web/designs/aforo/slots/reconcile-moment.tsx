@@ -42,6 +42,8 @@ export function ReconcileMoment({ onDone, ...figures }: ReconcileMomentSlotProps
     [calculated, read].every((line) => Math.abs(line - y) > NUMBER_CLEAR),
   );
   const isOver = read <= calculated;
+  // Printed once, beside the balance; the figures read on their own say it too.
+  const spokenCurrency = <span className="sr-only"> {currencyCode}</span>;
 
   return (
     <div className="af-moment" data-testid="aforo-moment">
@@ -97,7 +99,12 @@ export function ReconcileMoment({ onDone, ...figures }: ReconcileMomentSlotProps
           style={{ top: calculated }}
         >
           <span>{gap === 0 ? t('moment.same') : t('moment.before')}</span>
-          {gap !== 0 && <MoneyFigure>{amount(before)}</MoneyFigure>}
+          {gap !== 0 && (
+            <MoneyFigure>
+              {amount(before)}
+              {spokenCurrency}
+            </MoneyFigure>
+          )}
         </p>
         {gap !== 0 && (
           <p className="af-moment-difference" style={{ top: (calculated + read) / 2 }}>
@@ -105,6 +112,7 @@ export function ReconcileMoment({ onDone, ...figures }: ReconcileMomentSlotProps
             <MoneyFigure>
               {gap > 0 && '+'}
               {amount(difference)}
+              {spokenCurrency}
             </MoneyFigure>
           </p>
         )}
