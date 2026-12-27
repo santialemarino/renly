@@ -1304,6 +1304,25 @@
   }
 }
 
+/* A date and the field beside it take a line each. Adding an entry keeps them together, to stay short. */
+@media (max-width: 479px) {
+  [data-design='aforo']
+    [data-slot='dialog-content']
+    form
+    div:has(> div > button[data-picker]):not(.af-quick *) {
+    flex-wrap: wrap;
+    row-gap: 16px;
+  }
+
+  [data-design='aforo']
+    [data-slot='dialog-content']
+    form
+    div:has(> div > button[data-picker]):not(.af-quick *)
+    > div {
+    min-width: 100%;
+  }
+}
+
 /* Four readings stand two by two as soon as their figures fit. */
 @media (min-width: 480px) and (max-width: 767px) {
   [data-design='aforo'] main div:has(> [data-slot='card']:nth-child(4)) {
