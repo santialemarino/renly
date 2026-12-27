@@ -3,6 +3,69 @@ import { Hatch } from '@/designs/trazo/charts/patterns';
 // How a volume is drawn: `ink` checked, `pencil` worked out, `plain` with nothing on record.
 export type VolumeVoice = 'ink' | 'pencil' | 'plain';
 
+interface VolumeShapeProps {
+  // Where its front stands: the left edge, and the ground under it.
+  x: number;
+  ground: number;
+  front: number;
+  height: number;
+  depth: number;
+  voice: VolumeVoice;
+  // The id of the pencil hatch its side is shaded with, when it is in pencil.
+  hatchId: string;
+}
+
+export const riseOf = (depth: number) => Math.round(depth * 0.7);
+
+/*
+ * One volume on the ground, seen from the front with its top and right side showing. Under it, the
+ * pencil outline it rises inside of: it shows only while the drawing is being made.
+ */
+export function VolumeShape({ x, ground, front, height, depth, voice, hatchId }: VolumeShapeProps) {
+  const rise = riseOf(depth);
+  const right = x + front;
+  const top = ground - height;
+  const lid = `M${x} ${top}l${depth} ${-rise}h${front}l${-depth} ${rise}z`;
+  const side = `M${right} ${top}l${depth} ${-rise}V${ground - rise}L${right} ${ground}z`;
+  const face = `M${x} ${top}h${front}V${ground}H${x}z`;
+  return (
+    <g className="tz-volume" data-voice={voice}>
+      <path className="tz-volume-trace" d={`${face}${lid}${side}`} />
+      <g className="tz-volume-body">
+        <path className="tz-volume-side" d={side} />
+        {voice === 'pencil' && <path d={side} style={{ fill: `url(#${hatchId})` }} />}
+        <path className="tz-volume-lid" d={lid} />
+        <path className="tz-volume-face" d={face} />
+      </g>
+    </g>
+  );
+}
+
+interface PitShapeProps {
+  x: number;
+  ground: number;
+  front: number;
+  height: number;
+  hatchId: string;
+}
+
+// What is owed, dug under the ground line and shaded with the red pencil.
+export function PitShape({ x, ground, front, height, hatchId }: PitShapeProps) {
+  return (
+    <g className="tz-pit">
+      <path className="tz-pit-hole" d={`M${x} ${ground}h${front}v${height}h${-front}z`} />
+      <path
+        className="tz-pit-face"
+        d={`M${x} ${ground}v${height}h${front}V${ground}`}
+        fill={`url(#${hatchId})`}
+      />
+    </g>
+  );
+}
+
+// Half the thickest outline, so none is cut at the edge of the drawing.
+const EDGE = 2;
+
 interface VolumeProps {
   id: string;
   voice: VolumeVoice;
@@ -11,51 +74,23 @@ interface VolumeProps {
   depth: number;
 }
 
-// How far a pencil line runs past its corner, and the room that needs around the volume.
-const OVERRUN = 7;
-export const VOLUME_ROOM = 9;
-
-/*
- * One volume on the ground, seen from the front with its top and right side showing. The height is the
- * figure, to the same scale as the others; the top is always there, so the smallest still shows.
- */
 export function Volume({ id, voice, front, height, depth }: VolumeProps) {
-  const rise = Math.round(depth * 0.7);
-  const left = VOLUME_ROOM;
-  const right = left + front;
-  const top = VOLUME_ROOM + rise;
-  const ground = top + height;
-  const lid = `M${left} ${top}l${depth} ${-rise}h${front}l${-depth} ${rise}z`;
-  const side = `M${right} ${top}l${depth} ${-rise}V${ground - rise}L${right} ${ground}z`;
-  const face = `M${left} ${top}h${front}V${ground}H${left}z`;
-
+  const width = front + depth + EDGE * 2;
+  const ground = height + riseOf(depth) + EDGE;
   return (
-    <svg
-      aria-hidden
-      className="tz-volume"
-      data-voice={voice}
-      width={left + front + depth + VOLUME_ROOM}
-      height={ground}
-      viewBox={`0 0 ${left + front + depth + VOLUME_ROOM} ${ground}`}
-    >
-      {voice === 'pencil' && (
-        <defs>
-          <Hatch id={id} tone="pencil" />
-        </defs>
-      )}
-      <path className="tz-volume-face" d={face} />
-      <path className="tz-volume-lid" d={lid} />
-      <path
-        className="tz-volume-side"
-        d={side}
-        style={voice === 'pencil' ? { fill: `url(#${id})` } : undefined}
+    <svg aria-hidden width={width} height={ground} viewBox={`0 0 ${width} ${ground}`}>
+      <defs>
+        <Hatch id={id} tone="pencil" />
+      </defs>
+      <VolumeShape
+        x={EDGE}
+        ground={ground}
+        front={front}
+        height={height}
+        depth={depth}
+        voice={voice}
+        hatchId={id}
       />
-      {voice === 'pencil' && (
-        <path
-          className="tz-volume-overrun"
-          d={`M${left - OVERRUN} ${top}h${front + OVERRUN * 2}M${left} ${top - OVERRUN}V${ground}M${right} ${top - OVERRUN}V${ground}M${left + depth - OVERRUN} ${top - rise}h${front + OVERRUN * 2}`}
-        />
-      )}
     </svg>
   );
 }
@@ -66,24 +101,14 @@ interface PitProps {
   height: number;
 }
 
-// What is owed, dug under the ground line to the same scale.
 export function Pit({ id, front, height }: PitProps) {
+  const width = front + EDGE * 2;
   return (
-    <svg
-      aria-hidden
-      className="tz-pit"
-      width={front + VOLUME_ROOM * 2}
-      height={height + 2}
-      viewBox={`0 0 ${front + VOLUME_ROOM * 2} ${height + 2}`}
-    >
+    <svg aria-hidden width={width} height={height + EDGE} viewBox={`0 0 ${width} ${height + EDGE}`}>
       <defs>
         <Hatch id={id} tone="red" />
       </defs>
-      <path
-        d={`M${VOLUME_ROOM} 0V${height}h${front}V0`}
-        fill={`url(#${id})`}
-        className="tz-pit-face"
-      />
+      <PitShape x={EDGE} ground={0} front={front} height={height} hatchId={id} />
     </svg>
   );
 }

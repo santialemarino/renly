@@ -27,6 +27,7 @@ export function NetWorthHero({
   overview,
   netCashFlow,
   provenance,
+  provenanceByScope,
   warnings,
   notes,
 }: NetWorthHeroSlotProps) {
@@ -82,6 +83,7 @@ export function NetWorthHero({
               <div>
                 <dt>{t('shared.yours')}</dt>
                 <dd>
+                  {(provenanceByScope?.yours.estimated ?? 0) > 0 && <EstimateMark />}
                   <MoneyFigure>{fmt.value(overview.privateNetWorth)}</MoneyFigure>
                 </dd>
               </div>
@@ -90,6 +92,7 @@ export function NetWorthHero({
                   <Link href={ROUTES.shared}>{t('shared.shared')}</Link>
                 </dt>
                 <dd>
+                  {(provenanceByScope?.shared.estimated ?? 0) > 0 && <EstimateMark />}
                   <MoneyFigure>{fmt.value(overview.sharedNetWorth)}</MoneyFigure>
                 </dd>
               </div>

@@ -9,7 +9,7 @@ import { DashboardSharedBreakdown } from '@/app/(protected)/dashboard/_component
 import { MetricCard, MetricCardGrid } from '@/components/metric-card';
 import { MoneyFigure } from '@/components/money-figure';
 import { DesignSlot } from '@/designs/design-slot';
-import type { ProvenanceSummary } from '@/designs/provenance';
+import type { ProvenanceByScope, ProvenanceSummary } from '@/designs/provenance';
 import type { DashboardOverview } from '@/lib/api/dashboard';
 import { valueColor } from '@/lib/i18n/format';
 import { useFormatters } from '@/lib/i18n/formatters';
@@ -18,6 +18,7 @@ interface DashboardMetricCardsProps {
   overview: DashboardOverview;
   // How much of the cash is checked; null when no design asks for it.
   provenance: ProvenanceSummary | null;
+  provenanceByScope: ProvenanceByScope | null;
   // The page's hints, which stand above the cards; a design may move the notes, not the warnings.
   currencyNote: ReactNode;
   fallbackWarning: ReactNode;
@@ -28,6 +29,7 @@ interface DashboardMetricCardsProps {
 export function DashboardMetricCards({
   overview,
   provenance,
+  provenanceByScope,
   currencyNote,
   fallbackWarning,
   accuracyNote,
@@ -136,6 +138,7 @@ export function DashboardMetricCards({
       overview={overview}
       netCashFlow={netCashFlow}
       provenance={provenance}
+      provenanceByScope={provenanceByScope}
       warnings={
         <>
           {fallbackWarning}

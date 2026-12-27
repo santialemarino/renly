@@ -58,13 +58,13 @@ export function DesignSwitcher({
       aria-label={t('label')}
       data-testid="design-switcher"
       onKeyDown={handleKeyDown}
-      className="flex flex-col items-end gap-y-2 fixed right-3 bottom-[calc(14rem+env(safe-area-inset-bottom))] md:bottom-24 z-40 text-paragraph-sm text-white"
+      className="flex flex-col [@media(max-height:480px)]:flex-row items-end gap-2 fixed right-3 bottom-[calc(14rem+env(safe-area-inset-bottom))] md:bottom-24 [@media(max-height:480px)]:bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 text-paragraph-sm text-white"
       style={{ fontFamily: 'system-ui, sans-serif' }}
     >
       {open && (
         <div
           id={`${id}-panel`}
-          className="flex flex-col w-64 max-w-[calc(100vw-1.5rem)] p-3 gap-y-3 bg-neutral-900 border border-neutral-600 rounded-xl shadow-lg"
+          className="flex flex-col w-64 max-w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-8rem)] p-3 gap-y-3 overflow-y-auto [@media(max-height:480px)]:max-h-[calc(100dvh-5rem)] bg-neutral-900 border border-neutral-600 rounded-xl shadow-lg"
         >
           <div className="flex flex-col gap-y-1">
             <label htmlFor={`${id}-design`}>{t('design')}</label>

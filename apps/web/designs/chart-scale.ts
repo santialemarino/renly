@@ -88,16 +88,12 @@ export function ticksOf({ min, max }: Domain, count = 4): number[] {
   return ticks;
 }
 
-// Which of `count` labels to print so that no two touch: always the first and the last.
+// Which labels to print so that no two touch: always the latest, and an even step back from it.
 export function labelIndexes(xs: number[], room: number): number[] {
-  if (xs.length === 0) return [];
-  const last = xs.length - 1;
-  const kept = [0];
-  for (let index = 1; index < last; index += 1) {
-    const clearsPrevious = xs[index]! - xs[kept.at(-1)!]! >= room;
-    if (clearsPrevious && xs[last]! - xs[index]! >= room) kept.push(index);
+  const kept: number[] = [];
+  for (let index = xs.length - 1; index >= 0; index -= 1) {
+    if (kept.length === 0 || xs[kept[0]!]! - xs[index]! >= room) kept.unshift(index);
   }
-  if (last > 0 && xs[last]! - xs[kept.at(-1)!]! >= room * 0.6) kept.push(last);
   return kept;
 }
 

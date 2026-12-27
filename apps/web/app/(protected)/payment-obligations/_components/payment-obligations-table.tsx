@@ -160,7 +160,7 @@ export function PaymentObligationsTable({
   return (
     <div className="flex flex-col gap-y-4">
       <div className={isPending ? 'opacity-60 pointer-events-none transition-opacity' : ''}>
-        <Table label={t('title')}>
+        <Table label={t('title')} data-list="records">
           <TableHeader>
             <TableRow>
               <SortableTableHead

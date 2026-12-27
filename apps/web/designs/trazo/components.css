@@ -1354,7 +1354,7 @@
   animation: none;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 600px) {
   [data-design='trazo'] [data-size][data-variant] + [data-size='default'][data-variant='outline'] {
     margin-left: 6px;
   }
@@ -1362,7 +1362,7 @@
 
 /* --- Phone: thumbs, and paper that comes up from the bottom edge --- */
 
-@media (max-width: 767px) {
+@media (max-width: 599px) {
   [data-design='trazo']
     :is(button, a):is([data-size='default'], [data-size='lg'])[data-variant]:not(
       [data-slot^='toggle']
@@ -1425,5 +1425,45 @@
 
   [data-design='trazo'] [data-slot='calendar'] {
     --cell-size: 42px;
+  }
+}
+
+/* --- A list's controls between a phone and a desk: in one line, each its own width --- */
+
+@media (min-width: 600px) and (max-width: 767px) {
+  [data-design='trazo'] [data-testid='entity-list-toolbar'] > div:first-of-type,
+  [data-design='trazo'] [data-testid='entity-list-toolbar'] > div:first-of-type > * {
+    min-width: 146px;
+  }
+
+  [data-design='trazo']
+    [data-testid='entity-list-toolbar']
+    > div:nth-of-type(2):not(:last-of-type)
+    > div:not([role='group']) {
+    min-width: 150px;
+  }
+
+  [data-design='trazo'] [data-testid='entity-list-toolbar'] > div:last-of-type {
+    flex: 0 1 auto;
+    margin-left: auto;
+  }
+
+  [data-design='trazo'] [data-testid='entity-list-toolbar'] > div:last-of-type > * {
+    flex: 0 0 auto;
+  }
+}
+
+/* The ranges and the dates of one's own keep to their words. */
+@media (min-width: 600px) {
+  [data-design='trazo'] [data-testid='dashboard-period-picker'] > div {
+    flex: 0 1 auto;
+  }
+}
+
+/* A dialog's actions side by side as soon as it stands off the edges. */
+@media (min-width: 600px) and (max-width: 639px) {
+  [data-design='trazo'] :is([data-slot='dialog-footer'], [data-slot='alert-dialog-footer']) {
+    flex-direction: row;
+    justify-content: flex-end;
   }
 }

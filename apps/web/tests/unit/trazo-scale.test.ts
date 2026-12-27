@@ -72,10 +72,13 @@ describe('runsOf', () => {
 });
 
 describe('labelIndexes', () => {
-  it('keeps the ends and drops what would touch', () => {
+  it('keeps the latest and drops what would touch', () => {
     expect(labelIndexes([0, 10, 20, 30, 40], 20)).toEqual([0, 2, 4]);
     expect(labelIndexes([0], 20)).toEqual([0]);
-    expect(labelIndexes([0, 5], 20)).toEqual([0]);
+    expect(labelIndexes([0, 5], 20)).toEqual([1]);
+    expect(labelIndexes([], 20)).toEqual([]);
+    // An even step, never a short one at the end.
+    expect(labelIndexes([0, 10, 20, 30, 40, 50], 20)).toEqual([1, 3, 5]);
   });
 });
 

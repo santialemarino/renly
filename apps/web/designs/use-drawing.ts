@@ -2,6 +2,8 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 
+import { whenFramesArrive } from '@/designs/when-frames-arrive';
+
 const DRAWN_KEY = 'renly-design-drawn';
 
 function drawnBefore(id: string): boolean {
@@ -20,7 +22,8 @@ function drawnBefore(id: string): boolean {
 
 /*
  * The width a drawing has, and whether to draw it now: the first time this session that it is on screen.
- * It is made once the width is known, so the server sends its place and not a picture that would jump.
+ * It is made once the width is known, so the server sends its place and not a picture that would jump, and
+ * it stands finished until the entrance can really play.
  */
 export function useDrawing(id: string) {
   const ref = useRef<HTMLDivElement>(null);
@@ -38,7 +41,7 @@ export function useDrawing(id: string) {
 
     const decide = () => {
       decided.current = true;
-      setIsFirst(!drawnBefore(id));
+      if (!drawnBefore(id)) whenFramesArrive(() => setIsFirst(true));
     };
     const isOnScreen = () => {
       const { top, bottom } = element.getBoundingClientRect();

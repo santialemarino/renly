@@ -187,7 +187,7 @@ function SettlementsSection({
                         exit={{ opacity: 0 }}
                         transition={{ duration: ANIMATION_FAST }}
                       >
-                        <Table label={t('settlements.title')}>
+                        <Table label={t('settlements.title')} data-list="records">
                           <TableHeader>
                             <TableRow>
                               <TableHead>{t('settlements.table.date')}</TableHead>

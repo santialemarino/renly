@@ -14,20 +14,25 @@ import { useDrawing } from '@/designs/use-drawing';
 import { useSeries } from '@/designs/use-series';
 import { useFormatters } from '@/lib/i18n/formatters';
 
-const HEIGHT = 300;
-const TOP = 34;
-const BOTTOM = 30;
-const LEFT = 54;
-const RIGHT = 10;
-const LABEL_ROOM = 64;
+const TOP = 26;
+const BOTTOM = 34;
+const LEFT = 56;
+// Room for half a date under the last point and for the measure beside it.
+const RIGHT = 28;
+const MEASURE = 12;
+const LABEL_ROOM = 66;
 // What a point on the axis itself takes to its left.
 const POINT_ROOM = 6;
+// Closer than this, a mark on every point is a second line over the first.
+const MARK_ROOM = 16;
+
+const heightFor = (width: number) => (width < 600 ? 270 : width < 1200 ? 330 : 380);
 
 /*
  * Net worth (or the portfolio) over time: straight lines from point to point, because the days between are
- * not known. Solid up to the day by which every balance in the total had been checked, and dashed from
- * there on; dashed from end to end when one of them never was. With nothing on record about checks the
- * line is plain and claims nothing.
+ * not known. Solid over a clean sheet up to the day by which every balance in the total had been checked,
+ * and dashed over a light hatch from there on; dashed from end to end when one of them never was. With
+ * nothing on record about checks the line is plain and claims nothing.
  */
 export function NetWorthChart(props: NetWorthChartSlotProps) {
   if (props.points.length === 0)
@@ -50,18 +55,19 @@ function DrawnNetWorth({
   const { ref, width, isFirst } = useDrawing(kind);
   const { shown, generation } = useSeries(points, currency);
 
+  const height = heightFor(width);
   const line = shown.points;
   const x = (date: string) => LEFT + shareOf(shown.x, timeOf(date)) * (width - LEFT - RIGHT);
-  const y = (value: number) => HEIGHT - BOTTOM - shareOf(shown.y, value) * (HEIGHT - TOP - BOTTOM);
+  const y = (value: number) => height - BOTTOM - shareOf(shown.y, value) * (height - TOP - BOTTOM);
   const xs = line.map(({ date }) => x(date));
 
   // Each point is its month at the close, and the last one is the same figure the page leads with: it
   // carries the waves only when that one does.
-  const firm =
-    firmPoints(
-      line.map(({ date }) => date),
-      provenance,
-    ) ?? line.length;
+  const checkedPoints = firmPoints(
+    line.map(({ date }) => date),
+    provenance,
+  );
+  const firm = checkedPoints ?? line.length;
   const hasDashes = firm < line.length;
   const lastFirm = Math.max(0, firm - 1);
   const hasWaves = provenance !== null && provenance.estimated > 0;
@@ -84,15 +90,27 @@ function DrawnNetWorth({
   const total = (index: number) => line[index]!.value;
   const own = (index: number) => line[index]!.ownValue ?? 0;
   const zero = y(Math.max(shown.y.min, Math.min(shown.y.max, 0)));
-  const area = runs
-    .filter(([start, end]) => end > start)
-    .map(
-      ([start, end]) =>
-        `${pathOf(start, end, total)}L${xs[end]!.toFixed(1)} ${zero}L${xs[start]!.toFixed(1)} ${zero}Z`,
-    )
+  const areaOf = (from: number, to: number) =>
+    runs
+      .map(([start, end]) => [Math.max(start, from), Math.min(end, to)] as const)
+      .filter(([start, end]) => end > start)
+      .map(
+        ([start, end]) =>
+          `${pathOf(start, end, total)}L${xs[end]!.toFixed(1)} ${zero}L${xs[start]!.toFixed(1)} ${zero}Z`,
+      )
+      .join('');
+  const stems = line
+    .map((_, index) => `M${xs[index]!.toFixed(1)} ${zero}V${y(total(index)).toFixed(1)}`)
     .join('');
   // A point on its own between two gaps has no line to sit on.
   const lone = runs.filter(([start, end]) => start === end).map(([start]) => start);
+  const hasMarks = line.length > 1 && (xs.at(-1)! - xs[0]!) / (line.length - 1) >= MARK_ROOM;
+  const marked = hasMarks
+    ? line.map((_, index) => index)
+    : [...new Set([...lone, ...(firm <= 1 ? [0] : []), line.length - 1])];
+  // From the first level to the last one, as a draughtsman measures a height.
+  const levels = [y(total(0)), y(total(line.length - 1))] as const;
+  const measureX = xs.at(-1)! + MEASURE;
 
   const first = points[0]!;
   const last = points.at(-1)!;
@@ -174,12 +192,12 @@ function DrawnNetWorth({
         </>
       }
     >
-      <div ref={ref} className="tz-stage" style={{ height: HEIGHT }}>
+      <div ref={ref} className="tz-stage" style={{ height }}>
         {width > 0 && (
           <Plot
             label={title}
             width={width}
-            height={HEIGHT}
+            height={height}
             xs={xs}
             texts={line.map((_, index) => spoken(index))}
             readout={(index) => (
@@ -206,14 +224,14 @@ function DrawnNetWorth({
                       x={LEFT - POINT_ROOM}
                       y={0}
                       width={Math.max(0, width - LEFT + POINT_ROOM)}
-                      height={HEIGHT}
+                      height={height}
                     />
                   </clipPath>
                 </defs>
                 {ticksOf(shown.y).map((tick) => (
                   <g key={tick} className="tz-axis" data-zero={tick === 0 || undefined}>
-                    <path d={`M${LEFT} ${y(tick).toFixed(1)}H${width}`} />
-                    <text x={LEFT - 8} y={y(tick)} dy="0.35em" textAnchor="end">
+                    <path d={`M0 ${y(tick).toFixed(1)}H${xs.at(-1)!.toFixed(1)}`} />
+                    <text x={0} y={y(tick) - 6}>
                       {fmt.axisValue(tick)}
                     </text>
                   </g>
@@ -223,16 +241,8 @@ function DrawnNetWorth({
                     key={line[index]!.date}
                     className="tz-axis-date"
                     x={xs[index]}
-                    y={HEIGHT - 6}
-                    textAnchor={
-                      line.length === 1
-                        ? 'middle'
-                        : index === 0
-                          ? 'start'
-                          : index === line.length - 1
-                            ? 'end'
-                            : 'middle'
-                    }
+                    y={height - 8}
+                    textAnchor="middle"
                   >
                     {fmt.month(line[index]!.date)}
                   </text>
@@ -244,7 +254,11 @@ function DrawnNetWorth({
                     data-draw={isFirst || generation > 0 || undefined}
                     data-again={generation > 0 || undefined}
                   >
-                    <path d={area} fill={`url(#${id}-hatch)`} className="tz-area" />
+                    <path d={areaOf(0, lastFirm)} className="tz-area" />
+                    {hasDashes && (
+                      <path d={areaOf(lastFirm, line.length - 1)} fill={`url(#${id}-hatch)`} />
+                    )}
+                    {hasMarks && <path d={stems} className="tz-stems" />}
                     {ownLabel !== null && (
                       <path
                         d={pathOf(0, line.length - 1, own)}
@@ -260,23 +274,29 @@ function DrawnNetWorth({
                         data-line="dashed"
                       />
                     )}
-                    {[...new Set([...lone, ...(firm <= 1 ? [0] : []), line.length - 1])].map(
-                      (index) => (
-                        <circle
-                          key={index}
-                          cx={xs[index]}
-                          cy={y(total(index))}
-                          r={4}
-                          className="tz-point"
-                          data-line={index >= firm ? 'dashed' : undefined}
-                        />
-                      ),
-                    )}
+                    {marked.map((index) => (
+                      <Mark
+                        key={index}
+                        x={xs[index]!}
+                        y={y(total(index))}
+                        isChecked={checkedPoints !== null && index < firm}
+                        isWorkedOut={index >= firm}
+                      />
+                    ))}
                   </g>
                 </g>
+                {!isFlat && line.length > 1 && (
+                  <g className="tz-measure">
+                    <path d={`M${xs[0]!.toFixed(1)} ${levels[0].toFixed(1)}H${measureX + 5}`} />
+                    <path
+                      data-tick
+                      d={`M${measureX} ${levels[0].toFixed(1)}V${levels[1].toFixed(1)}${levels.map((level) => `M${measureX - 5} ${(level + 5).toFixed(1)}l10 -10`).join('')}`}
+                    />
+                  </g>
+                )}
                 {active !== null && (
                   <g className="tz-crosshair">
-                    <path d={`M${xs[active]!.toFixed(1)} 0V${HEIGHT - BOTTOM}`} />
+                    <path d={`M${xs[active]!.toFixed(1)} 0V${height - BOTTOM}`} />
                     <path d={`M${LEFT} ${y(total(active)).toFixed(1)}H${width}`} />
                     <circle cx={xs[active]} cy={y(total(active))} r={5} />
                   </g>
@@ -287,6 +307,27 @@ function DrawnNetWorth({
         )}
       </div>
     </ChartFigure>
+  );
+}
+
+interface MarkProps {
+  x: number;
+  y: number;
+  isChecked: boolean;
+  isWorkedOut: boolean;
+}
+
+// A point of the line: a square set in ink where every balance had been checked, an open ring where not.
+function Mark({ x, y, isChecked, isWorkedOut }: MarkProps) {
+  if (isChecked) return <rect className="tz-point" x={x - 4} y={y - 4} width={8} height={8} />;
+  return (
+    <circle
+      cx={x}
+      cy={y}
+      r={4}
+      className="tz-point"
+      data-line={isWorkedOut ? 'dashed' : undefined}
+    />
   );
 }
 

@@ -38,6 +38,12 @@ export interface ProvenanceSummary {
   allCheckedUntil: string | null;
 }
 
+// Apart for what is in the reader's own name and what they share in a pot.
+export interface ProvenanceByScope {
+  yours: ProvenanceSummary;
+  shared: ProvenanceSummary;
+}
+
 export const UNKNOWN_PROVENANCE: Provenance = { status: 'unknown' };
 
 // Whole days since a date, on UTC so a clock change never adds or drops one. Null for a malformed date

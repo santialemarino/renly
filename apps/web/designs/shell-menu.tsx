@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { toast } from 'sonner';
 
 import {
   Popover,
@@ -11,7 +12,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@repo/ui/components';
-import { useIsMobile } from '@repo/ui/hooks';
 
 interface ShellMenuProps {
   // The trigger's accessible name and the panel's title.
@@ -26,6 +26,10 @@ interface ShellMenuProps {
   active: boolean;
   // From which tab rank the bar has room for the page on screen; the bar marks this trigger below it.
   activeRank?: number;
+  // Whether a hairline parts it from the tab before it.
+  isParted?: boolean;
+  // Whether it opens as a sheet; each design says where its phone layouts end.
+  isPhone: boolean;
   // `close` puts the keyboard back on the trigger, so a dialog opened from a row returns there.
   children: (close: () => void) => ReactNode;
 }
@@ -43,9 +47,10 @@ export function ShellMenu({
   testId,
   active,
   activeRank,
+  isParted,
+  isPhone,
   children,
 }: ShellMenuProps) {
-  const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
 
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -53,6 +58,12 @@ export function ShellMenu({
   function close() {
     triggerRef.current?.focus();
     setOpen(false);
+  }
+
+  // A message at the bottom edge would stand over the panel that opens there.
+  function handleOpenChange(next: boolean) {
+    if (next) toast.dismiss();
+    setOpen(next);
   }
 
   function handleClick(event: MouseEvent<HTMLElement>) {
@@ -65,12 +76,14 @@ export function ShellMenu({
     className: triggerClassName,
     'data-active': active || undefined,
     'data-rank': activeRank,
+    'data-elsewhere': (activeRank ?? 1) > 1 || undefined,
+    'data-parted': isParted || undefined,
     'data-testid': testId,
   };
 
-  if (isMobile) {
+  if (isPhone) {
     return (
-      <Sheet open={open} onOpenChange={setOpen}>
+      <Sheet open={open} onOpenChange={handleOpenChange}>
         <SheetTrigger {...triggerProps}>{trigger}</SheetTrigger>
         <SheetContent
           side="bottom"
@@ -86,7 +99,7 @@ export function ShellMenu({
     );
   }
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger {...triggerProps}>{trigger}</PopoverTrigger>
       <PopoverContent
         side={side}

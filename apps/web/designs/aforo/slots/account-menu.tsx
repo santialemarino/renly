@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { useIsMobile } from '@repo/ui/hooks';
 import { ShellMenu } from '@/designs/shell-menu';
 import type { AppShellSlotProps, ShellNavItem } from '@/designs/types';
 
@@ -17,6 +18,7 @@ type AccountMenuProps = Pick<
 export function AccountMenu({ navigation, disclosure, feedback, logout }: AccountMenuProps) {
   const t = useTranslations('sidebar');
   const tAforo = useTranslations('designPreview.aforo');
+  const isMobile = useIsMobile();
   const { settings, admin, help } = navigation;
 
   return (
@@ -28,6 +30,7 @@ export function AccountMenu({ navigation, disclosure, feedback, logout }: Accoun
       panelClassName="af-menu"
       testId="account-menu"
       active={settings.active || (admin?.active ?? false)}
+      isPhone={isMobile}
     >
       {(close) => (
         <div className="af-menu-columns">

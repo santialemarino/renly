@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 
 import { ShellMenu } from '@/designs/shell-menu';
 import { MenuList } from '@/designs/trazo/slots/menu-list';
+import { useIsPhone } from '@/designs/trazo/slots/use-is-phone';
 import type { AppShellSlotProps } from '@/designs/types';
 
 type AccountMenuProps = Pick<
@@ -16,6 +17,7 @@ type AccountMenuProps = Pick<
 export function AccountMenu({ navigation, disclosure, feedback, logout }: AccountMenuProps) {
   const t = useTranslations('sidebar');
   const tTrazo = useTranslations('designPreview.trazo');
+  const isPhone = useIsPhone();
   const { settings, admin, help } = navigation;
 
   return (
@@ -27,6 +29,7 @@ export function AccountMenu({ navigation, disclosure, feedback, logout }: Accoun
       panelClassName="tz-menu"
       testId="account-menu"
       active={settings.active || (admin?.active ?? false)}
+      isPhone={isPhone}
     >
       {(close) => (
         <div className="tz-menu-columns">

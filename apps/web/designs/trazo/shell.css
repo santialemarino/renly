@@ -32,8 +32,23 @@
   bottom: var(--tz-dock, 0px);
 }
 
-[data-design='trazo'] [data-sonner-toaster][data-y-position='bottom'] {
-  bottom: calc(var(--tz-dock, 0px) + 16px);
+/* One message at a time, on the edge of the tabs and off the actions at either side. */
+[data-design='trazo'] [data-sonner-toaster][data-sonner-toaster][data-y-position='bottom'] {
+  right: auto;
+  left: 50%;
+  translate: -50% 0;
+}
+
+[data-design='trazo'] [data-sonner-toast][data-front='false'] {
+  visibility: hidden;
+}
+
+/* A dialog has its own actions on that edge. */
+[data-design='trazo']:has(
+    :is([data-slot='dialog-content'], [data-slot='sheet-content'])[data-state='open']
+  )
+  [data-sonner-toaster][data-sonner-toaster][data-y-position='bottom'] {
+  bottom: calc(100dvh - 76px);
 }
 
 /* --- Wordmark --- */
@@ -688,90 +703,29 @@
 
 /* --- The elevation under it --- */
 
-@keyframes tz-trace {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-
-@keyframes tz-ink-in {
-  from {
-    fill-opacity: 0;
-  }
-}
-
-@keyframes tz-side-in {
-  from {
-    opacity: 0;
-  }
-}
-
 [data-design='trazo'] .tz-elevation {
   position: absolute;
   bottom: 0;
-  left: clamp(-60px, 0vw, 0px);
+  left: 0;
   z-index: -1;
-  width: min(58vw, 860px);
+  width: min(54vw, 800px);
+}
+
+[data-design='trazo'] .tz-elevation svg {
+  display: block;
+  width: 100%;
   height: auto;
   overflow: visible;
 }
 
 [data-design='trazo'] .tz-elevation path {
+  vector-effect: non-scaling-stroke;
+}
+
+[data-design='trazo'] .tz-ground-line {
   fill: none;
-}
-
-[data-design='trazo'] .tz-elevation path[fill] {
-  fill: url('#tz-hatch');
-}
-
-[data-design='trazo'] .tz-elevation .tz-hatch-line {
-  stroke: var(--tz-pencil);
-  stroke-width: 1.1;
-}
-
-[data-design='trazo'] .tz-elevation .tz-ground-line {
   stroke: var(--tz-ink);
-  stroke-width: 2.75;
-}
-
-[data-design='trazo'] .tz-elevation .tz-face {
-  fill: var(--tz-sheet);
-  stroke: var(--tz-ink);
-  stroke-dasharray: 1;
-  stroke-linejoin: round;
-  stroke-width: 2.5;
-  animation:
-    tz-trace 620ms var(--tz-ease) both,
-    tz-ink-in 620ms linear both;
-  animation-delay: calc(260ms + var(--tz-step) * 70ms);
-}
-
-[data-design='trazo'] .tz-elevation .tz-side {
-  fill: var(--tz-ink);
-  animation: tz-side-in 320ms linear both;
-  animation-delay: calc(640ms + var(--tz-step) * 70ms);
-}
-
-[data-design='trazo'][data-theme='dark'] .tz-elevation .tz-face {
-  fill: var(--tz-ink);
-}
-
-[data-design='trazo'][data-theme='dark'] .tz-elevation .tz-side {
-  fill: var(--tz-line);
-}
-
-[data-design='trazo'] .tz-elevation .tz-pencil-line {
-  stroke: var(--tz-pencil);
-  stroke-dasharray: 1;
-  stroke-width: 1.35;
-  animation: tz-trace 380ms var(--tz-ease) both;
-  animation-delay: calc(var(--tz-step) * 60ms);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-design='trazo'] .tz-elevation :is(.tz-face, .tz-side, .tz-pencil-line) {
-    animation: none;
-  }
+  stroke-width: 3.5;
 }
 
 /* --- Widths --- */
@@ -842,7 +796,7 @@
   }
 
   [data-design='trazo'] .tz-elevation {
-    width: 420px;
+    width: 310px;
     max-width: 88vw;
   }
 }
@@ -864,7 +818,70 @@
   }
 }
 
-@media (max-width: 767px) {
+@media (min-width: 600px) {
+  [data-design='trazo'] [data-slot='sheet-content'][data-testid='notification-panel'] {
+    max-width: 440px;
+  }
+}
+
+/* Whole words across the bar, and the add button as its mark alone. */
+@media (min-width: 600px) and (max-width: 767px) {
+  [data-design='trazo'] .tz-dock {
+    gap: 0;
+    padding-inline: 0;
+  }
+
+  [data-design='trazo'] .tz-dock nav {
+    flex: 1;
+    margin: 0;
+    padding-inline: 6px;
+  }
+
+  [data-design='trazo'] .tz-tab {
+    flex: 1 1 auto;
+  }
+
+  [data-design='trazo'] .tz-tab-more .tz-tab-full {
+    display: inline;
+  }
+
+  [data-design='trazo'] .tz-tab-more .tz-tab-short {
+    display: none;
+  }
+
+  [data-design='trazo'] .tz-quick-add {
+    min-width: 57px;
+    padding-inline: 0;
+  }
+
+  [data-design='trazo'] .tz-quick-add > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* The toaster's own phone width, which includes 600. */
+@media (max-width: 600px) {
+  [data-design='trazo'] [data-sonner-toaster][data-sonner-toaster] {
+    --width: 100vw;
+
+    width: 100vw;
+  }
+
+  [data-design='trazo']
+    [data-sonner-toaster][data-sonner-toaster]
+    [data-sonner-toast][data-sonner-toast] {
+    right: 0;
+    left: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 599px) {
   [data-design='trazo'] .tz-top {
     gap: 0;
     min-height: 56px;
@@ -903,6 +920,26 @@
     padding-inline: clamp(3px, 1.6vw, 10px);
     gap: 2px;
     font-size: 0.8125rem;
+  }
+
+  /* No room for an outline around every word: the page on screen has one, a hairline parts the others. */
+  [data-design='trazo']
+    .tz-tab:not([aria-current]):not([data-state='open']):not([data-elsewhere])::before {
+    border-color: transparent;
+    background: none;
+  }
+
+  [data-design='trazo'] .tz-tab::before {
+    inset-inline: -2px;
+  }
+
+  [data-design='trazo'] .tz-tab[data-parted]::after {
+    content: '';
+    position: absolute;
+    top: 16px;
+    left: -0.5px;
+    height: 16px;
+    border-left: 1px solid var(--tz-pencil);
   }
 
   [data-design='trazo'] .tz-tab-short {

@@ -10,6 +10,7 @@ import { ShellMenu } from '@/designs/shell-menu';
 import { Approx } from '@/designs/trazo/marks/marks';
 import { MenuList } from '@/designs/trazo/slots/menu-list';
 import type { Sheet } from '@/designs/trazo/slots/sheets';
+import { useIsPhone } from '@/designs/trazo/slots/use-is-phone';
 import type { AppShellSlotProps, ShellNavItem } from '@/designs/types';
 
 interface SheetTabsProps {
@@ -28,7 +29,17 @@ export function SheetTabs({ sheets, disclosure, estimatedCount, labelFor }: Shee
   const t = useTranslations('designPreview.trazo');
   const tSidebar = useTranslations('sidebar');
   const { open, loading } = useQuickAddControls();
+  const isPhone = useIsPhone();
   const activeSheet = sheets.find((sheet) => sheet.active);
+  // On a phone only the first rank is in the row: which of those stand between two others, off the page's.
+  const phoneRow = sheets.filter(({ rank }) => rank === 1);
+  const phoneActive = phoneRow.findIndex(({ active }) => active);
+  const isElsewhere = activeSheet !== undefined && activeSheet.rank > 1;
+  const isParted = (at: number) =>
+    at > 0 &&
+    at !== phoneActive &&
+    at - 1 !== phoneActive &&
+    !(at === phoneRow.length && isElsewhere);
   const named = (item: ShellNavItem) => ({ ...item, label: labelFor(item) });
 
   return (
@@ -41,6 +52,10 @@ export function SheetTabs({ sheets, disclosure, estimatedCount, labelFor }: Shee
             aria-current={active ? (items.length === 1 ? 'page' : 'true') : undefined}
             className="tz-tab"
             data-rank={rank}
+            data-parted={
+              (rank === 1 && isParted(phoneRow.findIndex((sheet) => sheet.key === key))) ||
+              undefined
+            }
           >
             <span className="tz-tab-full">{t(`tabs.${key}`)}</span>
             <span aria-hidden className="tz-tab-short">
@@ -81,6 +96,8 @@ export function SheetTabs({ sheets, disclosure, estimatedCount, labelFor }: Shee
           testId="more-sheets"
           active={activeSheet !== undefined}
           activeRank={activeSheet?.rank}
+          isParted={isParted(phoneRow.length)}
+          isPhone={isPhone}
         >
           {() => (
             <>

@@ -2,8 +2,13 @@ import 'server-only';
 
 import { cache } from 'react';
 
-import { accountProvenance, summarizeProvenance, UNKNOWN_PROVENANCE } from '@/designs/provenance';
-import { getAccounts } from '@/lib/api/accounts';
+import {
+  accountProvenance,
+  summarizeProvenance,
+  UNKNOWN_PROVENANCE,
+  type ProvenanceByScope,
+} from '@/designs/provenance';
+import { getAccounts, type Account } from '@/lib/api/accounts';
 import { isDesignActive } from '@/lib/design-preview';
 import { todayInTimezone } from '@/lib/utils/dates';
 
@@ -19,11 +24,38 @@ export const ACCOUNT_LIST_CAP = 500;
  * read fails.
  */
 export const readAccountsProvenance = cache(async (timeZone?: string) => {
+  const accounts = await readCheckedAccounts();
+  return accounts && summarize(accounts, timeZone);
+});
+
+// The same, apart for the balances in the reader's own name and those of the pots they share.
+export const readAccountsProvenanceByScope = cache(
+  async (timeZone?: string): Promise<ProvenanceByScope | null> => {
+    const accounts = await readCheckedAccounts();
+    if (accounts === null) return null;
+    const isCut = accounts.length >= ACCOUNT_LIST_CAP;
+    const of = (scope: Account['scope']) =>
+      summarize(
+        accounts.filter((account) => account.scope === scope),
+        timeZone,
+        isCut,
+      );
+    return { yours: of('private'), shared: of('shared') };
+  },
+);
+
+const readCheckedAccounts = cache(async () => {
   if (!(await isDesignActive())) return null;
-  const accounts = await getAccounts({ scope: 'all', showArchived: true }).catch(() => null);
-  if (accounts === null) return null;
+  return getAccounts({ scope: 'all', showArchived: true }).catch(() => null);
+});
+
+function summarize(
+  accounts: Account[],
+  timeZone: string | undefined,
+  isCut = accounts.length >= ACCOUNT_LIST_CAP,
+) {
   const today = todayInTimezone(timeZone);
   const items = accounts.map((account) => accountProvenance(account, today));
-  if (accounts.length >= ACCOUNT_LIST_CAP) items.push(UNKNOWN_PROVENANCE);
+  if (isCut) items.push(UNKNOWN_PROVENANCE);
   return summarizeProvenance(items);
-});
+}

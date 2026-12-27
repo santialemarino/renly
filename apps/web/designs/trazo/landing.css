@@ -14,6 +14,12 @@
 
 [data-design='trazo'] [data-public]:has(.tz-landing) > header {
   padding-inline: var(--tz-side);
+  border-bottom: 0;
+  background: var(--tz-trace);
+}
+
+[data-design='trazo'][data-theme='dark'] [data-public]:has(.tz-landing) > header {
+  background: var(--tz-ground);
 }
 
 [data-design='trazo'] .tz-landing {
@@ -32,19 +38,28 @@
 [data-design='trazo'] .tz-land-hero {
   position: relative;
   display: flex;
-  min-height: min(88svh, 860px);
-  padding: clamp(48px, 9vh, 104px) var(--tz-side) clamp(200px, 26vw, 330px);
+  min-height: min(90svh, 860px);
+  padding: clamp(28px, 6vh, 72px) var(--tz-side) clamp(150px, 16vw, 240px);
   isolation: isolate;
   background: var(--tz-trace);
+
+  --tz-behind: var(--tz-trace);
 }
 
 [data-design='trazo'][data-theme='dark'] .tz-land-hero {
   background: var(--tz-ground);
+
+  --tz-behind: var(--tz-ground);
 }
 
 [data-design='trazo'] .tz-land-hero .tz-elevation {
   right: var(--tz-side);
-  left: auto;
+  left: var(--tz-side);
+  width: auto;
+}
+
+[data-design='trazo'] .tz-elevation[data-fit='page'] svg:not([data-size='desktop']) {
+  display: none;
 }
 
 [data-design='trazo'] .tz-land-promise {
@@ -54,7 +69,7 @@
 }
 
 [data-design='trazo'] .tz-land-promise h1 {
-  font-size: clamp(2.375rem, 7.4vw, 6.75rem);
+  font-size: clamp(2.5625rem, 8.2vw, 5.75rem);
   font-weight: 780;
   letter-spacing: -0.045em;
   line-height: 0.98;
@@ -336,15 +351,35 @@
   }
 }
 
-@media (max-width: 767px) {
+/* The drawing leaves the words' side and stands under them, as wide as the page. */
+@media (max-width: 1180px) {
   [data-design='trazo'] .tz-land-hero {
+    flex-direction: column;
     min-height: 0;
-    padding-bottom: 200px;
+    padding-bottom: 0;
+    gap: 28px;
   }
 
   [data-design='trazo'] .tz-land-hero .tz-elevation {
-    width: calc(100% - 2 * var(--tz-side));
-    max-width: none;
+    position: static;
+  }
+
+  [data-design='trazo'] .tz-elevation[data-fit='page'] svg[data-size='desktop'] {
+    display: none;
+  }
+
+  [data-design='trazo'] .tz-elevation[data-fit='page'] svg[data-size='tablet'] {
+    display: block;
+  }
+}
+
+@media (max-width: 599px) {
+  [data-design='trazo'] .tz-elevation[data-fit='page'] svg[data-size='tablet'] {
+    display: none;
+  }
+
+  [data-design='trazo'] .tz-elevation[data-fit='page'] svg[data-size='phone'] {
+    display: block;
   }
 
   [data-design='trazo'] .tz-land-rows dl > div,

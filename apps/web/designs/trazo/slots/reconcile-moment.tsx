@@ -7,15 +7,16 @@ import { useTranslations } from 'next-intl';
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@repo/ui/components';
 import { MoneyFigure } from '@/components/money-figure';
 import { useRememberedMoment, useReplayedMoment } from '@/designs/moment-replay';
-import { Approx, Tick } from '@/designs/trazo/marks/marks';
-import { WordmarkStroke } from '@/designs/trazo/marks/wordmark-stroke';
+import { Tick } from '@/designs/trazo/marks/marks';
+import { ReconcileScene } from '@/designs/trazo/slots/reconcile-scene';
 import type { ReconcileMomentSlotProps } from '@/designs/types';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 /*
- * Pencil becomes ink. What Renly had worked out is wiped by the balance the reader typed, the loose
- * stroke under it is ruled, and the tick arrives with its date. Only the figures the save answered with:
- * nothing counts up between them. It stays until the reader closes it.
+ * Pencil becomes ink, in two steps: the line Renly had worked out settles on the balance the reader typed
+ * while the difference opens in red, and then ink runs along that same line. Only at the end is the
+ * figure set in ink, with its tick and its date. Only the figures the save answered with: nothing counts
+ * up between them. It stays until the reader closes it.
  */
 export function ReconcileMoment({ onDone, ...figures }: ReconcileMomentSlotProps) {
   const t = useTranslations('designPreview.trazo.moment');
@@ -28,41 +29,46 @@ export function ReconcileMoment({ onDone, ...figures }: ReconcileMomentSlotProps
 
   const amount = (value: string) => fmt.amount(value, currencyCode);
   const gap = Number(difference);
-  const longest = Math.max(amount(before).length, amount(after).length);
 
   return (
     <div className="tz-moment" data-testid="trazo-moment">
-      <div key={plays} className="tz-moment-sheet" data-same={gap === 0 || undefined}>
+      <div key={plays} className="tz-moment-sheet">
         <p className="tz-moment-name">{accountName ?? t('balance')}</p>
-        <div className="tz-moment-figure" style={{ '--tz-chars': longest } as React.CSSProperties}>
-          <span aria-hidden className="tz-moment-before">
-            {amount(before)}
-          </span>
-          <span className="tz-moment-after">
-            <MoneyFigure>
-              {amount(after)} <small>{currencyCode}</small>
-            </MoneyFigure>
-          </span>
-          <span aria-hidden className="tz-moment-stroke">
-            <WordmarkStroke state="ruled" />
-          </span>
-        </div>
+        <p
+          aria-hidden
+          className="tz-moment-figure"
+          style={{ '--tz-chars': amount(after).length } as React.CSSProperties}
+        >
+          <MoneyFigure>
+            {amount(after)} <small>{currencyCode}</small>
+          </MoneyFigure>
+        </p>
         <p role="status" className="tz-moment-check">
           <Tick />
           {t('checkedOn', { date: fmt.date(asOf) })}
         </p>
+        <ReconcileScene
+          before={amount(before)}
+          after={amount(after)}
+          difference={gap === 0 ? null : `${gap > 0 ? '+' : ''}${amount(difference)}`}
+          isUp={gap > 0}
+          asOf={asOf}
+        />
         <dl className="tz-moment-ledger">
-          <div>
+          <div className="sr-only">
             <dt>{t('before')}</dt>
-            <dd data-voice="pencil">
-              <Approx />
-              <MoneyFigure>{amount(before)}</MoneyFigure>
+            <dd>
+              <MoneyFigure>
+                {amount(before)} {currencyCode}
+              </MoneyFigure>
             </dd>
           </div>
-          <div>
+          <div className="sr-only">
             <dt>{t('after')}</dt>
             <dd>
-              <MoneyFigure>{amount(after)}</MoneyFigure>
+              <MoneyFigure>
+                {amount(after)} {currencyCode}
+              </MoneyFigure>
             </dd>
           </div>
           <div className="tz-moment-gap">

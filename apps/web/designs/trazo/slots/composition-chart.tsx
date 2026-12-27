@@ -5,25 +5,26 @@ import { useTranslations } from 'next-intl';
 
 import { MoneyFigure } from '@/components/money-figure';
 import { ChartFigure, EmptyFigure } from '@/designs/trazo/charts/chart-figure';
-import { Pit, Volume, VOLUME_ROOM, type VolumeVoice } from '@/designs/trazo/charts/volume';
+import { Pit, Volume, type VolumeVoice } from '@/designs/trazo/charts/volume';
 import { EstimateMark } from '@/designs/trazo/marks/estimate-mark';
 import type { CompositionChartSlotProps, CompositionSegment } from '@/designs/types';
 import { useDrawing } from '@/designs/use-drawing';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 // The tallest volume and the deepest pit, in pixels, on a phone and above.
-const TALLEST = { narrow: 124, wide: 196 };
-const DEEPEST = { narrow: 90, wide: 120 };
+const TALLEST = { narrow: 156, wide: 224 };
+const DEEPEST = { narrow: 72, wide: 96 };
 const NARROW = 520;
-// The least a volume with its figure under it needs.
-const MIN_COLUMN = 168;
-// An amount too small for the scale still leaves a line.
-const LEAST = 2;
+// The least a volume with its whole figure under it needs, and with its name and a short one.
+const MIN_COLUMN = 156;
+const MIN_SHORT_COLUMN = 84;
+// The least that can still be seen and named. What is drawn taller than its value is said to be.
+const LEAST = 10;
 
 /*
- * What the money is in, as an elevation: volumes on one ground line, all to one scale, and what is owed
- * dug under it. A scale that never bends would hide the small ones, so each volume shows its top and
- * prints its own figure and share. Where they do not fit side by side they stand on more ground lines.
+ * What the money is in, as an elevation: volumes from the smallest to the largest on one ground line,
+ * to one scale, and before them what is owed, dug under it. Where the whole figures do not fit under the
+ * volumes these carry short ones, and a list under the drawing has them whole.
  */
 export function CompositionChart({
   title,
@@ -40,21 +41,27 @@ export function CompositionChart({
   if (!top) return <EmptyFigure title={title} label={emptyLabel} />;
 
   const isDebt = ({ kind, value }: CompositionSegment) => kind === 'liabilities' || value < 0;
-  const byValue = [...segments].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const byValue = [...segments].sort((a, b) => Math.abs(a.value) - Math.abs(b.value));
   const owned = byValue.filter((segment) => !isDebt(segment));
   const owed = byValue.filter(isDebt);
-  const drawn = [...owned, ...owed];
-  const largest = owned[0] ?? top;
+  const drawn = [...owed, ...owned];
+  const largest = owned.at(-1) ?? top;
 
   const size = width < NARROW ? 'narrow' : 'wide';
-  const columns = Math.max(1, Math.min(drawn.length, Math.max(2, Math.floor(width / MIN_COLUMN))));
+  const isShort = width / drawn.length < MIN_COLUMN;
+  const columns = isShort
+    ? Math.max(1, Math.min(drawn.length, Math.floor(width / MIN_SHORT_COLUMN)))
+    : drawn.length;
   const column = width / columns;
-  const front = Math.round(Math.min(150, Math.max(56, column * 0.5)));
-  const depth = Math.round(front * 0.3);
+  const front = Math.round(Math.min(120, column * 0.56));
+  const depth = Math.round(Math.min(34, front * 0.4));
   const scale = Math.min(
     TALLEST[size] / Math.max(1e-9, ...owned.map(({ value }) => value)),
     DEEPEST[size] / Math.max(1e-9, ...owed.map(({ value }) => Math.abs(value))),
   );
+
+  const heightOf = ({ value }: CompositionSegment) => Math.abs(value) * scale;
+  const enlarged = drawn.filter((segment) => heightOf(segment) < LEAST);
 
   const cashVoice: VolumeVoice =
     cashProvenance === null
@@ -65,6 +72,19 @@ export function CompositionChart({
           ? 'ink'
           : 'plain';
   const voiceOf = ({ kind }: CompositionSegment) => (kind === 'cash' ? cashVoice : 'plain');
+
+  const figureOf = (segment: CompositionSegment) => (
+    <span className="tz-volume-figure" data-voice={isDebt(segment) ? 'debt' : voiceOf(segment)}>
+      {voiceOf(segment) === 'pencil' && <EstimateMark />}
+      <MoneyFigure>
+        {isDebt(segment) && segment.value > 0 && '−'}
+        {fmt.value(segment.value)}
+      </MoneyFigure>
+    </span>
+  );
+  const shareLabel = ({ percentage }: CompositionSegment) => (
+    <span className="tz-volume-share">{fmt.sharePct(percentage)}%</span>
+  );
 
   return (
     <ChartFigure
@@ -85,21 +105,22 @@ export function CompositionChart({
     >
       <div ref={ref} className="tz-elevation-stage">
         <ul
+          aria-hidden={isShort || undefined}
           className="tz-volumes"
+          data-short={isShort || undefined}
           data-draw={isFirst || undefined}
           style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
         >
           {drawn.map((segment, index) => {
-            const height = Math.max(LEAST, Math.abs(segment.value) * scale);
+            const height = Math.max(LEAST, heightOf(segment));
             const debt = isDebt(segment);
-            const voice = voiceOf(segment);
             return (
               <li key={segment.key} style={{ '--tz-step': index } as React.CSSProperties}>
-                <div className="tz-volume-up">
+                <div className="tz-volume-up" data-dug={debt || undefined}>
                   {width > 0 && !debt && (
                     <Volume
                       id={`${id}-${segment.key}`}
-                      voice={voice}
+                      voice={voiceOf(segment)}
                       front={front}
                       height={height}
                       depth={depth}
@@ -111,21 +132,43 @@ export function CompositionChart({
                     <Pit id={`${id}-${segment.key}`} front={front} height={height} />
                   )}
                 </div>
-                <div className="tz-volume-label" style={{ paddingLeft: VOLUME_ROOM }}>
+                <div className="tz-volume-label">
                   <span className="tz-volume-name">{segment.label}</span>
-                  <span className="tz-volume-figure" data-voice={debt ? 'debt' : voice}>
-                    {voice === 'pencil' && <EstimateMark />}
-                    <MoneyFigure>
+                  {isShort ? (
+                    <span className="tz-volume-short">
                       {debt && segment.value > 0 && '−'}
-                      {fmt.value(segment.value)}
-                    </MoneyFigure>
-                  </span>
-                  <span className="tz-volume-share">{fmt.sharePct(segment.percentage)}%</span>
+                      {fmt.axisValue(segment.value)}
+                    </span>
+                  ) : (
+                    <>
+                      {figureOf(segment)}
+                      {shareLabel(segment)}
+                    </>
+                  )}
                 </div>
               </li>
             );
           })}
         </ul>
+        {width > 0 && enlarged.length > 0 && (
+          <p className="tz-volume-note">
+            {t('notToScale', {
+              count: enlarged.length,
+              names: fmt.list(enlarged.map(({ label }) => label)),
+            })}
+          </p>
+        )}
+        {isShort && (
+          <ul className="tz-volume-list">
+            {drawn.map((segment) => (
+              <li key={segment.key}>
+                <span className="tz-volume-name">{segment.label}</span>
+                {figureOf(segment)}
+                {shareLabel(segment)}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </ChartFigure>
   );

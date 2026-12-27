@@ -35,6 +35,17 @@ function writeCookie(name: string, value: string) {
   document.cookie = `${name}=${value}; path=/; max-age=${COOKIE_MAX_AGE_1_YEAR}; samesite=lax`;
 }
 
+// Colours change with no transition: a fade would leave the page half in each theme while it lasts.
+function switchAtOnce(change: () => void) {
+  const still = document.createElement('style');
+  still.textContent = '*, *::before, *::after { transition: none !important; }';
+  document.head.append(still);
+  change();
+  // Reading a style applies both sheets before the transitions come back.
+  document.querySelectorAll('*').forEach((element) => getComputedStyle(element).color);
+  still.remove();
+}
+
 interface DesignProviderProps {
   // The design the server resolved, `current` for today's look.
   design: string;
@@ -62,7 +73,9 @@ export function DesignProvider({
 
   function handleThemeChange(next: DesignTheme) {
     writeCookie(DESIGN_THEME_COOKIE, next);
-    document.documentElement.dataset.theme = next;
+    switchAtOnce(() => {
+      document.documentElement.dataset.theme = next;
+    });
     setTheme(next);
   }
 

@@ -38,6 +38,10 @@
   --tz-ochre: #744700;
   --tz-focus: #1438a8;
   --tz-tab: #f0e196;
+  /* What is set in ink has a body: its face, its side and the line around both. */
+  --tz-face: #fcf9e7;
+  --tz-earth: #1b1d22;
+  --tz-edge: #1b1d22;
   --tz-veil: rgb(27 29 34 / 46%);
 
   /* Two voices of one typeface, the same width. */
@@ -192,7 +196,10 @@
   --tz-green: #7fd1a6;
   --tz-ochre: #efbf6b;
   --tz-focus: #9db7ff;
-  --tz-tab: #2b3449;
+  --tz-tab: #34321f;
+  --tz-face: #ece8d4;
+  --tz-earth: #a79c5c;
+  --tz-edge: #1a2030;
   --tz-veil: rgb(8 11 19 / 64%);
 
   --accent-3: #5b5a45;
