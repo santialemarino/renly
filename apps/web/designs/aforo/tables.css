@@ -780,7 +780,7 @@
    * keyboard's focus with nothing on screen to show it.
    */
   [data-design='aforo']
-    [data-slot='table'][data-list]:not([data-list='performance'])
+    [data-slot='table'][data-list]:not([data-list='performance']):not([data-list='ledger'])
     > thead
     > tr
     > th:last-child,
@@ -806,5 +806,160 @@
   /* The dash of an empty cell can take the focus where it is cut; the cell itself stays, and says blank. */
   [data-design='aforo'] [data-slot='table'][data-list] > tbody > tr > td[data-empty] > * {
     visibility: hidden;
+  }
+
+  /* A list with facts of its own: what it is called with the actions beside it, and the rest in pairs. */
+  [data-design='aforo'] [data-slot='table'][data-list^='records'] > :is(thead, tbody) > tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+  }
+
+  [data-design='aforo']
+    [data-slot='table'][data-list^='records'][data-list][data-list][data-list]
+    > :is(thead, tbody)
+    > tr
+    > :is(th, td):not([colspan]):not(:first-child):not(:last-child) {
+    grid-row: auto;
+    justify-content: flex-start;
+    text-align: left;
+    white-space: normal;
+  }
+
+  [data-design='aforo']
+    [data-slot='table'][data-list^='records']
+    > :is(thead, tbody)
+    > tr
+    > :is(th, td):first-child:not([colspan]) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  [data-design='aforo']
+    [data-slot='table'][data-list^='records']
+    > tbody
+    > tr
+    > td:first-child:not([colspan]) {
+    /* As much as three actions take. */
+    margin-right: 124px;
+    color: var(--af-ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    white-space: normal;
+  }
+
+  [data-design='aforo']
+    [data-slot='table'][data-list^='records']
+    > tbody
+    > tr
+    > td:last-child:not([colspan]) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  /* In pairs a figure starts where its head does. */
+  [data-design='aforo']
+    [data-slot='table'][data-list^='records'][data-list][data-list][data-list]
+    > thead
+    > tr
+    > th:not(:first-child):not(:last-child)
+    > button {
+    margin-left: 0;
+  }
+
+  /* The level runs down the whole record, and the words close it. */
+  [data-design='aforo']
+    [data-slot='table'][data-list^='records']
+    > tbody
+    > tr:has(> td > .af-row-mark) {
+    padding: 9px 12px 32px 16px;
+  }
+
+  [data-design='aforo']
+    [data-slot='table'][data-list^='records']
+    > tbody
+    > tr:has(> td > .af-row-mark)
+    > td:first-child {
+    position: static;
+  }
+
+  [data-design='aforo'] [data-slot='table'][data-list^='records'] .af-row-mark {
+    left: 16px;
+  }
+
+  /* An address beside its two worded actions. */
+  [data-design='aforo']
+    [data-slot='table'][data-list='records-invites']
+    > tbody
+    > tr
+    > td:first-child:not([colspan]) {
+    margin-right: 212px;
+    overflow-wrap: anywhere;
+  }
+
+  [data-design='aforo']
+    [data-slot='table'][data-list='records-invites']
+    > tbody
+    > tr:not(:has(button))
+    > td:first-child:not([colspan]) {
+    margin-right: 0;
+  }
+
+  /* An account's page: what moved and how much, then when and what it left. */
+  [data-design='aforo'] [data-slot='table'][data-list='ledger'] > :is(thead, tbody) > tr {
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+  }
+
+  [data-design='aforo']
+    [data-slot='table'][data-list='ledger']
+    > :is(thead, tbody)
+    > tr
+    > :is(th, td):first-child:not([colspan]) {
+    grid-column: 1;
+  }
+
+  [data-design='aforo']
+    [data-slot='table'][data-list='ledger']
+    > :is(thead, tbody)
+    > tr
+    > :is(th, td):nth-child(2) {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    white-space: normal;
+  }
+
+  [data-design='aforo'] [data-slot='table'][data-list='ledger'] > tbody > tr > td:nth-child(2) {
+    color: var(--af-ink);
+  }
+
+  [data-design='aforo']
+    [data-slot='table'][data-list='ledger']
+    > :is(thead, tbody)
+    > tr
+    > :is(th, td):nth-child(3) {
+    grid-column: 2;
+  }
+
+  [data-design='aforo']
+    [data-slot='table'][data-list='ledger']
+    > :is(thead, tbody)
+    > tr
+    > :is(th, td):nth-child(4) {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  [data-design='aforo'] [data-slot='table'][data-list='ledger'] > tbody > tr > td:nth-child(4) {
+    color: var(--af-ink);
+    font-size: 0.9375rem;
+  }
+
+  [data-design='aforo']
+    [data-slot='table'][data-list='ledger']
+    > :is(thead, tbody)
+    > tr
+    > :is(th, td):nth-child(5):last-child:not([colspan]) {
+    grid-column: 3;
+    justify-self: end;
   }
 }
