@@ -107,6 +107,7 @@ _TWINS: tuple[Twin, ...] = (
 
 # Enums with no web transcription at all, and why none is needed.
 _SERVER_ONLY: dict[str, str] = {
+    "AppModule": "the web does not read a person's modules yet",
     "Currency": "the web takes currency codes from the API's responses and settings; it never enumerates them",
     "EmailProvider": "server configuration",
     "Environment": "server configuration",
