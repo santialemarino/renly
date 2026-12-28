@@ -1,0 +1,60 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { Check, ChevronsUpDown } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+
+import { Popover, PopoverContent, PopoverTrigger, SidebarMenuButton } from '@repo/ui/components';
+import type { AppModule } from '@/config/modules';
+
+interface ModuleSwitcherProps {
+  modules: readonly AppModule[];
+  current: AppModule;
+}
+
+/*
+ * Names the module being used and links to the others' home pages. The sidebar renders it only for a
+ * person with two modules or more. A link inside it closes the mobile sheet like any other: its click
+ * bubbles through the portal to the sidebar's delegated handler.
+ */
+export function ModuleSwitcher({ modules, current }: ModuleSwitcherProps) {
+  const t = useTranslations('sidebar.modules');
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <SidebarMenuButton
+          size="lg"
+          aria-label={t('switch', { module: t(`names.${current.key}`) })}
+          data-testid="module-switcher"
+          className="[&_svg]:size-5 border border-sidebar-border text-paragraph-medium"
+        >
+          <current.icon />
+          <span>{t(`names.${current.key}`)}</span>
+          <ChevronsUpDown className="ml-auto size-4!" />
+        </SidebarMenuButton>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-2">
+        <ul className="flex flex-col gap-y-1">
+          {modules.map(({ key, icon: Icon, menu }) => (
+            <li key={key}>
+              <SidebarMenuButton asChild className="text-paragraph-sm-medium">
+                <Link
+                  href={menu.home.href}
+                  aria-current={key === current.key ? 'true' : undefined}
+                  onClick={() => setOpen(false)}
+                >
+                  <Icon />
+                  <span>{t(`names.${key}`)}</span>
+                  {key === current.key && <Check className="ml-auto" />}
+                </Link>
+              </SidebarMenuButton>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+}

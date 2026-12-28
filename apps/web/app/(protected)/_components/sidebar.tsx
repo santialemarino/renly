@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -39,19 +39,25 @@ import {
 import { cn } from '@repo/ui/lib';
 import { CurrencySwitcher } from '@/app/(protected)/_components/currency-switcher';
 import { FeedbackDialog } from '@/app/(protected)/_components/feedback-dialog';
+import { ModuleSwitcher } from '@/app/(protected)/_components/module-switcher';
 import { NotificationBell } from '@/app/(protected)/_components/notification-bell';
 import { QuickAddTrigger } from '@/app/(protected)/_components/quick-add-trigger';
 import { userSignOut } from '@/auth';
 import { Brand } from '@/components/brand';
 import { TruncatingTooltip } from '@/components/truncating-tooltip';
-import { COOKIE_MAX_AGE_1_YEAR, SIDEBAR_EXPANDED_COOKIE } from '@/config/constants';
-import { ADMIN_GROUP, MONEY_MENU, SETTINGS_GROUP, type NavItem } from '@/config/nav';
+import {
+  ACTIVE_MODULE_COOKIE,
+  COOKIE_MAX_AGE_1_YEAR,
+  SIDEBAR_EXPANDED_COOKIE,
+} from '@/config/constants';
+import { ADMIN_GROUP, SETTINGS_GROUP, type NavItem } from '@/config/nav';
 import { ALL_ROUTE_PATHS, LOGIN_ROUTE, ROUTES } from '@/config/routes';
 import type { AppNotification } from '@/lib/api/notifications';
 import type { SignupMode } from '@/lib/auth-api';
 import { ANIMATION_DEFAULT, ANIMATION_FAST } from '@/lib/constants/animations';
 import { useNavigationPending } from '@/lib/hooks/use-navigation-pending';
 import { usePendingRouter } from '@/lib/hooks/use-pending-router';
+import { hasAdvancedItems, moduleForPath, resolveModules, settingsSections } from '@/lib/modules';
 
 // Every known route path, for the active-state check below: a sub-path that is itself a distinct
 // route is a sibling, not a child, so its parent (e.g. /admin vs /admin/feedback) shouldn't light up.
@@ -257,6 +263,9 @@ interface AppSidebarProps {
   signupMode: SignupMode;
   initialExpanded: boolean;
   showDisclosureToggle: boolean;
+  // The modules the user has on, and the one used last (null when never remembered).
+  moduleKeys: string[];
+  lastModuleKey: string | null;
 }
 
 export function AppSidebar({
@@ -270,8 +279,9 @@ export function AppSidebar({
   signupMode,
   initialExpanded,
   showDisclosureToggle,
+  moduleKeys,
+  lastModuleKey,
 }: AppSidebarProps) {
-  const menu = MONEY_MENU;
   const t = useTranslations('sidebar');
   const pathname = usePathname();
   const { pendingPathname } = useNavigationPending();
@@ -285,6 +295,7 @@ export function AppSidebar({
    * revealing/collapsing the advanced items animates without a server round-trip.
    */
   const [expandedByUser, setExpandedByUser] = useState(initialExpanded);
+  const [rememberedModule, setRememberedModule] = useState(lastModuleKey);
   const reduce = useReducedMotion() ?? false;
 
   /*
@@ -292,6 +303,19 @@ export function AppSidebar({
    * active on the click rather than when its page arrives, and goes back if that navigation is dropped.
    */
   const shownPathname = pendingPathname ?? pathname;
+
+  /*
+   * The page decides the module; one that belongs to none keeps the module used last. With a single
+   * module all of this resolves to it, and nothing about modules is shown or stored.
+   */
+  const modules = resolveModules(moduleKeys);
+  const hasSwitcher = modules.length > 1;
+  const pageModule = moduleForPath(shownPathname, modules);
+  if (pageModule && pageModule.key !== rememberedModule) setRememberedModule(pageModule.key);
+  const currentModule =
+    pageModule ?? modules.find(({ key }) => key === rememberedModule) ?? modules[0]!;
+  const { menu, hasMoneyTools } = currentModule;
+  const currentModuleKey = currentModule.key;
 
   // Active on the exact path, or on a deeper sub-path that isn't itself a distinct route (so /admin
   // doesn't light up on the sibling /admin/feedback).
@@ -314,6 +338,11 @@ export function AppSidebar({
     : 'overflow-hidden';
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (!hasSwitcher) return;
+    document.cookie = `${ACTIVE_MODULE_COOKIE}=${currentModuleKey}; path=/; max-age=${COOKIE_MAX_AGE_1_YEAR}`;
+  }, [hasSwitcher, currentModuleKey]);
 
   /*
    * Closes the mobile sheet when a destination is CHOSEN, not when it arrives.
@@ -382,6 +411,18 @@ export function AppSidebar({
       </SidebarHeader>
 
       <SidebarContent>
+        {hasSwitcher && (
+          <>
+            <SidebarGroup className="p-4">
+              <SidebarGroupContent>
+                <ModuleSwitcher modules={modules} current={currentModule} />
+              </SidebarGroupContent>
+            </SidebarGroup>
+
+            <Separator />
+          </>
+        )}
+
         {/* The global quick-add's trigger (X4) — the forms it opens are owned by the layout's
             QuickAddProvider, outside this sidebar, so they survive the mobile sheet closing. Its own
             group above the nav and separated from it, because it is an ACTION rather than a
@@ -390,13 +431,16 @@ export function AppSidebar({
             like every other Add button in the app for the same reason — the nav items are left-aligned
             icon+label rows. Never behind progressive disclosure: recording an expense is the first
             thing a newcomer does. */}
-        <SidebarGroup className="p-4">
-          <SidebarGroupContent>
-            <QuickAddTrigger />
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <Separator />
+        {hasMoneyTools && (
+          <>
+            <SidebarGroup className="p-4">
+              <SidebarGroupContent>
+                <QuickAddTrigger />
+              </SidebarGroupContent>
+            </SidebarGroup>
+            <Separator />
+          </>
+        )}
 
         <SidebarGroup className="p-4">
           <SidebarGroupContent>
@@ -451,7 +495,16 @@ export function AppSidebar({
                 active={hasActiveItem(SETTINGS_GROUP)}
                 contentClassName={collapsibleContentClass}
               >
-                {renderItems(SETTINGS_GROUP)}
+                {settingsSections(modules).map(({ module, items }) => (
+                  <Fragment key={module ?? 'general'}>
+                    {hasSwitcher && (
+                      <li className="px-2 pt-2 text-paragraph-xs-medium text-muted-foreground">
+                        {module ? t(`modules.names.${module}`) : t('modules.general')}
+                      </li>
+                    )}
+                    {renderItems(items)}
+                  </Fragment>
+                ))}
               </NavGroupSection>
 
               {/* Admins only (and only items matching the signup mode) */}
@@ -469,7 +522,7 @@ export function AppSidebar({
               {/* Progressive disclosure (UX-7): let a first-run newcomer reveal the advanced modules.
                   Animates in/out as the newcomer status changes; the label crossfades on toggle. */}
               <AnimatePresence initial={false}>
-                {showDisclosureToggle && (
+                {showDisclosureToggle && hasAdvancedItems(menu) && (
                   <motion.li
                     data-slot="sidebar-menu-item"
                     data-sidebar="menu-item"
@@ -514,19 +567,22 @@ export function AppSidebar({
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <Separator />
-
-        <SidebarGroup className="p-4">
-          <SidebarGroupContent>
-            <CurrencySwitcher
-              key={displayCurrencies.join(',')}
-              displayCurrencies={displayCurrencies}
-              activeCurrency={activeCurrency}
-              supportedCurrencies={supportedCurrencies}
-              initialCollapsed={currencyCollapsed}
-            />
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {hasMoneyTools && (
+          <>
+            <Separator />
+            <SidebarGroup className="p-4">
+              <SidebarGroupContent>
+                <CurrencySwitcher
+                  key={displayCurrencies.join(',')}
+                  displayCurrencies={displayCurrencies}
+                  activeCurrency={activeCurrency}
+                  supportedCurrencies={supportedCurrencies}
+                  initialCollapsed={currencyCollapsed}
+                />
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </>
+        )}
       </SidebarContent>
 
       <SidebarFooter className="p-4 border-t border-sidebar-border">
