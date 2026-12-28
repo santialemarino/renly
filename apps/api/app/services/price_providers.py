@@ -451,7 +451,7 @@ def _is_data912_misprint(close: Decimal, neighbours: list[Decimal]) -> bool:
     return close > DATA912_MISPRINT_FACTOR * max(neighbours) or close * DATA912_MISPRINT_FACTOR < min(neighbours)
 
 
-# Fetches a bond's daily closes between two dates from data912's history, which covers the Bonares, the
+# Fetches a bond's daily closes between two dates from data912's history, which covers most Bonares, the
 # Globales and some others; it answers for the rest (T15E7) with an object instead of a list.
 async def _fetch_data912_bond_history(symbol: str, start_date: date_type, end_date: date_type) -> PriceResult:
     try:
