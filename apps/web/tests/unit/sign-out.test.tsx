@@ -42,16 +42,19 @@ it('keeps the draft when signing out failed', async () => {
   expect(mocks.push).not.toHaveBeenCalled();
 });
 
+// Through an import on one line or several, a namespace, or `auth.ts` loaded later.
+const SIGNS_OUT = /\buserSignOut\b|\.signOut\b|\{[^{}]*\bsignOut\b[^{}]*\}\s*(from\b|=\s*await\b)/;
+
 it('is the only way the app signs anybody out', () => {
+  expect("import {\n  auth,\n  signOut,\n} from '@/auth';").toMatch(SIGNS_OUT);
+  expect("const { signOut } = await import('@/auth');").toMatch(SIGNS_OUT);
+  expect('const signOut = useSignOut();').not.toMatch(SIGNS_OUT);
+
   const web = join(__dirname, '..', '..');
   const callers = ['app', 'components', 'lib'].flatMap((dir) =>
     readdirSync(join(web, dir), { recursive: true, encoding: 'utf8' })
       .map((file) => join(web, dir, file))
-      .filter(
-        (file) =>
-          /\.tsx?$/.test(file) &&
-          /\b(userSignOut|signOut)\b.*from/.test(readFileSync(file, 'utf8')),
-      )
+      .filter((file) => /\.tsx?$/.test(file) && SIGNS_OUT.test(readFileSync(file, 'utf8')))
       .map((file) => relative(web, file)),
   );
   expect(callers).toEqual([join('lib', 'hooks', 'use-sign-out.ts')]);
