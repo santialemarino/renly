@@ -272,9 +272,12 @@ DATA912_DOLLAR_SYMBOLS = frozenset({"CO2D7"})
 # BYMA quotes a bond per 100 of face value, while a holding's quantity is its face value ("nominales").
 # asset_prices holds the price of ONE unit, which every quantity x price relies on.
 DATA912_BOND_FACE_VALUE = Decimal("100")
-# A bond's history has the odd misprinted close (AL30 at 6.45 between 6,407 and 6,498). A close this many
-# times away from both of its neighbours is one of those; a real change of level stays near the next close.
-DATA912_MISPRINT_FACTOR = 5
+# A bond's history has wrong closes. An isolated one jumps away from both neighbours and back (AL30 at 6.45
+# between 6,407 and 6,498); no bond has moved this much and returned within a day.
+DATA912_MISPRINT_FACTOR = Decimal("1.5")
+# Days wrong for most of the listings: on 2023-08-03 pesos read a third low and dollars a sixth (AL30D at 26.45
+# between 31.26 and 31.59), too little for the rule above to tell from a real move.
+DATA912_BAD_HISTORY_DAYS = frozenset({date_type(2023, 8, 3)})
 
 # Coinbase's public spot price. No key, and it accepts a date for a historical close.
 COINBASE_SPOT_URL = "https://api.coinbase.com/v2/prices"
@@ -437,14 +440,16 @@ async def fetch_data912(
     return [(_data912_quote_date(datetime.now(UTC)), quote.price, quote.currency)]
 
 
-# Whether a close is a misprint: far from the close before it and from the one after it. With only one of the
-# two there is no telling which is wrong, so it is kept.
+# Whether a close is a misprint: well above both the close before it and the one after it, or well below both.
+# With only one of the two there is no telling which is wrong, so it is kept.
 def _is_data912_misprint(close: Decimal, neighbours: list[Decimal]) -> bool:
-    return len(neighbours) == 2 and all(max(close, other) > DATA912_MISPRINT_FACTOR * min(close, other) for other in neighbours)
+    if len(neighbours) < 2:
+        return False
+    return close > DATA912_MISPRINT_FACTOR * max(neighbours) or close * DATA912_MISPRINT_FACTOR < min(neighbours)
 
 
-# Fetches a bond's daily closes between two dates from data912's history, which not every bond has: it leaves
-# out the short bills (T15E7) and some listings, and answers those with an object instead of a list.
+# Fetches a bond's daily closes between two dates from data912's history, which covers the Bonares, the
+# Globales and some others; it answers for the rest (T15E7) with an object instead of a list.
 async def _fetch_data912_bond_history(symbol: str, start_date: date_type, end_date: date_type) -> PriceResult:
     try:
         async with httpx.AsyncClient(timeout=DATA912_TIMEOUT) as client:
@@ -454,18 +459,18 @@ async def _fetch_data912_bond_history(symbol: str, start_date: date_type, end_da
         if not isinstance(rows, list):
             return []
         closes = [(date_type.fromisoformat(row["date"]), close) for row in rows if (close := _quoted_price(row.get("c"))) is not None]
-    except (httpx.HTTPError, KeyError, ValueError) as exc:
+    except (httpx.HTTPError, AttributeError, KeyError, TypeError, ValueError) as exc:
         raise PriceProviderUnavailable(f"data912 bond history failed for {symbol}: {_describe_http_failure(exc)}") from exc
 
     closes.sort()
     if not closes:
         return []
-    # A listing settles in one currency, so the newest close decides it for every date.
-    currency = _data912_currency(DATA912_BOND_BOARD, symbol, closes[-1][1])
+    # A listing settles in one currency, so its middle close decides it for every date: a misprint cannot.
+    currency = _data912_currency(DATA912_BOND_BOARD, symbol, sorted(close for _day, close in closes)[len(closes) // 2])
     results: PriceResult = []
     for index, (day, close) in enumerate(closes):
         neighbours = [other for _day, other in closes[max(0, index - 1) : index] + closes[index + 1 : index + 2]]
-        if start_date <= day <= end_date and not _is_data912_misprint(close, neighbours):
+        if start_date <= day <= end_date and day not in DATA912_BAD_HISTORY_DAYS and not _is_data912_misprint(close, neighbours):
             results.append((day, close / DATA912_BOND_FACE_VALUE, currency))
     return results
 
@@ -489,7 +494,7 @@ async def fetch_data912_bond(
     if start_date <= quote_date <= end_date:
         try:
             quote = (await _fetch_data912_board(DATA912_BOND_BOARD)).get(symbol)
-        except (httpx.HTTPError, ValueError) as exc:
+        except (httpx.HTTPError, AttributeError, ValueError) as exc:
             raise PriceProviderUnavailable(f"data912 bond board failed: {_describe_http_failure(exc)}") from exc
         if quote is not None:
             results.append((quote_date, quote.price, quote.currency))

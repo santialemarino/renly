@@ -59,7 +59,7 @@ Argentine sovereign bonds traded on BYMA, such as AL30 (Bonar 2030) and GD30 (Gl
 Renly fetches bond prices from data912, an Argentine market data source, using the `.BA` suffix. The plain ticker is the peso price (`AL30.BA`); the one ending in D or C is the dollar price (`AL30D.BA`, `AL30C.BA`). The exchange quotes bonds per 100 of face value; Renly shows the price of one, so enter your quantity as the face value you hold (your _nominales_).
 
 **Ticker:** Yes (e.g., `AL30.BA`, `GD30.BA`)
-**Price history:** Daily prices since 2021 for most bonds. A few, such as short-term bills, only have today's price, so a past one has to be entered by hand.
+**Price history:** Daily prices since 2021 for the Bonares and Globales (AL30, GD30) and since later for some others. Many bonds and bills only have today's price, so a past one has to be entered by hand.
 
 ## Corporate Bonds
 
@@ -116,7 +116,7 @@ For investments with a ticker (stocks, CEDEARs, crypto, government bonds, FCIs),
 
 1. **Fetches prices daily** from the relevant market data provider (Yahoo Finance, data912, CoinGecko or CAFCI). Every category except government bonds also has a backup source, used only when the main one cannot be reached, so a single provider having a bad day does not leave your portfolio on yesterday's prices.
 2. **Generates automatic snapshots** at the end of each month. If you hold 50 shares of AAPL and the price on January 31st is $182.50, the app creates a snapshot with a value of $9,125.00 automatically.
-3. **Lets you look up prices** when entering past data, where the provider keeps a history (stocks and CEDEARs through Yahoo Finance, crypto, and most government bonds); an FCI's value is published for the current day only, so a past one has to be entered by hand. If you're entering a snapshot for November 2025, the app can fetch the price from that date so you don't have to look it up yourself.
+3. **Lets you look up prices** when entering past data, where the provider keeps a history (stocks and CEDEARs through Yahoo Finance, crypto, and some government bonds); an FCI's value is published for the current day only, so a past one has to be entered by hand. If you're entering a snapshot for November 2025, the app can fetch the price from that date so you don't have to look it up yourself.
 
 ## What "manual entry" means
 

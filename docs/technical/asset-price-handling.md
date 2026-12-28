@@ -45,8 +45,8 @@ The primaries most investments use are below. Every provider in the table above 
 - BYMA quotes bonds per 100 of face value. Renly stores the price of one unit of face value (the quote ÷ 100), so a holding's quantity is its face value (nominales) and value = quantity × price, as everywhere else.
 - The bond board has no currency field. A symbol ending in `D` or `C` with a quote under 1,000 is a dollar listing (`AL30D`, `AL30C`) and is stored in USD; the rest are ARS, including peso listings whose name ends in `D` (`BA37D`). `CO2D7`, a dollar listing that does not end in `D`, is named in the code.
 - The board has no date either: a reading is stored under the Argentine calendar day, and a weekend reading under the Friday it still shows. On a holiday, or before the market opens, the previous close is stored under the current date; the evening refresh replaces it on a trading day.
-- A dated request reads `historical/bonds/{symbol}`, one call per bond with every daily close since 2021, and the live board for the current trading day. Some listings are not in the history (short bills such as `T15E7`, dollar listings such as `CO2D7`): a past price of theirs has to be entered by hand.
-- The history has the odd misprinted close, so a close more than five times away from both of its neighbours is skipped.
+- A dated request reads `historical/bonds/{symbol}`, one call per bond with its daily closes, and the live board for the current trading day. The history covers about 40 of the 200 listings on the board (measured 2026-12-28): the Bonares and Globales since 2021, others from later. For the rest (`T15E7`, `TZX28`, `AL35C`) a past price has to be entered by hand.
+- The history has wrong closes. One that is 1.5 times above both of its neighbours, or below both, is skipped, and so is all of 2023-08-03, which is wrong for most listings.
 - No fallback: a data912 outage is logged as an unpriced ticker.
 
 **CoinGecko** (crypto):
@@ -130,7 +130,7 @@ The "Refresh prices" button in the snapshots toolbar triggers a price-only refre
 
 When the user picks a date in the snapshot form, the frontend calls `GET /asset-prices/{ticker}/lookup?date=DATE&category=CATEGORY`. The backend checks the DB first; if the price isn't stored, it fetches from the category's provider and stores it before returning, where that provider can answer for a date (FCIs cannot, so only a stored price is found). A price converted to the holding's currency keeps six decimals, because the form multiplies it by the quantity. This is a get-or-fetch pattern — the `asset_prices` table acts as a cache.
 
-The form shows a loading state while fetching ("Fetching price..."), then displays the result ("Price: 195.5 USD"), with up to six decimals for a price too small for two or "No price available." The price enables value ↔ quantity derivation.
+The form shows a loading state while fetching ("Fetching price..."), then displays the result ("Price: 195.5 USD") or "No price available." A price too small for two decimals shows up to six. The price enables value ↔ quantity derivation.
 
 ### 8. Value ↔ quantity derivation
 

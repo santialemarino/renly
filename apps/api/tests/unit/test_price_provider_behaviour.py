@@ -681,11 +681,25 @@ class TestABondPriceOnADate:
                 {"date": "2021-11-03", "c": 6407},
                 {"date": "2021-11-04", "c": 6.45},
                 {"date": "2021-11-05", "c": 6498},
+                {"date": "2023-03-08", "c": 7600},
+                {"date": "2023-03-09", "c": 4700},
+                {"date": "2023-03-10", "c": 7700},
                 {"date": "2026-12-21", "c": 88460},
                 {"date": "2026-12-22", "c": 88370},
                 {"date": "2026-12-23", "c": 1},
             ],
-            "AL30D": [{"date": "2026-12-21", "c": 52.95}, {"date": "2026-12-22", "c": 53.1}],
+            "AL30D": [
+                {"date": "2023-08-02", "c": 31.26},
+                {"date": "2023-08-03", "c": 26.45},
+                {"date": "2023-08-04", "c": 31.59},
+                {"date": "2026-12-21", "c": 52.95},
+                {"date": "2026-12-22", "c": 53.1},
+            ],
+            "BA37D": [
+                {"date": "2026-12-18", "c": 109000},
+                {"date": "2026-12-21", "c": 109690},
+                {"date": "2026-12-22", "c": 109.69},
+            ],
             "T15E7": {"Error": "no such ticker"},
         }
         monkeypatch.setattr(price_providers, "datetime", _Wednesday)
@@ -700,6 +714,7 @@ class TestABondPriceOnADate:
             ("AL30.BA", date(2026, 12, 22), "883.7", "ARS"),
             ("AL30D.BA", date(2026, 12, 22), "0.531", "USD"),
             ("AL30.BA", date(2021, 11, 3), "64.07", "ARS"),
+            ("BA37D.BA", date(2026, 12, 21), "1096.9", "ARS"),  # Its newest close is a misprint that reads as dollars.
             ("AL30.BA", date(2026, 12, 23), "883", "ARS"),  # Today, from the board and not the cache.
             ("T15E7.BA", date(2026, 12, 23), "1.5918", "ARS"),  # Not in the history, but on the board.
         ],
@@ -711,7 +726,9 @@ class TestABondPriceOnADate:
     @pytest.mark.parametrize(
         ("ticker", "day"),
         [
-            ("AL30.BA", date(2021, 11, 4)),  # The misprint.
+            ("AL30.BA", date(2021, 11, 4)),  # A misprint, a thousand times low.
+            ("AL30.BA", date(2023, 3, 9)),  # One that is only a third low.
+            ("AL30D.BA", date(2023, 8, 3)),  # The day data912 has wrong for most listings.
             ("AL30.BA", date(2026, 12, 20)),  # A Sunday.
             ("AL30.BA", date(2026, 12, 24)),  # Tomorrow.
             ("T15E7.BA", date(2026, 12, 22)),
@@ -734,6 +751,14 @@ class TestABondPriceOnADate:
         found = await price_providers.fetch_data912_bond("AL30.BA", date(2026, 12, 14), date(2026, 12, 17))
 
         assert [price for _day, price, _currency in found] == [Decimal("1"), Decimal("1.01"), Decimal("90"), Decimal("91")]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("day", [date(2026, 12, 22), date(2026, 12, 23)])
+    async def test_an_answer_of_another_shape_is_an_outage(self, monkeypatch, day):
+        monkeypatch.setattr(price_providers.httpx, "AsyncClient", _boards_client({"arg_bonds": {"Error": "x"}, "AL30": [{"date": None, "c": 1}]}))
+
+        with pytest.raises(PriceProviderUnavailable):
+            await price_providers.fetch_data912_bond("AL30.BA", day, day)
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("day", [date(2026, 12, 22), date(2026, 12, 23)])
