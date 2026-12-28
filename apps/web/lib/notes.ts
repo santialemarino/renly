@@ -1,0 +1,75 @@
+import { ROUTES } from '@/config/routes';
+import type { Note } from '@/lib/api/notes';
+
+/*
+ * The notes page's rules: which tab and page the URL asks for, how the notes fall into days, and where
+ * a long one is shortened. Pure, so each is tested without rendering the list.
+ */
+
+export const NOTES_TABS = ['list', 'done'] as const;
+
+export type NotesTab = (typeof NOTES_TABS)[number];
+
+// A note is shortened once it passes either of the first two, down to the last two. The gap between them
+// keeps "Show all" from ever revealing only a word or a line.
+const LONG_CHARS = 420;
+const LONG_LINES = 9;
+const PREVIEW_CHARS = 300;
+const PREVIEW_LINES = 6;
+// A cut inside a word moves back to the last space, unless that would drop more than this.
+const PREVIEW_WORD_SLACK = 40;
+
+// The tab the URL asks for. Anything but Done is the list.
+export function resolveNotesTab(raw: string | undefined): NotesTab {
+  return raw === 'done' ? 'done' : 'list';
+}
+
+// The address of one page of a tab, with the defaults left out.
+export function notesPath(tab: NotesTab, page = 1): string {
+  const params = new URLSearchParams();
+  if (tab === 'done') params.set('tab', 'done');
+  if (page > 1) params.set('page', String(page));
+  const query = params.toString();
+  return query ? `${ROUTES.notes}?${query}` : ROUTES.notes;
+}
+
+export interface NoteDay {
+  // The day as it is shown, which is also what tells two days apart.
+  label: string;
+  notes: Note[];
+}
+
+/*
+ * The notes under the day they were written, or done on the Done tab. `dayLabel` is the app's own
+ * timestamp formatter, so the day is the reader's. The rows arrive ordered by that same moment, so a day
+ * is always contiguous.
+ */
+export function groupNotesByDay(
+  notes: readonly Note[],
+  tab: NotesTab,
+  dayLabel: (iso: string) => string,
+): NoteDay[] {
+  return notes.reduce<NoteDay[]>((days, note) => {
+    const label = dayLabel((tab === 'done' && note.doneAt) || note.createdAt);
+    const last = days.at(-1);
+    if (last?.label === label) last.notes.push(note);
+    else days.push({ label, notes: [note] });
+    return days;
+  }, []);
+}
+
+/*
+ * The start of a long note, or null when the note is shown whole. Cut by its text rather than by its
+ * height on screen, so the server and the browser agree and nothing moves once the page is live.
+ */
+export function notePreview(body: string): string | null {
+  const lines = body.split('\n');
+  if (body.length <= LONG_CHARS && lines.length <= LONG_LINES) return null;
+  const head = lines.slice(0, PREVIEW_LINES).join('\n');
+  if (head.length <= PREVIEW_CHARS) return `${head.trimEnd()}…`;
+  const cut = head.slice(0, PREVIEW_CHARS);
+  const space = cut.search(/\s\S*$/);
+  const atWord = space >= PREVIEW_CHARS - PREVIEW_WORD_SLACK ? cut.slice(0, space) : cut;
+  // Never half of a character made of two units, such as an emoji.
+  return `${atWord.replace(/[\uD800-\uDBFF]$/, '').trimEnd()}…`;
+}

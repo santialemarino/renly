@@ -3,7 +3,7 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { buildPotContributeFormSchema } from '@/app/(protected)/shared/pot-form-schema';
-import { EXPENSE_NOTES_MAX, SEARCH_MAX } from '@/lib/constants/api-constants';
+import { EXPENSE_NOTES_MAX, NOTE_BODY_MAX, SEARCH_MAX } from '@/lib/constants/api-constants';
 
 /*
  * Every free-text `notes` field the web collects is capped at the length the API accepts.
@@ -100,6 +100,12 @@ describe('notes caps', () => {
     // `SEARCH_MAX_LENGTH` the list request is a 422, so the box must not accept more.
     const params = readFileSync(join(API_SCHEMAS, 'params.py'), 'utf8');
     expect(Number(/^SEARCH_MAX_LENGTH = (\d+)$/m.exec(params)?.[1])).toBe(SEARCH_MAX);
+  });
+
+  it('lets a note of the Notes page be as long as the API does', () => {
+    const model = readFileSync(join(API_SCHEMAS, '..', 'models', 'note.py'), 'utf8');
+    const cap = /^NOTE_BODY_MAX_LENGTH = ([\d_]+)$/m.exec(model)?.[1];
+    expect(Number(cap?.replaceAll('_', ''))).toBe(NOTE_BODY_MAX);
   });
 
   it('refuses a note one character past the cap', () => {

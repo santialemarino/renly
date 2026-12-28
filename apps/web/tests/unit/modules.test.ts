@@ -4,7 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { APP_MODULES, MODULES, type AppModule } from '@/config/modules';
 import { ADMIN_GROUP, MONEY_MENU, SETTINGS_GROUP } from '@/config/nav';
 import { ROUTES } from '@/config/routes';
-import { hasAdvancedItems, moduleForPath, resolveModules, settingsSections } from '@/lib/modules';
+import {
+  hasAdvancedItems,
+  hasModule,
+  moduleForPath,
+  resolveModules,
+  settingsSections,
+} from '@/lib/modules';
 import en from '../../translations/en.json';
 import es from '../../translations/es.json';
 
@@ -54,6 +60,35 @@ describe('resolveModules', () => {
 
   it('leaves Money out for someone who turned it off', () => {
     expect(resolveModules(['sample'])).toEqual([SAMPLE]);
+  });
+});
+
+describe('hasModule', () => {
+  it.each([
+    [[], false],
+    [['money'], false],
+    [['gone'], false],
+    [['money', 'day'], true],
+  ])('%j has Your day: %s', (stored, expected) => {
+    expect(hasModule(stored, 'day')).toBe(expected);
+  });
+
+  it('says yes to Money for someone who never chose', () => {
+    expect(hasModule([], 'money')).toBe(true);
+  });
+});
+
+describe('Your day', () => {
+  const day = MODULES.find(({ key }) => key === 'day')!;
+
+  it('opens on Notes and shows no money tools', () => {
+    expect(day.menu.home.href).toBe(ROUTES.notes);
+    expect(day.hasMoneyTools).toBe(false);
+  });
+
+  it('owns the Notes page only for someone who has it', () => {
+    expect(moduleForPath(ROUTES.notes, [MONEY, day])).toBe(day);
+    expect(moduleForPath(ROUTES.notes, [MONEY])).toBeNull();
   });
 });
 
