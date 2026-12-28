@@ -7,7 +7,9 @@ from pydantic import BaseModel, Field
 class RestoreEntityStat(BaseModel):
     entity: str = Field(description="Export entity name (e.g. investments).")
     restore: int = Field(description="Rows that will be (preview) or were (confirm) inserted.")
-    skipped_unresolved: int = Field(description="Rows skipped because a required parent row could not be resolved or the row was invalid.")
+    skipped_unresolved: int = Field(
+        description="Rows skipped: a required parent was not resolved, the row was invalid, or the account already has it (notes only)."
+    )
 
 
 # Response for POST /restore/preview. A dry run; nothing is written.
@@ -21,5 +23,5 @@ class RestorePreviewResponse(BaseModel):
 # Response for POST /restore. Reports what was written.
 class RestoreResultResponse(BaseModel):
     restored: int = Field(description="Total rows inserted across all entities.")
-    skipped_unresolved: int = Field(description="Total rows skipped due to an unresolved parent or invalid data.")
+    skipped_unresolved: int = Field(description="Total rows skipped across all entities, for the same reasons.")
     entities: list[RestoreEntityStat] = Field(description="Per-entity result (in insertion order).")

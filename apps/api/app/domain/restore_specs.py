@@ -11,6 +11,10 @@
 #     with the target's existing rows on a unique constraint (snapshots' UNIQUE(investment_id, date), the
 #     collection-members composite PK). Restore is therefore additive but NOT idempotent: re-restoring the same
 #     file adds everything again, so restore into a fresh account (see docs/public/api-reference.md).
+#   - `notes` are the one exception, because each carries its own identity: `client_id` is restored as
+#     exported, and a note the account already holds under that id is skipped (`unique_field` below).
+#     A fresh id would duplicate every note, and copying it without the check would trip
+#     UNIQUE (user_id, client_id) and fail the whole restore.
 #   - The circular reconciliation cluster (card_reconciliations and account_reconciliations, both ↔
 #     expense/income), preference/secret rows, and everything a GROUP owns are out of scope; see
 #     SKIPPED_ENTITIES, which carries the reason per family.
@@ -48,6 +52,7 @@ from app.models.income_entry import IncomeEntry
 from app.models.installment import Installment
 from app.models.investment import Investment
 from app.models.investment_collection import InvestmentCollection, InvestmentCollectionMember
+from app.models.note import Note
 from app.models.payment_obligation import PaymentObligation
 from app.models.snapshot import InvestmentSnapshot
 from app.models.subscription import Subscription
@@ -140,6 +145,9 @@ class RestoreSpec:
     # would issue units to placeholders standing in for real people). Exporting the true record and
     # refusing the false restore is the honest pair, the same asymmetry the group tables already have.
     private_only: bool = False
+    # A column unique per user that identifies the row across accounts, restored as exported. A row whose
+    # value the user already holds, or that the file repeats, is skipped instead of inserted.
+    unique_field: str | None = None
 
 
 # Restore order matters: parents precede children so FK remaps resolve. Independent entities first —
@@ -229,4 +237,5 @@ RESTORE_SPECS: tuple[RestoreSpec, ...] = (
         fks=(FkRef("from_account_id", "accounts", True), FkRef("to_account_id", "accounts", True)),
         private_only=True,
     ),
+    RestoreSpec("notes", Note, unique_field="client_id"),
 )

@@ -1,9 +1,9 @@
 # Restore-from-export: re-import a Renly JSON export (the inverse of GET /me/export). Additive and
 # non-destructive — it only inserts, never deletes or overwrites. Rows are inserted in spec order
 # (parents first); each child FK is remapped from the exported id to the freshly inserted id, and a row
-# whose required parent can't be resolved is skipped. It does NOT dedup (see restore_specs), so it is not
-# idempotent — re-restoring adds everything again; it targets a fresh account. The confirm path re-runs
-# the whole plan server-side — it never trusts client-supplied counts.
+# whose required parent can't be resolved is skipped. It does NOT dedup (see restore_specs, and its one
+# exception, notes), so it is not idempotent — re-restoring adds everything again; it targets a fresh
+# account. The confirm path re-runs the whole plan server-side — it never trusts client-supplied counts.
 
 import json
 import logging
@@ -11,8 +11,9 @@ from datetime import UTC, datetime
 from datetime import date as date_type
 from decimal import Decimal, InvalidOperation
 from typing import Any
+from uuid import UUID
 
-from sqlalchemy import Date, DateTime, Enum, Numeric
+from sqlalchemy import Date, DateTime, Enum, Numeric, Uuid
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import SQLModel
@@ -73,6 +74,8 @@ def _build_model(model_cls: type[SQLModel], values: dict[str, Any]) -> SQLModel:
                 value = date_type.fromisoformat(value) if isinstance(value, str) else value
             elif isinstance(column_type, Numeric):
                 value = value if isinstance(value, Decimal) else Decimal(str(value))
+            elif isinstance(column_type, Uuid):
+                value = value if isinstance(value, UUID) else UUID(value)
         # AttributeError joins the coercion failures because the tz check above dereferences .tzinfo on
         # whatever the file supplied — a JSON number or object for a timestamp column reaches it as an
         # int/Decimal/dict. Without it the row escapes as a 500 from both /restore and its read-only
@@ -84,8 +87,9 @@ def _build_model(model_cls: type[SQLModel], values: dict[str, Any]) -> SQLModel:
 
 
 # Runs the restore plan for one entity: remap FKs, build models, and (when apply) insert every valid
-# row. Mutates id_maps[spec.key] with old-id → new-id so later specs can remap their children. No dedup —
-# a row whose required parent can't be resolved (or whose data is invalid) is counted as unresolved.
+# row. Mutates id_maps[spec.key] with old-id → new-id so later specs can remap their children. No dedup
+# beyond a spec's unique_field — a row whose required parent can't be resolved (or whose data is invalid,
+# or whose unique_field value the user already holds) is counted as unresolved.
 async def _restore_entity(
     session: AsyncSession,
     user: User,
@@ -99,6 +103,9 @@ async def _restore_entity(
     to_insert: list[SQLModel] = []
     insert_old_ids: list[int | None] = []
     restore_count = skipped_unresolved = 0
+    held: set[Any] = set()
+    if spec.unique_field is not None and rows:
+        held = await restore_repository.list_values_by_user(session, spec.model, spec.unique_field, user.id)
 
     for raw in rows:
         if not isinstance(raw, dict):
@@ -149,6 +156,13 @@ async def _restore_entity(
         except ValueError:
             skipped_unresolved += 1
             continue
+
+        if spec.unique_field is not None:
+            unique_value = getattr(model, spec.unique_field)
+            if unique_value in held:
+                skipped_unresolved += 1
+                continue
+            held.add(unique_value)
 
         restore_count += 1
         to_insert.append(model)

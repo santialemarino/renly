@@ -24,6 +24,7 @@ from app.repositories.installment_repository import installment_repository
 from app.repositories.investment_repository import investment_repository
 from app.repositories.invite_repository import invite_repository
 from app.repositories.metrics_repository import metrics_repository
+from app.repositories.note_repository import note_repository
 from app.repositories.notification_repository import notification_repository
 from app.repositories.payment_obligation_repository import payment_obligation_repository
 from app.repositories.pot_ownership_repository import pot_ownership_repository
@@ -66,6 +67,7 @@ __all__ = [
     "investment_repository",
     "invite_repository",
     "metrics_repository",
+    "note_repository",
     "notification_repository",
     "payment_obligation_repository",
     "pot_ownership_repository",

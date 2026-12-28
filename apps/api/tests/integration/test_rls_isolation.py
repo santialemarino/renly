@@ -58,6 +58,7 @@ _OWNER_MATCH_TABLES = (
     # cross-user-insert question the same way — see TestTheNotificationFeed.
     "notification_preferences",
     "push_subscriptions",
+    "notes",
 )
 
 # The group tables, whose policy is the membership EXISTS-join through app_is_group_member() rather
@@ -142,6 +143,9 @@ async def seeded():
                 text("INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES (:u, :e, 'p', 'a')"),
                 {"u": uid, "e": f"https://push.test/{key}"},
             )
+            note = (
+                await s.execute(text("INSERT INTO notes (user_id, client_id, body) VALUES (:u, gen_random_uuid(), 'note') RETURNING id"), {"u": uid})
+            ).scalar_one()
             notification = (
                 await s.execute(
                     text("INSERT INTO notifications (user_id, event, payload) VALUES (:u, 'member_joined', '{}'::jsonb) RETURNING id"),
@@ -177,6 +181,7 @@ async def seeded():
             )
             ids[key] = {
                 "user": uid,
+                "note": note,
                 "notification": notification,
                 "investment": inv,
                 "card": card,
@@ -270,6 +275,45 @@ async def test_with_check_blocks_cross_user_insert(seeded):
                 {"u": b["user"]},
             )
             await s.commit()
+
+
+# A note is reachable by its owner alone, verb by verb: another user's note cannot be read, edited or
+# deleted even by primary key, and nobody can write one into somebody else's list or hand theirs over.
+class TestANoteBelongsToItsOwnerAlone:
+    @pytest.mark.asyncio
+    async def test_the_owner_reads_edits_and_deletes_their_own(self, seeded):
+        a = seeded["ids"]["a"]
+        async with seeded["sessionmaker"]() as s:
+            set_session_user(s, a["user"])
+            assert (await s.execute(text("SELECT id FROM notes"))).scalars().all() == [a["note"]]
+            assert (await s.execute(text("UPDATE notes SET body = 'edited', done_at = NOW()"))).rowcount == 1
+            assert (await s.execute(text("DELETE FROM notes"))).rowcount == 1
+            await s.rollback()
+
+    @pytest.mark.asyncio
+    async def test_somebody_elses_is_untouchable(self, seeded):
+        a, b = seeded["ids"]["a"], seeded["ids"]["b"]
+        async with seeded["sessionmaker"]() as s:
+            set_session_user(s, a["user"])
+            assert (await s.execute(text("SELECT count(*) FROM notes WHERE id = :i"), {"i": b["note"]})).scalar_one() == 0
+            assert (await s.execute(text("UPDATE notes SET body = 'evil' WHERE id = :i"), {"i": b["note"]})).rowcount == 0
+            assert (await s.execute(text("DELETE FROM notes WHERE id = :i"), {"i": b["note"]})).rowcount == 0
+            await s.rollback()
+
+    @pytest.mark.parametrize(
+        "statement",
+        [
+            "INSERT INTO notes (user_id, client_id, body) VALUES (:b, gen_random_uuid(), 'evil')",
+            "UPDATE notes SET user_id = :b",
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_none_can_be_written_for_somebody_else(self, seeded, statement):
+        a, b = seeded["ids"]["a"], seeded["ids"]["b"]
+        async with seeded["sessionmaker"]() as s:
+            set_session_user(s, a["user"])
+            with pytest.raises(DBAPIError, match="row-level security"):
+                await s.execute(text(statement), {"b": b["user"]})
 
 
 # The per-transaction GUC must survive a mid-request COMMIT: services commit and then refresh/read,

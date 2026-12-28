@@ -21,6 +21,7 @@ from app.models.installment import Installment
 from app.models.investment import Currency, Investment, InvestmentCategory
 from app.models.investment_collection import InvestmentCollection, InvestmentCollectionMember
 from app.models.invite import Invite, InviteStatus
+from app.models.note import Note
 from app.models.notification import Notification, NotificationChannel, NotificationEvent, NotificationPreference
 from app.models.payment_obligation import PaymentObligation
 from app.models.pot import OwnershipEventType, Pot, PotMemberPermission, PotOwnershipEvent, PotVisibility
@@ -77,6 +78,7 @@ __all__ = [
     "InvestmentSnapshot",
     "Invite",
     "InviteStatus",
+    "Note",
     "Notification",
     "NotificationChannel",
     "NotificationEvent",
