@@ -17,7 +17,7 @@ def _refuse_nul(value: str) -> str:
     return value
 
 
-# Body for POST /notes. Repeating a client_id updates the note already saved under it.
+# Body for POST /notes. Repeating a client_id returns the note already saved under it, unchanged.
 class NoteCreate(RequestBase):
     client_id: UUID = Field(description="Id the client gives the note before saving it, so a retried save is stored once.")
     body: str = Field(min_length=1, max_length=NOTE_BODY_MAX_LENGTH, description="The text. Surrounding whitespace is trimmed.")
