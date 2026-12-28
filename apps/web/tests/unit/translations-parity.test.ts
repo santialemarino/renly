@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { FEATURE_ICONS } from '@/app/(public)/_components/landing-features';
 import type { ProseSectionData } from '@/app/(public)/_components/prose-section';
+import { MODULES } from '@/config/modules';
 import { SIDEBAR_NAV_KEYS } from '@/config/nav';
 import { HELP_ANCHORS } from '@/config/routes';
 import { ENTRY_TYPES } from '@/lib/constants/entries';
@@ -345,6 +346,24 @@ describe('sidebar nav labels', () => {
     const nav = (locale === 'en' ? en : es).sidebar.nav as Record<string, string>;
     const missing = SIDEBAR_NAV_KEYS.filter((key) => !nav[key]);
     expect(missing).toEqual([]);
+  });
+
+  // Read from the registry, so a new module's own menu is covered without anyone listing it here.
+  it.each(['en', 'es'])('%s labels the home, items and groups of every module', (locale) => {
+    const { nav, navGroups } = (locale === 'en' ? en : es).sidebar as {
+      nav: Record<string, string>;
+      navGroups: Record<string, string>;
+    };
+    const groups = MODULES.flatMap(({ menu }) =>
+      menu.groups.flatMap((group) => (group.subgroup ? [group, group.subgroup] : [group])),
+    );
+    const items = [
+      ...MODULES.map(({ menu }) => menu.home),
+      ...groups.flatMap((group) => [...group.items]),
+    ];
+    expect(items.length).toBeGreaterThan(MODULES.length);
+    expect(items.filter(({ key }) => !nav[key]).map(({ key }) => key)).toEqual([]);
+    expect(groups.filter(({ key }) => !navGroups[key]).map(({ key }) => key)).toEqual([]);
   });
 
   it('has no nav label for an item the sidebar no longer renders', () => {
