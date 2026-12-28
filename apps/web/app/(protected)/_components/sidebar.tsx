@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -40,6 +40,7 @@ import { cn } from '@repo/ui/lib';
 import { CurrencySwitcher } from '@/app/(protected)/_components/currency-switcher';
 import { FeedbackDialog } from '@/app/(protected)/_components/feedback-dialog';
 import { ModuleSwitcher } from '@/app/(protected)/_components/module-switcher';
+import { NAV_ITEM_STYLES } from '@/app/(protected)/_components/nav-item-styles';
 import { NotificationBell } from '@/app/(protected)/_components/notification-bell';
 import { QuickAddTrigger } from '@/app/(protected)/_components/quick-add-trigger';
 import { userSignOut } from '@/auth';
@@ -62,10 +63,6 @@ import { hasAdvancedItems, moduleForPath, resolveModules, settingsSections } fro
 // Every known route path, for the active-state check below: a sub-path that is itself a distinct
 // route is a sibling, not a child, so its parent (e.g. /admin vs /admin/feedback) shouldn't light up.
 const ROUTE_PATH_SET = new Set<string>(ALL_ROUTE_PATHS);
-
-/** Shared interactive states for all nav items (main buttons and sub-buttons). */
-const NAV_ITEM_STYLES =
-  'hover:bg-gray-100 active:bg-gray-200 focus-visible:bg-gray-100 focus-visible:outline-none focus-visible:ring-0 data-[active=true]:bg-blue-800 data-[active=true]:text-white data-[active=true]:hover:bg-blue-900 data-[active=true]:active:bg-blue-950 data-[active=true]:focus-visible:bg-blue-900';
 
 /** Extra styles for SidebarMenuSubButton: hover text color (matching the main button primitive), transition, and svg icon animation. */
 const SUB_BUTTON_EXTRAS =
@@ -297,6 +294,7 @@ export function AppSidebar({
   const [expandedByUser, setExpandedByUser] = useState(initialExpanded);
   const [rememberedModule, setRememberedModule] = useState(lastModuleKey);
   const reduce = useReducedMotion() ?? false;
+  const settingsHeadingId = useId();
 
   /*
    * The page being shown, or the one a navigation in flight is going to: the destination's item turns
@@ -305,17 +303,19 @@ export function AppSidebar({
   const shownPathname = pendingPathname ?? pathname;
 
   /*
-   * The page decides the module; one that belongs to none keeps the module used last. With a single
-   * module all of this resolves to it, and nothing about modules is shown or stored.
+   * The page decides the module; one that belongs to none keeps the module used last. The menu follows
+   * the page being opened, but only a page that did open is remembered: a navigation given up on, or
+   * one that failed, must not change where the next page without a module lands. With a single module
+   * all of this resolves to it, and nothing about modules is shown or stored.
    */
   const modules = resolveModules(moduleKeys);
   const hasSwitcher = modules.length > 1;
   const pageModule = moduleForPath(shownPathname, modules);
-  if (pageModule && pageModule.key !== rememberedModule) setRememberedModule(pageModule.key);
+  const openedModuleKey = moduleForPath(pathname, modules)?.key;
+  if (openedModuleKey && openedModuleKey !== rememberedModule) setRememberedModule(openedModuleKey);
   const currentModule =
     pageModule ?? modules.find(({ key }) => key === rememberedModule) ?? modules[0]!;
   const { menu, hasMoneyTools } = currentModule;
-  const currentModuleKey = currentModule.key;
 
   // Active on the exact path, or on a deeper sub-path that isn't itself a distinct route (so /admin
   // doesn't light up on the sibling /admin/feedback).
@@ -340,9 +340,9 @@ export function AppSidebar({
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
-    if (!hasSwitcher) return;
-    document.cookie = `${ACTIVE_MODULE_COOKIE}=${currentModuleKey}; path=/; max-age=${COOKIE_MAX_AGE_1_YEAR}`;
-  }, [hasSwitcher, currentModuleKey]);
+    if (!hasSwitcher || !rememberedModule) return;
+    document.cookie = `${ACTIVE_MODULE_COOKIE}=${rememberedModule}; path=/; max-age=${COOKIE_MAX_AGE_1_YEAR}`;
+  }, [hasSwitcher, rememberedModule]);
 
   /*
    * Closes the mobile sheet when a destination is CHOSEN, not when it arrives.
@@ -355,10 +355,10 @@ export function AppSidebar({
    * only thing that closes the sheet when the link is the page they are already on, because then
    * the route never changes at all.
    *
-   * One delegated handler rather than a prop on each link: the links are spread across five sites
-   * (NavSubItem for the Finances / Commitments / Settings / Admin groups, the Dashboard link, and
-   * the help link), so per-link wiring is five chances to miss one and a sixth the next time
-   * somebody adds a destination. On a phone the base `Sidebar` puts it on the Sheet's content
+   * One delegated handler rather than a prop on each link: the links are spread across the menu
+   * groups, the module's home, the help link and the module switcher's popover (its clicks bubble
+   * here through the portal), so per-link wiring is a chance to miss one at each, and one more the
+   * next time somebody adds a destination. On a phone the base `Sidebar` puts it on the Sheet's content
    * element, which is what holds the links; on desktop it is a no-op, since there is no sheet.
    */
   const closeSheetOnDestinationClick = (event: React.MouseEvent<HTMLElement>) => {
@@ -495,16 +495,24 @@ export function AppSidebar({
                 active={hasActiveItem(SETTINGS_GROUP)}
                 contentClassName={collapsibleContentClass}
               >
-                {settingsSections(modules).map(({ module, items }) => (
-                  <Fragment key={module ?? 'general'}>
-                    {hasSwitcher && (
-                      <li className="px-2 pt-2 text-paragraph-xs-medium text-muted-foreground">
+                {settingsSections(modules).map(({ module, items }) => {
+                  const key = module ?? 'general';
+                  if (!hasSwitcher) return <Fragment key={key}>{renderItems(items)}</Fragment>;
+                  const headingId = `${settingsHeadingId}-${key}`;
+                  return (
+                    <li key={key}>
+                      <span
+                        id={headingId}
+                        className="block px-2 pt-2 pb-1 text-paragraph-xs-medium text-muted-foreground"
+                      >
                         {module ? t(`modules.names.${module}`) : t('modules.general')}
-                      </li>
-                    )}
-                    {renderItems(items)}
-                  </Fragment>
-                ))}
+                      </span>
+                      <ul aria-labelledby={headingId} className="flex flex-col min-w-0 gap-1">
+                        {renderItems(items)}
+                      </ul>
+                    </li>
+                  );
+                })}
               </NavGroupSection>
 
               {/* Admins only (and only items matching the signup mode) */}

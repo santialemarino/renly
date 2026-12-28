@@ -6,6 +6,9 @@ import { Check, ChevronsUpDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Popover, PopoverContent, PopoverTrigger, SidebarMenuButton } from '@repo/ui/components';
+import { cn } from '@repo/ui/lib';
+import { NAV_ITEM_STYLES } from '@/app/(protected)/_components/nav-item-styles';
+import { TruncatingTooltip } from '@/components/truncating-tooltip';
 import type { AppModule } from '@/config/modules';
 
 interface ModuleSwitcherProps {
@@ -29,10 +32,13 @@ export function ModuleSwitcher({ modules, current }: ModuleSwitcherProps) {
           size="lg"
           aria-label={t('switch', { module: t(`names.${current.key}`) })}
           data-testid="module-switcher"
-          className="[&_svg]:size-5 border border-sidebar-border text-paragraph-medium"
+          className={cn(
+            '[&_svg]:size-5 inset-ring inset-ring-sidebar-border data-[state=open]:bg-gray-100 text-paragraph-medium',
+            NAV_ITEM_STYLES,
+          )}
         >
           <current.icon />
-          <span>{t(`names.${current.key}`)}</span>
+          <TruncatingTooltip text={t(`names.${current.key}`)} side="right" />
           <ChevronsUpDown className="ml-auto size-4!" />
         </SidebarMenuButton>
       </PopoverTrigger>
@@ -40,14 +46,17 @@ export function ModuleSwitcher({ modules, current }: ModuleSwitcherProps) {
         <ul className="flex flex-col gap-y-1">
           {modules.map(({ key, icon: Icon, menu }) => (
             <li key={key}>
-              <SidebarMenuButton asChild className="text-paragraph-sm-medium">
+              <SidebarMenuButton
+                asChild
+                className={cn('text-paragraph-sm-medium', NAV_ITEM_STYLES)}
+              >
                 <Link
                   href={menu.home.href}
                   aria-current={key === current.key ? 'true' : undefined}
                   onClick={() => setOpen(false)}
                 >
                   <Icon />
-                  <span>{t(`names.${key}`)}</span>
+                  <TruncatingTooltip text={t(`names.${key}`)} side="right" />
                   {key === current.key && <Check className="ml-auto" />}
                 </Link>
               </SidebarMenuButton>

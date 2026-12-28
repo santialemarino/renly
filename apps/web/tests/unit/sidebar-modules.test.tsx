@@ -15,7 +15,7 @@ import en from '../../translations/en.json';
  * elements that are always open.
  */
 
-const nav = vi.hoisted(() => ({ path: '/dashboard' }));
+const nav = vi.hoisted(() => ({ path: '/dashboard', pending: null as string | null }));
 
 vi.mock('@/config/modules', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/config/modules')>();
@@ -46,7 +46,7 @@ vi.mock('@/components/truncating-tooltip', () => ({
 }));
 vi.mock('next/navigation', () => ({ usePathname: () => nav.path }));
 vi.mock('@/lib/hooks/use-navigation-pending', () => ({
-  useNavigationPending: () => ({ pendingPathname: null }),
+  useNavigationPending: () => ({ pendingPathname: nav.pending }),
 }));
 vi.mock('@/lib/hooks/use-pending-router', () => ({ usePendingRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/auth', () => ({ userSignOut: vi.fn() }));
@@ -106,6 +106,7 @@ const menuHrefs = () =>
 
 beforeEach(() => {
   nav.path = ROUTES.dashboard;
+  nav.pending = null;
   document.cookie = `${ACTIVE_MODULE_COOKIE}=; path=/; max-age=0`;
 });
 
@@ -143,7 +144,12 @@ describe('with two modules', () => {
       ROUTES.preferences,
       ROUTES.alerts,
     ]);
-    expect(screen.getByText(en.sidebar.modules.general)).toBeInTheDocument();
+    const linksUnder = (name: string) =>
+      within(screen.getByRole('list', { name })).getAllByRole('link').length;
+    expect([
+      linksUnder(en.sidebar.modules.general),
+      linksUnder(en.sidebar.modules.names.money),
+    ]).toEqual([5, 2]);
   });
 
   it("shows the second module's own menu, without the money tools or Show more", () => {
@@ -168,6 +174,20 @@ describe('with two modules', () => {
     cleanup();
     render(sidebar(both, 'sample'));
     expect(menuHrefs()[0]).toBe('/sample');
+  });
+
+  it('shows the module being opened, and forgets it when the page never opens', () => {
+    nav.path = ROUTES.dashboard;
+    nav.pending = '/sample';
+    const { rerender } = render(sidebar(both));
+    expect(menuHrefs()[0]).toBe('/sample');
+    expect(document.cookie).toContain(`${ACTIVE_MODULE_COOKIE}=money`);
+
+    nav.pending = null;
+    nav.path = ROUTES.account;
+    rerender(sidebar(both));
+    expect(menuHrefs()[0]).toBe(ROUTES.dashboard);
+    expect(document.cookie).toContain(`${ACTIVE_MODULE_COOKIE}=money`);
   });
 
   it('follows the page over the remembered module', () => {
