@@ -20,15 +20,15 @@ import { buildNoteFormSchema } from '@/app/(protected)/notes/notes-form-schema';
 import { ROUTES } from '@/config/routes';
 import { NOTE_BODY_MAX } from '@/lib/constants/api-constants';
 import { useFormatters } from '@/lib/i18n/formatters';
-import { createNoteDraftStore, type NoteDraft } from '@/lib/note-draft';
+import { createNoteDraftStore, type NoteAttempt } from '@/lib/note-draft';
 import { isPageShortcut } from '@/lib/utils/keyboard';
 
-// Past this a save is given up on. The text and its id stay, so trying again can't store it twice.
+// Past this a save is given up on. The text stays, and trying it again can't store it twice.
 const SAVE_TIMEOUT_MS = 15_000;
 
 type SaveResult = 'saved' | 'signedOut' | 'failed';
 
-async function sendNote(userId: string, note: NoteDraft): Promise<SaveResult> {
+async function sendNote(userId: string, note: NoteAttempt): Promise<SaveResult> {
   try {
     const res = await fetch('/api/notes', {
       method: 'POST',
@@ -212,24 +212,22 @@ function QuickSaveBox({ userId, open, onOpenChange }: QuickSaveBoxProps) {
     setSending(store.get().body);
     setProblem(null);
 
-    const result = await store.exclusively(async () => {
-      store.pull();
-      const note = store.get();
-      // Another tab saved this text while this one waited for its turn.
-      if (!note.body.trim()) return 'elsewhere';
-      const sent = await sendNote(userId, note);
-      if (sent === 'saved') store.saved(note);
-      return sent;
-    });
-
-    inFlight.current = false;
-    if (result === 'signedOut' || result === 'failed') {
-      setSending(null);
-      setProblem(result);
-      // The box says it itself while it is open.
-      if (!openNow.current) toast.error(t('closedError'), { id: 'quick-save' });
-      return;
+    // Nothing to send means another tab has saved this text.
+    let result: SaveResult | 'elsewhere' = 'failed';
+    try {
+      const note = store.take();
+      result = note ? await sendNote(userId, note) : 'elsewhere';
+      if (note && result === 'saved') store.saved(note);
+    } finally {
+      inFlight.current = false;
+      if (result === 'signedOut' || result === 'failed') {
+        setSending(null);
+        setProblem(result);
+        // The box says it itself while it is open.
+        if (!openNow.current) toast.error(t('closedError'), { id: 'quick-save' });
+      }
     }
+    if (result === 'signedOut' || result === 'failed') return;
     if (result === 'saved') toast.success(t('success'), { id: 'quick-save' });
     onOpenChange(false);
     if (window.location.pathname === ROUTES.notes) router.refresh();

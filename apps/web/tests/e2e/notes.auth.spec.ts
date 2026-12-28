@@ -520,6 +520,16 @@ test.describe('with Your day', () => {
       await expect(body(page)).toBeFocused();
     }
 
+    // The API takes 100 reads and saves of notes a minute from one person, and a fast machine gets through
+    // the tests above and these within one. So these start on a new minute when little of it is left.
+    test.beforeAll(async () => {
+      test.setTimeout(90_000);
+      const headers = (await api.get('/notes')).headers();
+      if (Number(headers['x-ratelimit-remaining']) > 60) return;
+      const reset = Number(headers['x-ratelimit-reset']) * 1000;
+      await new Promise((done) => setTimeout(done, Math.max(0, reset - Date.now()) + 1_000));
+    });
+
     test.afterEach(async () => {
       for (const marker of marked.splice(0)) {
         for (const { id } of await stored(marker)) await api.delete(`/notes/${id}`);
@@ -610,14 +620,63 @@ test.describe('with Your day', () => {
       expect(await stored(marker)).toHaveLength(1);
     });
 
-    test('a save that timed out but arrived is one note, even retried after a reload', async ({
-      page,
-    }) => {
-      const marker = mark('box-timeout');
+    // The box gives up on a save after a second instead of fifteen.
+    async function shortenTimeout(page: Page) {
       await page.addInitScript(() => {
         const timeout = AbortSignal.timeout.bind(AbortSignal);
         AbortSignal.timeout = () => timeout(1_000);
       });
+    }
+
+    test('an attempt that arrives after its edited retry undoes nothing', async ({ page }) => {
+      const marker = mark('box-late');
+      await shortenTimeout(page);
+      await openBox(page);
+      let release = () => {};
+      const released = new Promise<void>((done) => (release = done));
+      let arrived: Promise<number> | null = null;
+      await page.route(SAVE_ENDPOINT, async (route) => {
+        if (arrived) return route.fallback();
+        arrived = released.then(async () => (await route.fetch()).status());
+        await arrived;
+      });
+      await body(page).fill(`${marker} milk`);
+      await submit(page).click();
+      await expect(problem(page)).toBeVisible();
+      await body(page).fill(`${marker} milk and eggs`);
+      await submit(page).click();
+      await expect(body(page)).toHaveCount(0);
+
+      release();
+      expect(await arrived).toBe(201);
+      expect((await stored(marker)).map((note) => note.body)).toContain(`${marker} milk and eggs`);
+    });
+
+    test('a text written over one that timed out but arrived leaves both', async ({ page }) => {
+      const marker = mark('box-replaced');
+      await shortenTimeout(page);
+      await openBox(page);
+      await page.route(SAVE_ENDPOINT, async (route) => {
+        await route.fetch();
+      });
+      await body(page).fill(`${marker} call the plumber`);
+      await submit(page).click();
+      await expect(problem(page)).toBeVisible();
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await body(page).fill(`${marker} buy a present`);
+      await submit(page).click();
+      await expect(body(page)).toHaveCount(0);
+      expect((await stored(marker)).map((note) => note.body)).toEqual([
+        `${marker} buy a present`,
+        `${marker} call the plumber`,
+      ]);
+    });
+
+    test('a save that timed out but arrived is one note, even retried after a reload', async ({
+      page,
+    }) => {
+      const marker = mark('box-timeout');
+      await shortenTimeout(page);
       await openBox(page);
       // The note reaches the server and its answer never comes back.
       await page.route(SAVE_ENDPOINT, async (route) => {
@@ -630,10 +689,10 @@ test.describe('with Your day', () => {
 
       await page.unrouteAll({ behavior: 'ignoreErrors' });
       await openBox(page);
-      await body(page).fill(`${marker} and more`);
+      await expect(body(page)).toHaveValue(marker);
       await submit(page).click();
       await expect(body(page)).toHaveCount(0);
-      expect((await stored(marker)).map((note) => note.body)).toEqual([`${marker} and more`]);
+      expect(await stored(marker)).toHaveLength(1);
     });
 
     test('two tabs share the draft, and neither writes over what the other saved', async ({
@@ -676,9 +735,8 @@ test.describe('with Your day', () => {
       await openBox(page);
       await body(page).fill('nobody else should read this');
       await page.keyboard.press('Escape');
-      const drafts = () =>
-        page.evaluate(() => Object.keys(localStorage).filter((key) => key.includes('note-draft')));
-      expect(await drafts()).toHaveLength(1);
+      const onDevice = () => page.evaluate(() => JSON.stringify({ ...localStorage }));
+      expect(await onDevice()).toContain('nobody else should read this');
 
       // A real logout ends every session of the account, the ones other specs are using too. So the action
       // is answered here as the server answers it, and only this browser loses its cookie.
@@ -692,7 +750,7 @@ test.describe('with Your day', () => {
       });
       await page.locator('[data-sidebar="footer"] button').last().click();
       await expect(page).toHaveURL(/\/login/);
-      expect(await drafts()).toHaveLength(0);
+      expect(await onDevice()).not.toContain('nobody else should read this');
     });
 
     test("stays above the phone's keyboard", async ({ page }) => {
