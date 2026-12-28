@@ -695,7 +695,15 @@ class TestABondPriceOnADate:
                 {"date": "2026-12-21", "c": 52.95},
                 {"date": "2026-12-22", "c": 53.1},
             ],
+            "GD30D": [
+                {"date": "2023-11-21", "c": 34.28},
+                {"date": "2023-11-22", "c": 30.01},
+                {"date": "2023-11-23", "c": 37.25},
+            ],
             "BA37D": [
+                {"date": "2023-11-21", "c": 36000},
+                {"date": "2023-11-22", "c": 38000},
+                {"date": "2023-11-23", "c": 40840},
                 {"date": "2026-12-18", "c": 109000},
                 {"date": "2026-12-21", "c": 109690},
                 {"date": "2026-12-22", "c": 109.69},
@@ -714,6 +722,8 @@ class TestABondPriceOnADate:
             ("AL30.BA", date(2026, 12, 22), "883.7", "ARS"),
             ("AL30D.BA", date(2026, 12, 22), "0.531", "USD"),
             ("AL30.BA", date(2021, 11, 3), "64.07", "ARS"),
+            ("GD30D.BA", date(2023, 11, 21), "0.3428", "USD"),
+            ("BA37D.BA", date(2023, 11, 22), "380", "ARS"),  # The day GD30D is wrong is right for the rest.
             ("BA37D.BA", date(2026, 12, 21), "1096.9", "ARS"),  # Its newest close is a misprint that reads as dollars.
             ("AL30.BA", date(2026, 12, 23), "883", "ARS"),  # Today, from the board and not the cache.
             ("T15E7.BA", date(2026, 12, 23), "1.5918", "ARS"),  # Not in the history, but on the board.
@@ -728,6 +738,7 @@ class TestABondPriceOnADate:
         [
             ("AL30.BA", date(2021, 11, 4)),  # A misprint, a thousand times low.
             ("AL30.BA", date(2023, 3, 9)),  # One that is only a third low.
+            ("GD30D.BA", date(2023, 11, 22)),  # Wrong for this bond alone.
             ("AL30D.BA", date(2023, 8, 3)),  # The day data912 has wrong for most listings.
             ("AL30.BA", date(2026, 12, 20)),  # A Sunday.
             ("AL30.BA", date(2026, 12, 24)),  # Tomorrow.

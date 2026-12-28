@@ -278,6 +278,9 @@ DATA912_MISPRINT_FACTOR = Decimal("1.5")
 # Days wrong for most of the listings: on 2023-08-03 pesos read a third low and dollars a sixth (AL30D at 26.45
 # between 31.26 and 31.59), too little for the rule above to tell from a real move.
 DATA912_BAD_HISTORY_DAYS = frozenset({date_type(2023, 8, 3)})
+# Single closes known to be wrong, on days that are right for the other bonds: GD30D repeats 30.01, with no
+# trades, between 34.28 and 37.25.
+DATA912_BAD_HISTORY_CLOSES = frozenset({("GD30D", date_type(2023, 11, 22))})
 
 # Coinbase's public spot price. No key, and it accepts a date for a historical close.
 COINBASE_SPOT_URL = "https://api.coinbase.com/v2/prices"
@@ -469,8 +472,10 @@ async def _fetch_data912_bond_history(symbol: str, start_date: date_type, end_da
     currency = _data912_currency(DATA912_BOND_BOARD, symbol, sorted(close for _day, close in closes)[len(closes) // 2])
     results: PriceResult = []
     for index, (day, close) in enumerate(closes):
+        if day in DATA912_BAD_HISTORY_DAYS or (symbol, day) in DATA912_BAD_HISTORY_CLOSES:
+            continue
         neighbours = [other for _day, other in closes[max(0, index - 1) : index] + closes[index + 1 : index + 2]]
-        if start_date <= day <= end_date and day not in DATA912_BAD_HISTORY_DAYS and not _is_data912_misprint(close, neighbours):
+        if start_date <= day <= end_date and not _is_data912_misprint(close, neighbours):
             results.append((day, close / DATA912_BOND_FACE_VALUE, currency))
     return results
 

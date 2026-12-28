@@ -59,7 +59,7 @@ Argentine sovereign bonds traded on BYMA, such as AL30 (Bonar 2030) and GD30 (Gl
 Renly fetches bond prices from data912, an Argentine market data source, using the `.BA` suffix. The plain ticker is the peso price (`AL30.BA`); the one ending in D or C is the dollar price (`AL30D.BA`, `AL30C.BA`). The exchange quotes bonds per 100 of face value; Renly shows the price of one, so enter your quantity as the face value you hold (your _nominales_).
 
 **Ticker:** Yes (e.g., `AL30.BA`, `GD30.BA`)
-**Price history:** Daily prices since 2021 for the Bonares and Globales (AL30, GD30) and since later for some others. Many bonds and bills only have today's price, so a past one has to be entered by hand.
+**Price history:** Daily prices since 2021 for the Globales (GD29 to GD46) and the Bonares AL29, AL30, AL35, AE38 and AL41, and for some others. Many bonds and bills, the Bonares AN29, AO27 and AO28 among them, only have today's price, so a past one has to be entered by hand.
 
 ## Corporate Bonds
 
