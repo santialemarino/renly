@@ -595,20 +595,21 @@ async def _edit_earning(s, seeded, user):
 _BALANCE_WRITES = [_settle, _settle_across_buckets, _spend, _edit_spending, _earn, _edit_earning]
 
 
-# What the two edits edit: an expense and an income that name nobody yet, so no balance is open.
+# What the two edits edit: an expense and an income that name nobody yet, so no balance is open. The
+# amount and the old `updated_at` differ from what the edits write, so each edit really changes its row.
 async def _seed_edited_rows(seeded) -> None:
     params = {"g": seeded["group"], "u": seeded["users"]["admin"]}
     async with seeded["admin"]() as s:
         seeded["expense"] = await _scalar(
             s,
-            "INSERT INTO shared_expenses (group_id, date, amount, currency, split_method, created_by)"
-            " VALUES (:g, '2026-11-01', 10, 'USD', 'equal', :u) RETURNING id",
+            "INSERT INTO shared_expenses (group_id, date, amount, currency, split_method, created_by, updated_at)"
+            " VALUES (:g, '2026-11-01', 9, 'USD', 'equal', :u, '2026-11-01') RETURNING id",
             **params,
         )
         seeded["income"] = await _scalar(
             s,
-            "INSERT INTO shared_income (group_id, date, amount, currency, split_method, destination, created_by)"
-            " VALUES (:g, '2026-11-01', 10, 'USD', 'equal', 'distributed', :u) RETURNING id",
+            "INSERT INTO shared_income (group_id, date, amount, currency, split_method, destination, created_by, updated_at)"
+            " VALUES (:g, '2026-11-01', 9, 'USD', 'equal', 'distributed', :u, '2026-11-01') RETURNING id",
             **params,
         )
         await s.commit()
