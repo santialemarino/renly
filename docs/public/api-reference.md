@@ -168,7 +168,7 @@ Both endpoints take a `multipart/form-data` body. A single file is capped at 1,0
 
 ## Restore
 
-Rebuild your data from a **Renly export** (the JSON file from `GET /me/export`) — the inverse of that export, for backups and moving between accounts. Like the import flow it is two steps: **preview** (a dry run reporting what would be inserted, writing nothing) and **confirm** (re-validates server-side and inserts). Both take a `multipart/form-data` body with a single `.json` `file` and are rate-limited per user.
+Rebuild your data from a **Renly export** (the JSON file from `GET /me/export`) — the inverse of that export, for backups and moving between accounts. Like the import flow it is two steps: **preview** (a dry run reporting what would be inserted, writing nothing) and **confirm** (re-validates server-side and inserts). Both take a `multipart/form-data` body with a single `.json` `file` of up to 8 MiB (about 18,000 entries) and are rate-limited per user. A larger file is refused with `413` and the code `request_too_large`.
 
 | Method | Path               | Description                                                                                                                           |
 | ------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |

@@ -10,7 +10,7 @@ from app.config import EmailProvider, Environment, Settings, SignupMode
 from app.db import get_admin_session, get_auth_session, get_session
 from app.deps.auth import get_current_user
 from app.main import create_app
-from app.middleware import MAX_REQUEST_BODY_BYTES
+from app.middleware import _BODY_LIMITS_BY_PATH, MAX_REQUEST_BODY_BYTES, MAX_RESTORE_BODY_BYTES, MAX_RESTORE_FILE_BYTES
 from app.models.user import User
 from app.models.utils import utcnow
 from app.rate_limit import CLIENT_IP_HEADER, EXPORT_LIMIT, INTERNAL_SECRET_HEADER, client_ip, limiter
@@ -253,6 +253,29 @@ class TestBodySizeLimit:
         response = client.post("/auth/login", content=_stream(), headers={"content-type": "application/json"})
         assert response.status_code == 413
         assert response.json() == {"detail": "Request body too large.", "code": "request_too_large"}
+
+    # A cap keyed by path is only real while the path is: a renamed route would fall back to 1 MiB.
+    def test_every_path_with_its_own_cap_is_a_route(self):
+        paths = set(create_app(_settings()).openapi()["paths"])
+        assert _BODY_LIMITS_BY_PATH.keys() <= paths
+
+    @pytest.mark.parametrize("path", ["/restore", "/restore/preview"])
+    def test_restore_takes_a_file_of_exactly_the_limit(self, path):
+        # Past the size check there is no session, so auth answers.
+        response = _client().post(path, files={"file": ("renly-export.json", b"x" * MAX_RESTORE_FILE_BYTES)})
+        assert response.status_code == 401
+
+    @pytest.mark.parametrize("path", ["/restore", "/restore/preview"])
+    @pytest.mark.parametrize("chunked", [False, True])
+    def test_restore_body_over_its_cap_rejected_with_413(self, path, chunked):
+        body = b"x" * (MAX_RESTORE_BODY_BYTES + 1)
+        response = _client().post(path, content=iter([body]) if chunked else body, headers={"content-type": "multipart/form-data; boundary=b"})
+        assert response.status_code == 413
+        assert response.json() == {"detail": "Request body too large.", "code": "request_too_large"}
+
+    def test_other_uploads_keep_the_default_cap(self):
+        response = _client().post("/imports/expenses/preview", files={"file": ("a.csv", b"x" * (MAX_REQUEST_BODY_BYTES + 1))})
+        assert response.status_code == 413
 
 
 # --- SEC-1 (follow-up): client IP behind a reverse proxy ---

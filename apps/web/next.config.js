@@ -44,6 +44,14 @@ const securityHeaders = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  experimental: {
+    serverActions: {
+      // Applies to every server action; restoring a backup is the one that needs it. It has to stay
+      // above MAX_RESTORE_FILE_BYTES plus the form's own overhead, and under the 10 MB at which Next
+      // cuts off a request body on its way through proxy.ts.
+      bodySizeLimit: '9mb',
+    },
+  },
   // Apply the security headers to all routes.
   async headers() {
     return [
