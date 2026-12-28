@@ -13,7 +13,7 @@ No free-text value a request carries is unbounded — not in a JSON body, and no
 query parameter or a multipart form field either. Every plain-string input has a length ceiling, and
 going over it is a **422** at the request boundary rather than something the storage layer discovers
 later. The ceilings follow the shape of the thing rather than a guess: a `notes` field takes 500
-characters, a name takes what its column holds, an ISO 4217 currency code (including the `currency`
+characters, the text of a [note](#notes) takes 10,000, a name takes what its column holds, an ISO 4217 currency code (including the `currency`
 display parameter) takes three, a token (in a body, in the `/group-invites/{token}` path or in
 `/auth/signup-context?invite=`) takes enough for one the API issued, a list `search` takes 500 (the
 longest column any search matches), a sort key or category takes 32, a `{ticker}` takes 20, and an
@@ -55,8 +55,8 @@ These endpoints are paginated: `/expenses`, `/income`, `/investments`,
 `/investments/{id}/snapshots`, `/investments/{id}/transactions`, `/accounts/{id}/movements`,
 `/accounts/{id}/reconciliations`, `/transfers`, `/credit-cards/{id}/settlements`,
 `/credit-cards/{id}/reconciliations`, `/asset-prices/{ticker}`, `/pots/{id}/ownership`,
-`/groups/{id}/expenses`, `/groups/{id}/income`, `/groups/{id}/settlements`, `/notifications`,
-`/admin/invites` and `/feedback`.
+`/groups/{id}/expenses`, `/groups/{id}/income`, `/groups/{id}/settlements`, `/notes`,
+`/notifications`, `/admin/invites` and `/feedback`.
 
 **Capped lists** take no pagination parameters and are bounded at **500 rows** — far above any
 realistic holding, so in practice you receive everything: `/accounts`, `/api-keys`, `/collections`,
@@ -1114,6 +1114,27 @@ The interval is a **request parameter and not derived from cadence**, because th
 series: it mixes private holdings, which declare no cadence, with the holdings of several pots that may
 each declare a different one. Cadence appears per row instead, as `cadence` and `is_overdue` — whether
 _that_ holding's latest snapshot is behind the pot that owns it.
+
+---
+
+## Notes
+
+Free text you write down to find later. A note is on your list until you mark it done, and putting it back returns it there. Only you can read or change your notes.
+
+| Method   | Path                   | Description                                                                                                                      |
+| -------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/notes`               | One page of your notes. By default the ones on your list, newest first; with `done=true` the done ones, the last one done first. |
+| `POST`   | `/notes`               | Save a note. Body: `client_id`, `body`. Returns `201` with the note.                                                             |
+| `PUT`    | `/notes/{id}`          | Replace the text. Body: `body`.                                                                                                  |
+| `DELETE` | `/notes/{id}`          | Delete a note for good. Returns `204`.                                                                                           |
+| `POST`   | `/notes/{id}/done`     | Mark a note done. Idempotent: one already done keeps its first `done_at`.                                                        |
+| `POST`   | `/notes/{id}/put-back` | Put a done note back on your list, clearing `done_at`. Idempotent.                                                               |
+
+**Text:** `body` takes 1 to 10,000 characters. Whitespace around it is trimmed and line breaks inside it are kept; text that is blank or too long, or that carries a NUL character, is a `422`.
+
+**Retrying a save:** `client_id` is a UUID you generate before the first attempt and send again on every retry. Saving under one you already used never makes a second note: it returns the first one, with the text of the latest request, and leaves its `created_at` and `done_at` alone.
+
+**Response fields:** `id`, `client_id`, `body`, `done_at` (null while on the list), `created_at`, `updated_at`. An id that isn't yours answers `404`, the same as one that doesn't exist.
 
 ---
 

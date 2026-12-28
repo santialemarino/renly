@@ -60,6 +60,7 @@ PAGINATED = {
     ("GET", "/investments"),
     ("GET", "/investments/{investment_id}/snapshots"),
     ("GET", "/investments/{investment_id}/transactions"),
+    ("GET", "/notes"),
     ("GET", "/notifications"),
     ("GET", "/pots/{pot_id}/ownership"),
     ("GET", "/transfers"),
