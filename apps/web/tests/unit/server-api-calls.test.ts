@@ -15,6 +15,9 @@ import { describe, expect, it } from 'vitest';
  * imports it (named, namespace or dynamic, through the alias or a relative path) — and no module may
  * re-export one, which would hide the real caller from this check: neither `export { a } from` nor an
  * import handed on by a local `export { a }` / `export default a` / `export const b = a` (or `= ns.a`).
+ *
+ * A fetch whose address is written out from the root (`fetch('/api/notes'`) is the browser calling this
+ * app's own endpoint: it cannot reach the API, and on the server it would throw.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,7 +42,7 @@ function rawFetchSites(): string[] {
   return FILES.flatMap((file) =>
     read(file)
       .split('\n')
-      .flatMap((line, index) => (/\bfetch\(/.test(line) ? [`${file}:${index + 1}`] : [])),
+      .flatMap((line, index) => (/\bfetch\((?!'\/)/.test(line) ? [`${file}:${index + 1}`] : [])),
   );
 }
 

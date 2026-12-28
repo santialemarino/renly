@@ -6,6 +6,8 @@ interface EmptyStateProps {
   icon: LucideIcon;
   title: string;
   description: string;
+  // What to do about it, usually a button.
+  action?: React.ReactNode;
   className?: string;
 }
 
@@ -16,7 +18,7 @@ interface EmptyStateProps {
  * is explicit because a table cell (@repo/ui TableCell) inherits `whitespace-nowrap`, which would
  * otherwise stop the description from wrapping.
  */
-export function EmptyState({ icon: Icon, title, description, className }: EmptyStateProps) {
+export function EmptyState({ icon: Icon, title, description, action, className }: EmptyStateProps) {
   return (
     <div
       className={cn(
@@ -31,6 +33,7 @@ export function EmptyState({ icon: Icon, title, description, className }: EmptyS
         <span className="text-paragraph-sm-medium">{title}</span>
         <span className="max-w-sm text-paragraph-xs text-muted-foreground">{description}</span>
       </div>
+      {action}
     </div>
   );
 }

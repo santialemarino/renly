@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
 import { SidebarTrigger } from '@repo/ui/components';
+import { QuickSaveTrigger } from '@/app/(protected)/_components/quick-save-trigger';
 import { Brand } from '@/components/brand';
 import { ROUTES } from '@/config/routes';
 
@@ -39,6 +40,7 @@ export async function MobileNavBar() {
       {/* The wordmark is the conventional "back to the start" target in a phone header, and it is the
           only always-present one here — every other destination lives behind the trigger. */}
       <Brand name={t('brand')} href={ROUTES.dashboard} size="md" />
+      <QuickSaveTrigger variant="bar" />
     </header>
   );
 }

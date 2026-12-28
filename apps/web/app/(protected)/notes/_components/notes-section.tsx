@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { cn } from '@repo/ui/lib';
+import { QuickSaveTrigger } from '@/app/(protected)/_components/quick-save-trigger';
 import { NoteCard } from '@/app/(protected)/notes/_components/note-card';
 import { NoteEditDialog } from '@/app/(protected)/notes/_components/note-edit-dialog';
 import {
@@ -192,6 +193,7 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
                 icon={tab === 'done' ? CheckCheck : StickyNote}
                 title={t(`empty.${tab}.title`)}
                 description={t(`empty.${tab}.description`)}
+                action={tab === 'list' && <QuickSaveTrigger variant="empty" />}
                 className="bg-muted/30 rounded-1.5xl"
               />
             ) : (

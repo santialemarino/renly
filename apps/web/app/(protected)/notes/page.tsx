@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 
 import { PageHeader } from '@/app/(protected)/_components/page-header';
+import { QuickSaveTrigger } from '@/app/(protected)/_components/quick-save-trigger';
 import { NotesSection } from '@/app/(protected)/notes/_components/notes-section';
 import { getNotes } from '@/lib/api/notes';
 import { getSettings } from '@/lib/api/settings';
@@ -40,7 +41,10 @@ export default async function NotesPage({ searchParams }: NotesPageProps) {
 
   return (
     <div className="flex flex-col flex-1 items-start p-8 gap-y-4">
-      <PageHeader title={t('title')} subtitle={t('subtitle')} />
+      <div className="flex w-full max-w-3xl items-start justify-between gap-x-4">
+        <PageHeader title={t('title')} subtitle={t('subtitle')} />
+        <QuickSaveTrigger variant="page" />
+      </div>
       <NotesSection
         notes={notes.items}
         total={notes.total}

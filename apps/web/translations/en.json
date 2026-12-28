@@ -3211,6 +3211,22 @@
     },
     "title": "Notes",
     "subtitle": "Everything you've written down.",
+    "new": {
+      "title": "New note",
+      "label": "Note",
+      "placeholder": "Write anything down",
+      "kept": "Kept on this device until you save it.",
+      "notKept": "This browser can't keep your text. Save it before you close the page.",
+      "cta": {
+        "label": "Save",
+        "loading": "Saving..."
+      },
+      "success": "Note saved.",
+      "error": "Couldn't save the note. Your text is still here: try again.",
+      "closedError": "Couldn't save the note. Your text is kept: open the box and try again.",
+      "signedOut": "Your session ended. Your text is kept: reload the page and log in to save it.",
+      "signedOutNotKept": "Your session ended. Copy your text, then reload the page and log in."
+    },
     "tabs": {
       "label": "Which notes to show",
       "list": "On the list",

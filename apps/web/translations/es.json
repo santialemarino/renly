@@ -3211,6 +3211,22 @@
     },
     "title": "Notas",
     "subtitle": "Todo lo que anotaste.",
+    "new": {
+      "title": "Nueva nota",
+      "label": "Nota",
+      "placeholder": "Anotá lo que quieras",
+      "kept": "Queda en este dispositivo hasta que la guardes.",
+      "notKept": "Este navegador no puede conservar tu texto. Guardalo antes de cerrar la página.",
+      "cta": {
+        "label": "Guardar",
+        "loading": "Guardando..."
+      },
+      "success": "Nota guardada.",
+      "error": "No se pudo guardar la nota. Tu texto sigue acá: probá de nuevo.",
+      "closedError": "No se pudo guardar la nota. Tu texto no se perdió: abrí la nota y probá de nuevo.",
+      "signedOut": "Tu sesión terminó. Tu texto no se perdió: recargá la página e iniciá sesión para guardarlo.",
+      "signedOutNotKept": "Tu sesión terminó. Copiá tu texto, recargá la página e iniciá sesión."
+    },
     "tabs": {
       "label": "Qué notas mostrar",
       "list": "En la lista",
