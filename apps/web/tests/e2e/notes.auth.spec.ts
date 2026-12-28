@@ -156,13 +156,25 @@ test.describe('with Your day', () => {
     await waitForHydration(pill(page, 0));
   }
 
-  // Every write of the page is a Server Action: a POST to its own address.
-  async function failWrites(page: Page) {
+  /*
+   * Every write of the page is a Server Action: a POST to its own address. Holds them all until `release`,
+   * then fails the first `failing` of them. `sent` counts the ones that left the page.
+   */
+  async function holdWrites(page: Page, failing: number) {
+    let release = () => {};
+    const released = new Promise<void>((done) => (release = done));
+    const writes = { sent: 0, release };
     await page.route(
       (url) => url.pathname === NOTES,
-      (route) =>
-        route.request().method() === 'POST' ? route.abort('connectionreset') : route.fallback(),
+      async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        writes.sent += 1;
+        const fails = writes.sent <= failing;
+        await released;
+        await (fails ? route.abort('connectionreset') : route.continue());
+      },
     );
+    return writes;
   }
 
   test.beforeAll(async () => {
@@ -214,6 +226,27 @@ test.describe('with Your day', () => {
     }
   });
 
+  test('the menu is right for someone who flips the switch and leaves at once', async ({
+    page,
+  }) => {
+    const switcher = page.getByTestId('module-switcher');
+    try {
+      await page.goto(ACCOUNT);
+      const toggle = page.getByTestId('module-switch-day');
+      await waitForHydration(toggle);
+      // In one turn, so the page is left before the switch saves.
+      await toggle.evaluate((element: HTMLElement) => {
+        element.click();
+        document.querySelector<HTMLElement>('a[href="/notifications/settings"]')!.click();
+      });
+      await expect(page).toHaveURL('/notifications/settings');
+      await expect(switcher).toHaveCount(0);
+      await expect(page.locator(BOX_BUTTONS)).toHaveCount(0);
+    } finally {
+      await setModules(['money', 'day']);
+    }
+  });
+
   test('notes are finished, put back, edited and deleted', async ({ page }) => {
     const marker = testMarker('note');
     const [first, second, third] = ['one', 'two', 'three'].map((name) => `${marker} ${name}`) as [
@@ -230,11 +263,13 @@ test.describe('with Your day', () => {
       `${second}\n\n  with an indented line`,
     );
 
-    // Three in a row, each before the one ahead of it is saved.
+    // Three in a row, none of them saved until the last one is off the list.
+    const writes = await holdWrites(page, 0);
     for (const text of [first, second, third]) {
       await card(page, text).getByTestId('note-done').click();
     }
     await expect(card(page, marker)).toHaveCount(0);
+    writes.release();
     await expect
       .poll(async () => {
         const done = (await (await api.get('/notes?done=true')).json()) as {
@@ -272,11 +307,15 @@ test.describe('with Your day', () => {
     const text = testMarker('note-failing');
     await seed(text);
     await openNotes(page);
-    await failWrites(page);
+    const writes = await holdWrites(page, Infinity);
 
-    await card(page, text).getByTestId('note-done').click();
-    await expect(errorToast(page)).toHaveCount(1);
+    // Off the list at once, and back when the write fails. A double click is one write and one message.
+    await card(page, text).getByTestId('note-done').dblclick();
+    await expect(card(page, text)).toHaveCount(0);
+    writes.release();
     await expect(card(page, text)).toBeVisible();
+    await expect(errorToast(page)).toHaveCount(1);
+    expect(writes.sent).toBe(1);
 
     await card(page, text).getByTestId('note-edit').click();
     const field = page.getByTestId('note-edit-body');
@@ -291,6 +330,35 @@ test.describe('with Your day', () => {
     await page.getByTestId('note-edit-save').click();
     await expect(field).toHaveCount(0);
     await expect(card(page, `${text} and what I just typed`)).toBeVisible();
+  });
+
+  test('a write that fails brings back its own note only', async ({ page }) => {
+    const marker = testMarker('note-mixed');
+    await seed(`${marker} saved`, `${marker} failed`);
+    await openNotes(page);
+    const writes = await holdWrites(page, 1);
+    await card(page, `${marker} failed`).getByTestId('note-done').click();
+    await card(page, `${marker} saved`).getByTestId('note-done').click();
+    await expect(card(page, marker)).toHaveCount(0);
+    writes.release();
+    await expect(card(page, `${marker} failed`)).toBeVisible();
+    await expect(errorToast(page)).toHaveCount(1);
+
+    await openNotes(page, DONE);
+    await expect(card(page, marker)).toHaveCount(1);
+    await expect(card(page, `${marker} saved`)).toBeVisible();
+  });
+
+  test('after a delete, focus moves to the note beside it', async ({ page }) => {
+    const marker = testMarker('note-delete-focus');
+    const [older, newer] = await seed(`${marker} older`, `${marker} newer`);
+    await openNotes(page);
+    await page.locator(`[data-note-id="${newer}"]`).getByTestId('note-delete').focus();
+    await page.keyboard.press('Enter');
+    await page.getByTestId('confirm-dialog-confirm').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator(`[data-note-id="${newer}"]`)).toHaveCount(0);
+    await expect(page.locator(`[data-note-id="${older}"]`)).toBeFocused();
   });
 
   test('from the keyboard, focus moves to the note beside the one that left', async ({ page }) => {

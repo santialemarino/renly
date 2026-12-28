@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
+import { useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCheck, StickyNote } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -82,6 +82,11 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
 
   const visible = notes.filter(({ id }) => !leftIds.includes(id));
   const visibleTotal = total - (notes.length - visible.length);
+  // The same, as it is this instant: a second click on a note already leaving comes from the old render.
+  const onScreen = useRef(new Set<number>());
+  useLayoutEffect(() => {
+    onScreen.current = new Set(visible.map(({ id }) => id));
+  });
   const days = groupNotesByDay(visible, tab, fmt.timestampDate);
 
   function takeOff(id: number) {
@@ -124,7 +129,7 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
   }
 
   async function handleMove(note: Note) {
-    if (leftIds.includes(note.id)) return;
+    if (!onScreen.current.delete(note.id)) return;
     const [send, copy] =
       tab === 'done' ? [putNoteBack, 'putBack' as const] : [markNoteDone, 'done' as const];
     takeOff(note.id);

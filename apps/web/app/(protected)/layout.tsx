@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { SidebarInset, SidebarProvider } from '@repo/ui/components';
+import { EnabledModulesContext } from '@/app/(protected)/_components/enabled-modules';
 import { LanguageAutoSync } from '@/app/(protected)/_components/language-auto-sync';
 import { MobileNavBar } from '@/app/(protected)/_components/mobile-nav-bar';
 import {
@@ -164,7 +165,9 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
           <SidebarInset className="min-w-0">
             <NavigationProgressBar />
             <MobileNavBar />
-            <PendingMain>{children}</PendingMain>
+            <EnabledModulesContext value={settings?.modules ?? null}>
+              <PendingMain>{children}</PendingMain>
+            </EnabledModulesContext>
           </SidebarInset>
         </QuickSaveProvider>
       </NavigationPendingProvider>

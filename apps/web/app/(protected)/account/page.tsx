@@ -9,7 +9,6 @@ import { ChangeNameSection } from '@/app/(protected)/account/_components/change-
 import { ChangePasswordSection } from '@/app/(protected)/account/_components/change-password-section';
 import { ModulesSection } from '@/app/(protected)/account/_components/modules-section';
 import { getCurrentUser, getGroupsUsingAccountName } from '@/lib/api/me';
-import { getSettings } from '@/lib/api/settings';
 import { getSession } from '@/lib/auth';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
@@ -21,11 +20,10 @@ export default async function AccountPage() {
   const t = await getTranslations('account');
   // The name is read fresh from the API: the session holds the one from sign-in. The groups that would
   // follow a rename come with it; without them the rename is offered for the account alone.
-  const [session, user, groupsUsingName, settings] = await Promise.all([
+  const [session, user, groupsUsingName] = await Promise.all([
     getSession(),
     getCurrentUser().catch(() => null),
     getGroupsUsingAccountName().catch(() => []),
-    getSettings().catch(() => null),
   ]);
   const email = session?.user?.email ?? '';
 
@@ -43,12 +41,7 @@ export default async function AccountPage() {
         <Separator />
         <ChangePasswordSection />
         <Separator />
-        {session?.user?.isAdmin && settings && (
-          <>
-            <ModulesSection initialModules={settings.modules} />
-            <Separator />
-          </>
-        )}
+        <ModulesSection isAdmin={session?.user?.isAdmin ?? false} />
         <AccountLegalSection />
         <Separator />
         <AccountDangerZone email={email} />
