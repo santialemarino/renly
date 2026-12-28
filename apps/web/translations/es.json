@@ -3899,6 +3899,9 @@
         "loading": "Leyendo tu exportación…",
         "hint": "Un archivo renly-export.json descargado desde Exportar más abajo."
       },
+      "tooLarge": "Este archivo es demasiado grande para restaurarlo. El límite es {max} MB.",
+      "previewError": "No se pudo leer tu archivo. Intentá de nuevo.",
+      "confirmError": "No pudimos confirmar que la restauración terminó. Revisá tus datos antes de intentar de nuevo, porque restaurar dos veces agrega todo dos veces.",
       "summary": "{count, plural, =0 {No hay nada para restaurar.} one {# fila lista para restaurar.} other {# filas listas para restaurar.}}",
       "table": {
         "entity": "Dato",

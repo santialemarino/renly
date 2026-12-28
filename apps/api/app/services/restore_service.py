@@ -5,6 +5,7 @@
 # exception, notes), so it is not idempotent — re-restoring adds everything again; it targets a fresh
 # account. The confirm path re-runs the whole plan server-side — it never trusts client-supplied counts.
 
+import asyncio
 import json
 import logging
 from datetime import UTC, datetime
@@ -25,6 +26,9 @@ from app.repositories import card_settlement_repository, restore_repository
 from app.schemas.restore import RestoreEntityStat, RestorePreviewResponse, RestoreResultResponse
 
 logger = logging.getLogger(__name__)
+
+# Rows planned between two yields to the event loop, so a large file does not hold up other requests.
+_ROWS_PER_YIELD = 500
 
 
 # Parses the upload into the export object: a Renly export is a JSON object with known top-level keys.
@@ -107,7 +111,9 @@ async def _restore_entity(
     if spec.unique_field is not None and rows:
         held = await restore_repository.list_values_by_user(session, spec.model, spec.unique_field, user.id)
 
-    for raw in rows:
+    for index, raw in enumerate(rows):
+        if index % _ROWS_PER_YIELD == 0:
+            await asyncio.sleep(0)
         if not isinstance(raw, dict):
             skipped_unresolved += 1
             continue

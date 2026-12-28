@@ -76,11 +76,19 @@ function mapResult(raw: RestoreResultRaw): RestoreResult {
 
 // --- API functions ---
 
-// Builds an Error from a failed restore response: the localized message for a mapped API `code`,
-// else the raw `detail`, else a generic fallback.
+// The API read the request and refused it (a 4xx), so nothing was written and the message says why.
+// Any other failure leaves the outcome unknown: the rows may already be saved.
+export class RestoreRefusedError extends Error {}
+
+// Builds an Error from a failed restore response: for a refusal, the localized message for a mapped
+// API `code`, else the raw `detail`.
 async function restoreError(res: Response): Promise<Error> {
-  const t = await getTranslations('apiErrors');
-  return new Error(resolveApiError(t, await parseApiError(res), 'restore_failed'));
+  if (res.status >= 400 && res.status < 500) {
+    const t = await getTranslations('apiErrors');
+    const message = resolveApiError(t, await parseApiError(res), '');
+    if (message) return new RestoreRefusedError(message);
+  }
+  return new Error(`Restore failed with status ${res.status}.`);
 }
 
 export async function fetchRestorePreview(formData: FormData): Promise<RestorePreview> {

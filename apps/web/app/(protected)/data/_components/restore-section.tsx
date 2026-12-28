@@ -20,6 +20,7 @@ import { confirmRestore, previewRestore } from '@/app/(protected)/data/data-acti
 import { SectionHeader } from '@/components/section-header';
 import type { RestorePreview } from '@/lib/api/restore';
 import { ANIMATION_DEFAULT } from '@/lib/constants/animations';
+import { MAX_RESTORE_FILE_BYTES, MAX_RESTORE_FILE_MIB } from '@/lib/constants/restore';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 export function RestoreSection() {
@@ -38,17 +39,28 @@ export function RestoreSection() {
   }
 
   async function runPreview(selected: File) {
-    setLoading(true);
-    const formData = new FormData();
-    formData.append('file', selected);
-    const result = await previewRestore(formData);
-    setLoading(false);
-    if ('error' in result) {
-      toast.error(result.error);
+    // Checked before sending: past its own body limit Next refuses the action with an error that says
+    // nothing about size, after the whole file has been uploaded.
+    if (selected.size > MAX_RESTORE_FILE_BYTES) {
+      toast.error(t('restore.tooLarge', { max: MAX_RESTORE_FILE_MIB }));
       return;
     }
-    setFile(selected);
-    setPreview(result.data);
+    setLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', selected);
+      const result = await previewRestore(formData);
+      if ('error' in result) {
+        toast.error(result.error ?? t('restore.previewError'));
+        return;
+      }
+      setFile(selected);
+      setPreview(result.data);
+    } catch {
+      toast.error(t('restore.previewError'));
+    } finally {
+      setLoading(false);
+    }
   }
 
   function handleFiles(files: FileList | null) {
@@ -59,16 +71,21 @@ export function RestoreSection() {
   async function handleConfirm() {
     if (!file) return;
     setConfirming(true);
-    const formData = new FormData();
-    formData.append('file', file);
-    const result = await confirmRestore(formData);
-    setConfirming(false);
-    if ('error' in result) {
-      toast.error(result.error);
-      return;
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const result = await confirmRestore(formData);
+      if ('error' in result) {
+        toast.error(result.error ?? t('restore.confirmError'));
+        return;
+      }
+      toast.success(t('restore.success', { count: result.data.restored }));
+      reset();
+    } catch {
+      toast.error(t('restore.confirmError'));
+    } finally {
+      setConfirming(false);
     }
-    toast.success(t('restore.success', { count: result.data.restored }));
-    reset();
   }
 
   // Rows worth showing: an entity that has something to restore or something skipped.
@@ -187,7 +204,11 @@ export function RestoreSection() {
                 type="file"
                 accept=".json,application/json"
                 className="hidden"
-                onChange={(e) => handleFiles(e.target.files)}
+                onChange={(e) => {
+                  handleFiles(e.target.files);
+                  // Without this, choosing the same file again after an error fires no change event.
+                  e.target.value = '';
+                }}
               />
             </button>
           </motion.div>

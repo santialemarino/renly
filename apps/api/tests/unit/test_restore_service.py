@@ -1,3 +1,4 @@
+import asyncio
 import json
 from datetime import date, datetime
 from decimal import Decimal
@@ -137,6 +138,25 @@ class TestBuildModel:
 
 
 class TestPreviewRestore:
+    # A large file is planned on the event loop, so another request has to get its turn before the end.
+    @pytest.mark.asyncio
+    async def test_a_large_file_lets_other_work_run(self, monkeypatch):
+        _mock_repo(monkeypatch)
+        content = _export(investments=[{} for _ in range(restore_service._ROWS_PER_YIELD * 3)])
+        turns = 0
+
+        async def other_work():
+            nonlocal turns
+            while True:
+                turns += 1
+                await asyncio.sleep(0)
+
+        other = asyncio.create_task(other_work())
+        await restore_service.preview_restore(AsyncMock(), USER, "renly-export.json", content)
+        other.cancel()
+        # One turn per entity comes from its first row; the rest can only come from inside the loop.
+        assert turns >= 3
+
     @pytest.mark.asyncio
     async def test_reports_counts_and_skipped_entities(self, monkeypatch):
         _mock_repo(monkeypatch)
