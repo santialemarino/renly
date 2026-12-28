@@ -54,7 +54,10 @@ async def _cleanup(session: AsyncSession) -> None:
 
 
 async def _add(session: AsyncSession, user_id: int, body: str = "note", **fields) -> Note:
-    return await note_repository.create(session, Note(**{"user_id": user_id, "client_id": uuid4(), "body": body, **fields}))
+    note = Note(**{"user_id": user_id, "client_id": uuid4(), "body": body, **fields})
+    session.add(note)
+    await session.flush()
+    return note
 
 
 class TestTheList:
@@ -75,8 +78,7 @@ class TestTheList:
     async def test_putting_a_note_back_returns_it_to_the_list(self, users):
         session, a = users["session"], users["a"]
         note = await _add(session, a, done_at=_START)
-        note.done_at = None
-        await note_repository.save(session, note)
+        await note_repository.put_back(session, note.id, a)
         assert (await note_repository.list_by_user(session, a))[1] == 1
         assert (await note_repository.list_by_user(session, a, done=True))[1] == 0
 
@@ -90,10 +92,19 @@ class TestTheList:
         assert [n.body for n in notes] == ["day 2", "day 1", "day 0"]
 
     @pytest.mark.asyncio
-    async def test_pages_neither_repeat_nor_skip_notes_written_at_the_same_instant(self, users):
+    async def test_the_done_ones_are_last_done_first_and_not_by_when_they_were_written(self, users):
         session, a = users["session"], users["a"]
-        ids = [(await _add(session, a, created_at=_START)).id for _ in range(25)]
-        pages = [await note_repository.list_by_user(session, a, page=page, page_size=10) for page in (1, 2, 3)]
+        for written, finished in ((2, 3), (1, 5), (0, 4)):
+            await _add(session, a, f"done {finished}", created_at=_START + timedelta(days=written), done_at=_START + timedelta(days=finished))
+        notes, _ = await note_repository.list_by_user(session, a, done=True)
+        assert [n.body for n in notes] == ["done 5", "done 4", "done 3"]
+
+    @pytest.mark.parametrize("done", [False, True])
+    @pytest.mark.asyncio
+    async def test_pages_neither_repeat_nor_skip_notes_written_at_the_same_instant(self, users, done):
+        session, a = users["session"], users["a"]
+        ids = [(await _add(session, a, created_at=_START, done_at=_START if done else None)).id for _ in range(25)]
+        pages = [await note_repository.list_by_user(session, a, done=done, page=page, page_size=10) for page in (1, 2, 3)]
         assert [len(notes) for notes, _ in pages] == [10, 10, 5]
         assert {total for _, total in pages} == {25}
         assert [n.id for notes, _ in pages for n in notes] == sorted(ids, reverse=True)
