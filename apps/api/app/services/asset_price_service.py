@@ -51,6 +51,12 @@ _DATA912 = PriceProviderInfo(
     fetch=price_providers.fetch_data912,
     supports_history=False,
 )
+# The same source for bonds, read through its history when a date is asked for.
+_DATA912_BONDS = PriceProviderInfo(
+    source=price_providers.SOURCE_DATA912,
+    fetch=price_providers.fetch_data912_bond,
+    supports_history=True,
+)
 
 _CATEGORY_PROVIDERS: dict[InvestmentCategory, tuple[PriceProviderInfo, ...]] = {
     InvestmentCategory.cedears: (_YFINANCE, _DATA912),
@@ -68,7 +74,7 @@ _CATEGORY_PROVIDERS: dict[InvestmentCategory, tuple[PriceProviderInfo, ...]] = {
     ),
     # No fallback: Yahoo lists the bonds but answers every one with no rows, which the chain reads as "no
     # price today". Behind data912 it would turn an outage into a quiet market and hide it from the log.
-    InvestmentCategory.government_bonds: (_DATA912,),
+    InvestmentCategory.government_bonds: (_DATA912_BONDS,),
     InvestmentCategory.stocks: (_YFINANCE, _FINNHUB),
     InvestmentCategory.fci: (
         PriceProviderInfo(

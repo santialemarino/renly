@@ -14,6 +14,7 @@ describe('createFormatters', () => {
     expect(es.sharePct(13.91)).toBe('13,91');
     expect(es.list(['A', 'B'])).toBe('A y B');
     expect(es.amount('1234.5', 'USD')).toBe('1.234,5');
+    expect(es.unitPrice(0.008774, 'USD')).toBe('0,008774');
   });
 
   it('binds the timezone into timestampDate (and only there)', () => {

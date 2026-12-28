@@ -1,4 +1,4 @@
-import { formatAmount } from '@/lib/i18n/currency';
+import { formatAmount, formatUnitPrice } from '@/lib/i18n/currency';
 import {
   formatAxisValue,
   formatDateForLocale,
@@ -32,6 +32,7 @@ export function createFormatters(locale: string, timeZone?: string) {
     value: (value: number, options?: Omit<FormatValueOptions, 'locale'>) =>
       formatValue(value, { ...options, locale }),
     amount: (value: string, currency?: string) => formatAmount(value, locale, currency),
+    unitPrice: (value: number, currency?: string) => formatUnitPrice(value, locale, currency),
     signedValue: (value: number) => formatSignedValue(value, locale),
     signedPct: (pct: number) => formatSignedPct(pct, locale),
     pct: (value: number) => formatPct(value, locale),

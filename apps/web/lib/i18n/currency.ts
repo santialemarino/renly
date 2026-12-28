@@ -11,3 +11,18 @@ export function formatAmount(value: string, locale?: string, currency?: string):
   const digits = currency ? (cc.code(currency)?.digits ?? 2) : 2;
   return formatValue(num, { locale, maxDecimals: digits });
 }
+
+// The API keeps six decimals of a unit price, and five significant digits tell two prices apart.
+const UNIT_PRICE_MAX_DECIMALS = 6;
+const UNIT_PRICE_SIGNIFICANT_DIGITS = 5;
+
+// Formats the price of ONE unit. A bond is priced per unit of face value, often under a cent, where the currency's own decimals would show 0.01 or 0. Small prices get more decimals; from the thousands up, a price reads like any amount.
+export function formatUnitPrice(value: number, locale?: string, currency?: string): string {
+  const digits = currency ? (cc.code(currency)?.digits ?? 2) : 2;
+  const magnitude = value === 0 ? 0 : Math.floor(Math.log10(Math.abs(value)));
+  const significant = UNIT_PRICE_SIGNIFICANT_DIGITS - 1 - magnitude;
+  return formatValue(value, {
+    locale,
+    maxDecimals: Math.max(digits, Math.min(significant, UNIT_PRICE_MAX_DECIMALS)),
+  });
+}
