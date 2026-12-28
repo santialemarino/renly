@@ -1704,6 +1704,29 @@ CREATE TABLE push_subscriptions (
 CREATE INDEX idx_push_subscriptions_user ON push_subscriptions(user_id);
 
 -- ---------------------------------------------------------------------------
+-- Notes
+-- Free text one person writes down to find later. On their list while done_at is NULL; marking a note
+-- done stamps it, and putting it back clears it.
+-- ---------------------------------------------------------------------------
+CREATE TABLE notes (
+  id         BIGSERIAL PRIMARY KEY,
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  -- Minted by the client before it saves, so a save retried after a timeout is stored once. Unique per
+  -- user, never globally: a global key would let one account learn that another holds an id.
+  client_id  UUID NOT NULL,
+  body       TEXT NOT NULL,
+  done_at    TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT notes_client_id_once UNIQUE (user_id, client_id),
+  CONSTRAINT notes_body_length CHECK (char_length(body) <= 10000),
+  -- At least one character that is not whitespace, which also refuses the empty string.
+  CONSTRAINT notes_body_not_blank CHECK (body ~ '\S')
+);
+-- The list is one user's notes newest first; id breaks a tie so pages never overlap.
+CREATE INDEX idx_notes_user_created ON notes(user_id, created_at DESC, id DESC);
+
+-- ---------------------------------------------------------------------------
 -- updated_at trigger
 -- PostgreSQL does not support ON UPDATE CURRENT_TIMESTAMP natively,
 -- so we use a trigger function applied to every table that has updated_at.
@@ -1847,6 +1870,10 @@ CREATE TRIGGER trg_shared_income_splits_updated_at
 -- a push subscription's mutable field is last_used_at, which the sender sets deliberately.
 CREATE TRIGGER trg_notification_preferences_updated_at
   BEFORE UPDATE ON notification_preferences
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TRIGGER trg_notes_updated_at
+  BEFORE UPDATE ON notes
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- ---------------------------------------------------------------------------
@@ -2691,6 +2718,12 @@ CREATE POLICY notifications_user_update ON notifications FOR UPDATE
   USING (user_id = app_current_user_id()) WITH CHECK (user_id = app_current_user_id());
 CREATE POLICY notifications_user_delete ON notifications FOR DELETE
   USING (user_id = app_current_user_id());
+
+-- Notes. Only the owner reads or writes one.
+ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE notes FORCE ROW LEVEL SECURITY;
+CREATE POLICY notes_user_isolation ON notes
+  USING (user_id = app_current_user_id()) WITH CHECK (user_id = app_current_user_id());
 
 -- exchange_rates, asset_prices and cedear_ratios are global reference data keyed by
 -- pair/ticker (not by user) and are intentionally left without RLS so every request

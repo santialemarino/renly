@@ -233,6 +233,14 @@ A **feedback** row is one message someone sent from the in-app form: a category 
 
 You own what you submit; **only an administrator can read the whole list**, which is the one place in Renly where an admin sees more than a member — and it exists because feedback is addressed to whoever runs the instance. Every admin is emailed when a message arrives, best-effort: a mail outage never loses the submission.
 
+### Notes
+
+A **note** is something you wrote down to find later: free text of up to 10,000 characters, never blank. It is on your list until you mark it done; a done note is kept and can be put back. Deleting one removes it for good.
+
+Each note also carries an id chosen by the app that saved it, unique among your notes, so a save that is sent twice is stored once, and restoring a backup never repeats a note you still have.
+
+Notes are private: only you can read or change yours, and they belong to no group. They are part of your data export and are restored from it.
+
 ### Groups, Group Members and Group Invites
 
 A **group** is a set of people who share money — a household, a couple, a trip, a flat share. It is the one entity in Renly that more than one account can reach; every other table belongs to exactly one person. It holds the people and nothing about what they share, which keeps it reusable for anything a household needs to do together.
@@ -486,6 +494,9 @@ User
  |
  |-- has many --> API Keys
  |                (for iOS Shortcut / external tool access)
+ |
+ |-- has many --> Notes
+ |                (free text they wrote down; on the list, or done)
  |
  |-- has many --> Notifications
  |                (one row per thing they were told; carries its event, its payload, and read state)

@@ -3919,6 +3919,7 @@
         "expense_entries": "Gastos",
         "income_entries": "Ingresos",
         "transfers": "Transferencias",
+        "notes": "Notas",
         "api_keys": "Claves API",
         "user_settings": "Configuración",
         "card_settlements": "Pagos de tarjeta",

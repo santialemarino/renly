@@ -1,9 +1,18 @@
-# Data access for the restore-from-export flow. Restore is additive, so it only needs to insert; it
-# reuses the model classes from the restore specs to stay generic (like export_repository), keeping the
-# query in the repository layer without one bespoke method per entity.
+# Data access for the restore-from-export flow. Restore is additive, so it inserts, and otherwise only
+# reads the unique values a user already holds for an entity that carries its own identity. It reuses the
+# model classes from the restore specs to stay generic (like export_repository), keeping the queries in
+# the repository layer without one bespoke method per entity.
+
+from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlmodel import SQLModel
+from sqlmodel import SQLModel, select
+
+
+# Every value a user's rows already hold in one column, so a restore can skip the rows it would repeat.
+async def list_values_by_user(session: AsyncSession, model: type[SQLModel], field: str, user_id: int) -> set[Any]:
+    result = await session.execute(select(getattr(model, field)).where(model.user_id == user_id))
+    return set(result.scalars().all())
 
 
 # Bulk-inserts freshly built rows and flushes so surrogate ids are assigned (needed to remap children).
@@ -17,6 +26,7 @@ async def bulk_insert(session: AsyncSession, rows: list[SQLModel]) -> None:
 # Namespace to call repository functions (e.g. restore_repository.bulk_insert).
 class RestoreRepository:
     bulk_insert = staticmethod(bulk_insert)
+    list_values_by_user = staticmethod(list_values_by_user)
 
 
 # Singleton used by services to insert restored rows.

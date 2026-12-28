@@ -2,6 +2,7 @@ import json
 from datetime import date, datetime
 from decimal import Decimal
 from unittest.mock import AsyncMock
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,6 +20,7 @@ from app.models.credit_card import CreditCard
 from app.models.expense_entry import ExpenseCategory, ExpenseEntry
 from app.models.income_entry import IncomeEntry
 from app.models.investment import Currency, Investment
+from app.models.note import Note
 from app.models.snapshot import InvestmentSnapshot
 from app.models.transaction import Transaction
 from app.models.transfer import Transfer
@@ -560,6 +562,46 @@ class TestAccountClusterRoundTrip:
         # The reconciliation cluster stays skipped on purpose — an old true-up against a freshly
         # re-derived balance would post an adjustment for drift that no longer exists.
         assert "account_reconciliations" in SKIPPED_ENTITIES and "card_reconciliations" in result.skipped_entities
+
+
+# Notes carry their own identity, so they are the one entity a restore refuses to repeat.
+class TestNotesAreNeverRepeated:
+    HELD = "00000000-0000-4000-8000-000000000001"
+    NEW = "00000000-0000-4000-8000-000000000002"
+
+    async def _restore(self, monkeypatch, notes: list[dict]):
+        _mock_repo(monkeypatch)
+        captured = _capture_inserts(monkeypatch)
+        monkeypatch.setattr(restore_service.restore_repository, "list_values_by_user", AsyncMock(return_value={UUID(self.HELD)}))
+        result = await restore_service.confirm_restore(AsyncMock(), USER, "renly-export.json", _export(notes=notes))
+        stat = next(s for s in result.entities if s.entity == "notes")
+        return captured, (stat.restore, stat.skipped_unresolved)
+
+    @pytest.mark.asyncio
+    async def test_one_the_account_holds_is_skipped_and_a_new_one_keeps_its_client_id(self, monkeypatch):
+        captured, counts = await self._restore(
+            monkeypatch, [{"id": 1, "client_id": self.HELD, "body": "held"}, {"id": 2, "client_id": self.NEW, "body": "new"}]
+        )
+        assert counts == (1, 1)
+        assert [(type(row), row.client_id, row.body, row.user_id) for row in captured] == [(Note, UUID(self.NEW), "new", USER.id)]
+
+    @pytest.mark.asyncio
+    async def test_one_the_file_repeats_is_inserted_once(self, monkeypatch):
+        _, counts = await self._restore(monkeypatch, [{"id": i, "client_id": self.NEW, "body": "x"} for i in (1, 2)])
+        assert counts == (1, 1)
+
+    @pytest.mark.parametrize("client_id", [None, "not-a-uuid", 5, {}], ids=["missing", "malformed", "number", "object"])
+    @pytest.mark.asyncio
+    async def test_one_without_a_usable_client_id_is_skipped_rather_than_a_crash(self, monkeypatch, client_id):
+        captured, counts = await self._restore(monkeypatch, [{"id": 1, "client_id": client_id, "body": "x"}])
+        assert (captured, counts) == ([], (0, 1))
+
+    # A backup with no notes in it, which is everybody's until they write one, costs no extra read.
+    @pytest.mark.asyncio
+    async def test_a_file_without_notes_reads_nothing(self, monkeypatch):
+        _, counts = await self._restore(monkeypatch, [])
+        assert counts == (0, 0)
+        restore_service.restore_repository.list_values_by_user.assert_not_awaited()
 
 
 # What the preview says about the sections it will NOT write. These are not part of the account cluster

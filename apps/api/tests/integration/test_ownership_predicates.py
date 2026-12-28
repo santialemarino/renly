@@ -3,7 +3,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
@@ -54,6 +54,7 @@ from app.repositories import (
     income_repository,
     installment_repository,
     investment_repository,
+    note_repository,
     notification_repository,
     payment_obligation_repository,
     refresh_token_repository,
@@ -120,6 +121,13 @@ async def _seed_investment(s: AsyncSession, user_id: int) -> int:
         "INSERT INTO investments (user_id, name, category, base_currency) VALUES (:u, 'own', 'cedears', 'ARS') RETURNING id",
         u=user_id,
     )
+
+
+_NOTE_CLIENT_ID = UUID("00000000-0000-4000-8000-000000000001")
+
+
+async def _seed_note(s: AsyncSession, user_id: int) -> int:
+    return await _insert(s, "INSERT INTO notes (user_id, client_id, body) VALUES (:u, :c, 'own') RETURNING id", u=user_id, c=_NOTE_CLIENT_ID)
 
 
 _CASES = (
@@ -198,6 +206,16 @@ _CASES = (
         "investment_repository.get_by_ids",
         _seed_investment,
         lambda s, row, user: investment_repository.get_by_ids(s, [row], user),
+    ),
+    _Case(
+        "note_repository.get_by_client_id",
+        _seed_note,
+        lambda s, row, user: note_repository.get_by_client_id(s, _NOTE_CLIENT_ID, user),
+    ),
+    _Case(
+        "note_repository.get_by_id",
+        _seed_note,
+        lambda s, row, user: note_repository.get_by_id(s, row, user),
     ),
     _Case(
         "notification_repository.get_by_id",
