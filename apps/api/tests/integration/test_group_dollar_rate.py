@@ -595,20 +595,21 @@ async def _edit_earning(s, seeded, user):
 _BALANCE_WRITES = [_settle, _settle_across_buckets, _spend, _edit_spending, _earn, _edit_earning]
 
 
-# What the two edits edit: an expense and an income that name nobody yet, so no balance is open.
+# What the two edits edit: an expense and an income that name nobody yet, so no balance is open. The
+# amount and the old `updated_at` differ from what the edits write, so each edit really changes its row.
 async def _seed_edited_rows(seeded) -> None:
     params = {"g": seeded["group"], "u": seeded["users"]["admin"]}
     async with seeded["admin"]() as s:
         seeded["expense"] = await _scalar(
             s,
-            "INSERT INTO shared_expenses (group_id, date, amount, currency, split_method, created_by)"
-            " VALUES (:g, '2026-11-01', 10, 'USD', 'equal', :u) RETURNING id",
+            "INSERT INTO shared_expenses (group_id, date, amount, currency, split_method, created_by, updated_at)"
+            " VALUES (:g, '2026-11-01', 9, 'USD', 'equal', :u, '2026-11-01') RETURNING id",
             **params,
         )
         seeded["income"] = await _scalar(
             s,
-            "INSERT INTO shared_income (group_id, date, amount, currency, split_method, destination, created_by)"
-            " VALUES (:g, '2026-11-01', 10, 'USD', 'equal', 'distributed', :u) RETURNING id",
+            "INSERT INTO shared_income (group_id, date, amount, currency, split_method, destination, created_by, updated_at)"
+            " VALUES (:g, '2026-11-01', 9, 'USD', 'equal', 'distributed', :u, '2026-11-01') RETURNING id",
             **params,
         )
         await s.commit()
@@ -682,3 +683,100 @@ class TestABalanceWriteRacingARemoval:
         assert deleted is None, deleted
         async with seeded["admin"]() as s:
             assert await _scalar(s, "SELECT count(*) FROM groups WHERE id = :g", g=seeded["group"]) == 0
+
+
+# The remaining settlement writes, each against a row `_seed_settlements` left for it.
+async def _write_off(s, seeded, user):
+    seats = seeded["seats"]
+    return await group_settlement_service.record_write_off(
+        s, seeded["group"], user, from_member_id=seats["owner"], to_member_id=seats["admin"], **_FIVE_DOLLARS
+    )
+
+
+async def _confirm(s, seeded, user):
+    return await group_settlement_service.confirm_settlement(s, seeded["group"], seeded["pending"], user)
+
+
+async def _unconfirm(s, seeded, user):
+    return await group_settlement_service.unconfirm_settlement(s, seeded["group"], seeded["confirmed"], user)
+
+
+async def _attach_leg(s, seeded, user):
+    return await group_settlement_service.set_leg(s, seeded["group"], seeded["pending"], user, account_id=seeded["account"])
+
+
+_SETTLEMENT_WRITES = [_settle, _settle_across_buckets, _write_off, _confirm, _unconfirm, _attach_leg]
+
+
+# A payment that leaves the owner owing the admin, and two the owner made to the admin: one still
+# pending and one confirmed. Dated in the past, so an edit's new `updated_at` cannot match the old one.
+async def _seed_settlements(seeded) -> None:
+    seats = seeded["seats"]
+    async with seeded["admin"]() as s:
+        for key, payer, payee, amount, status in (
+            ("overpaid", "admin", "owner", 100, "confirmed"),
+            ("pending", "owner", "admin", 1, "pending"),
+            ("confirmed", "owner", "admin", 1, "confirmed"),
+        ):
+            seeded[key] = await _scalar(
+                s,
+                "INSERT INTO group_settlements (group_id, from_member_id, to_member_id, date, amount, currency, status, confirmed_at, updated_at)"
+                " VALUES (:g, :f, :t, '2026-11-01', :a, 'USD', CAST(:s AS group_settlement_status),"
+                " CASE WHEN :s = 'confirmed' THEN NOW() END, '2026-11-01') RETURNING id",
+                g=seeded["group"],
+                f=seats[payer],
+                t=seats[payee],
+                a=amount,
+                s=status,
+            )
+        seeded["account"] = await _scalar(
+            s,
+            "INSERT INTO accounts (user_id, created_by, name, type, currency, opening_date)"
+            " VALUES (:u, :u, 'Race', 'bank', 'USD', '2026-01-01') RETURNING id",
+            u=seeded["users"]["admin"],
+        )
+        await s.commit()
+
+
+class TestTheGroupIsDeletedRightAfterAWriteCommits:
+    # The write's locks go with its commit, so a deletion that was waiting on them can finish before the
+    # service runs its next line. The write did land, so its answer must not depend on the row still being there.
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("write", "table"),
+        [
+            *((write, "group_settlements") for write in _SETTLEMENT_WRITES),
+            (_spend, "shared_expenses"),
+            (_edit_spending, "shared_expenses"),
+            (_earn, "shared_income"),
+            (_edit_earning, "shared_income"),
+        ],
+    )
+    async def test_the_write_still_answers_with_the_row_it_saved(self, seeded, write, table):
+        await _seed_edited_rows(seeded)
+        await _seed_settlements(seeded)
+        async with seeded["admin"]() as s:
+            await s.execute(text("DELETE FROM pots WHERE id = :p"), {"p": seeded["pot"]})
+            await s.commit()
+        saved = {}
+
+        async with seeded["app"]() as session:
+            set_session_user(session, seeded["users"]["admin"])
+            commit = session.commit
+
+            async def commit_then_lose_the_group():
+                await commit()
+                async with seeded["admin"]() as s:
+                    saved.update((await s.execute(text(f"SELECT id, updated_at FROM {table} WHERE group_id = :g"), {"g": seeded["group"]})).all())
+                await _as(seeded, "admin", lambda s, user: group_service.delete_group(s, seeded["group"], user))
+
+            session.commit = commit_then_lose_the_group
+            answer = await write(session, seeded, _user(seeded, "admin"))
+
+        async with seeded["admin"]() as s:
+            assert await _scalar(s, "SELECT count(*) FROM groups WHERE id = :g", g=seeded["group"]) == 0
+        rows = answer if isinstance(answer, list) else [answer]
+        assert rows
+        # The trigger sets `updated_at`, so matching it proves the answer was read back from the database.
+        assert [row.updated_at for row in rows] == [saved[row.id] for row in rows]

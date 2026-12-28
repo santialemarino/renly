@@ -263,8 +263,9 @@ async def record_settlement(
     )
     settlement.created_by = user.id
     await _audit(session, group_id, user, AuditAction.created, settlement, members_by_id)
-    await session.commit()
+    # Read back before the commit: once it releases the locks, a waiting group deletion can take the row.
     await session.refresh(settlement)
+    await session.commit()
 
     recipients, variant = _settlement_audience(settlement, members_by_id, viewer)
     await notification_service.dispatch(
@@ -438,12 +439,11 @@ async def record_waterfall(
     # the notification makes, and for the same reason: the rows are an accounting of which buckets one
     # payment cleared, so an entry per row would record three payments where one was made.
     await _audit(session, group_id, user, AuditAction.created, created[0], members_by_id, amount=amount, currency=currency)
-    await session.commit()
-    # One refresh per row, which after a commit is what reading any field would cost anyway — every
-    # object is expired, so the alternative is the same fetches happening implicitly inside the response
-    # builder. Bounded by the number of currencies the payer owes in, so at most the supported set.
+    # One refresh per row, for the `updated_at` the database set. Bounded by the number of currencies the
+    # payer owes in, so at most the supported set.
     for settlement in created:
         await session.refresh(settlement)
+    await session.commit()
 
     # ONE notification for the whole waterfall, naming what was actually handed over — the `amount` the
     # payer stated, in the currency they paid in. The rows are an accounting of which buckets that one
@@ -505,8 +505,8 @@ async def record_write_off(
     )
     settlement.created_by = user.id
     await _audit(session, group_id, user, AuditAction.created, settlement, members_by_id)
-    await session.commit()
     await session.refresh(settlement)
+    await session.commit()
 
     # The DEBTOR is told, and they are the only one who could not otherwise find out: only the creditor
     # may record a write-off, so without this the debt simply disappears from the other person's screen
@@ -531,8 +531,8 @@ async def confirm_settlement(session: AsyncSession, group_id: int, settlement_id
     settlement.confirmed_at = utcnow()
     await group_settlement_repository.save(session, settlement)
     await _audit(session, group_id, user, AuditAction.confirmed, settlement, members_by_id)
-    await session.commit()
     await session.refresh(settlement)
+    await session.commit()
 
     # The PAYER is told their money was acknowledged, which closes the loop they opened by recording it.
     # Only the payee reaches this (`_ensure_payee` above), so the recipient is always the other side.
@@ -556,8 +556,8 @@ async def unconfirm_settlement(session: AsyncSession, group_id: int, settlement_
     settlement.confirmed_at = None
     await group_settlement_repository.save(session, settlement)
     await _audit(session, group_id, user, AuditAction.unconfirmed, settlement, members_by_id)
-    await session.commit()
     await session.refresh(settlement)
+    await session.commit()
     return _build_response(settlement, members_by_id, viewer.id)
 
 
@@ -618,8 +618,8 @@ async def set_leg(
         members_by_id,
         variant=_LEG_ATTACHED_VARIANT if account_id is not None else _LEG_CLEARED_VARIANT,
     )
-    await session.commit()
     await session.refresh(settlement)
+    await session.commit()
     return _build_response(settlement, members_by_id, viewer.id)
 
 
