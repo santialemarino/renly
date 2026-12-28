@@ -191,6 +191,7 @@ class TestTheLockComesFirst:
         monkeypatch.setattr(group_settlement_service, "_require_two_seats", AsyncMock(return_value={SEAT.id: SEAT, OTHER_SEAT.id: OTHER_SEAT}))
         monkeypatch.setattr(group_settlement_service, "_ensure_own_leg", MagicMock())
         monkeypatch.setattr(group_settlement_service.group_repository, "lock", trace.stub("lock"))
+        monkeypatch.setattr(group_settlement_service.group_service, "lock_active_seats", trace.stub("seats"))
         monkeypatch.setattr(group_settlement_service, "_owed_between", trace.stub("balance", result={"ARS": Decimal("100")}))
         monkeypatch.setattr(group_settlement_service.group_money_settings_repository, "get_by_group_id", AsyncMock(return_value=None))
         monkeypatch.setattr(group_settlement_service.group_settlement_repository, "create_many", AsyncMock(return_value=[MagicMock(id=1)]))
@@ -203,7 +204,8 @@ class TestTheLockComesFirst:
         await group_settlement_service.record_waterfall(
             AsyncMock(), 10, USER, from_member_id=SEAT.id, to_member_id=OTHER_SEAT.id, date=None, amount=Decimal("50"), currency="ARS"
         )
-        assert trace.index_of("lock") < trace.index_of("balance")
+        # And the seats after the group, the order a removal takes them in.
+        assert trace.index_of("lock") < trace.index_of("seats") < trace.index_of("balance")
 
     @pytest.mark.asyncio
     async def test_every_settlement_change_locks_the_row_it_is_about_to_change(self, monkeypatch):

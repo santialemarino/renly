@@ -103,6 +103,20 @@ async def require_admin(session: AsyncSession, group_id: int, user: User) -> tup
     return (group, member)
 
 
+# Holds the seats a balance write names, shared, until the caller commits, and refuses the write if one
+# of them went inactive while it waited. The caller has already checked the ids against the group's
+# roster; this is the half that check cannot cover, because a removal may have been in flight when the
+# roster was read (group_repository, "The row-lock order"). A write that needs the group's lock takes it
+# first; the others hold the group's row against its deletion, which takes the group and then its seats.
+# A seat that only lost its account stays usable, as any name-only seat is.
+async def lock_active_seats(session: AsyncSession, group_id: int, member_ids: list[int]) -> None:
+    await group_repository.lock_against_deletion(session, group_id)
+    await group_repository.lock_members(session, member_ids, shared=True)
+    active_ids = {seat.id for seat in await group_repository.list_members(session, group_id) if seat.is_active}
+    if not active_ids.issuperset(member_ids):
+        raise NotFoundError("Group member not found")
+
+
 # Refuses a change that would leave the group with no active admin — no other role can promote a
 # replacement, so the group would be permanently unadministrable.
 async def _ensure_admin_remains(session: AsyncSession, group: Group, member: GroupMember) -> None:

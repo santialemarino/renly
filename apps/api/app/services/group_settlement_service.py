@@ -238,6 +238,7 @@ async def record_settlement(
     # only have guessed an id. The other side attaches theirs through set_leg.
     _ensure_own_leg(viewer, from_member_id, from_account_id, from_amount)
     _ensure_own_leg(viewer, to_member_id, to_account_id, to_amount)
+    await group_service.lock_active_seats(session, group_id, [from_member_id, to_member_id])
     from_leg = await _resolve_leg(session, members_by_id[from_member_id], from_account_id, from_amount, amount=amount, currency=currency, date=date)
     to_leg = await _resolve_leg(session, members_by_id[to_member_id], to_account_id, to_amount, amount=amount, currency=currency, date=date)
     settings = await group_money_settings_repository.get_by_group_id(session, group_id)
@@ -371,6 +372,7 @@ async def record_waterfall(
     # rows: two waterfalls running at once would each spill into buckets the other is about to clear,
     # and the payee would end up with more cleared than either payment covered.
     await group_repository.lock(session, group_id)
+    await group_service.lock_active_seats(session, group_id, [from_member_id, to_member_id])
     owed = await _owed_between(session, group_id, from_member_id, to_member_id)
     primary_outstanding = owed.pop(currency, ZERO)
     excess = amount - primary_outstanding
