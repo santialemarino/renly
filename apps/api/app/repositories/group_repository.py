@@ -68,18 +68,20 @@ async def delete(session: AsyncSession, group: Group) -> None:
 #   1. the GROUP  (`lock` below)      — balances, settle-ups, the group's dollar rate, removing a member;
 #   2. the POT    (pot_repository.lock) — every ledger write, a pot's dollar rate, editing a pot;
 #   3. the SEAT   (`lock_members`)    — exclusive while a seat goes inactive or account-less, shared
-#      while a ledger write hands that seat units.
+#      while a ledger write hands that seat units or a settlement or shared expense names it.
 #
 # No path takes the group and a pot together, so 1 and 2 never meet; what makes the order hold is how
 # the locks combine with the KEY SHARE locks Postgres takes implicitly, on the row a new row's foreign
 # key points at. The group's lock is FOR NO KEY UPDATE, which those do NOT wait for, so a ledger write
 # holding a pot and a seat can still insert its audit row naming the group while somebody holds the
 # group. The seat's exclusive lock is FOR UPDATE, which they DO wait for, so a settlement or a shared
-# expense naming a seat that is going waits for it to go — and then finds what it did. Removing a
-# member takes the group THEN the seat. Account deletion takes EVERY active seat of the account (in the
-# groups that outlive it and the ones that go with it) and only then the user row, which its delete
-# locks and whose cascade writes those same seats; it takes no group lock, deciding nothing from a
-# group's balances under one. Renaming the account into its seats takes the same two in the same order,
+# expense naming a seat that is going waits for it to go. Those two take the seats they name SHARED
+# before they write and check again that each is active (group_service.lock_active_seats): waiting at
+# the insert alone would let the row land on the seat once it had gone. Removing a member takes the
+# group THEN the seat. Account deletion takes EVERY active seat of the account (in the groups that
+# outlive it and the ones that go with it) and only then the user row, which its delete locks and whose
+# cascade writes those same seats; it takes no group lock, deciding nothing from a group's balances
+# under one. Renaming the account into its seats takes the same two in the same order,
 # the seats and then the user row (user_repository.lock), and no group lock either, because a seat's
 # name decides nothing from a balance and moves no money.
 #
@@ -109,7 +111,8 @@ async def lock(session: AsyncSession, group_id: int) -> None:
 # The SEAT is what a pot's ledger and a seat going inactive have in common, so it is what serialises
 # them (third in the lock order above). A path that makes a seat inactive or account-less (removing a member, leaving, deleting the
 # account) takes it EXCLUSIVELY before it counts the seat's units; a ledger write that hands a seat
-# units takes it SHARED (`shared=True`) after its pot's lock and then checks the seat is still there.
+# units takes it SHARED (`shared=True`) after its pot's lock and then checks the seat is still there,
+# and a settlement or shared expense does the same for the seats it names.
 # Whichever comes second waits for the first to commit and then sees what it did — so no write can hand
 # units to a seat between the check that it owns none and the moment it goes. Shared, so ledger writes
 # never wait on each other here; and nothing that holds a seat lock goes on to take a pot's, so the

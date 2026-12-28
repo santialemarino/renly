@@ -46,7 +46,8 @@ issuing queries on the same session after a failed write.
 Shared-money writes serialise on three row locks, and a path that needs more than one takes them in
 this order and never the reverse: the **group** (`group_repository.lock`, FOR NO KEY UPDATE), then a
 **pot** (`pot_repository.lock`), then a **seat** (`group_repository.lock_members`, exclusive while a seat
-goes inactive or account-less, shared while a ledger write hands it units). Remember the implicit
+goes inactive or account-less, shared while a ledger write hands it units or a settlement or shared
+expense names it, and then checked again). Remember the implicit
 KEY SHARE lock a new row's foreign key takes on the row it points at: the group's lock lets those
 through, a seat's exclusive lock does not. The full reasoning is the comment above
 `group_repository.lock`; a new path that locks any of the three reads it first, and a change of the

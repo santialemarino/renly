@@ -411,6 +411,7 @@ async def _audit(session: AsyncSession, group_id: int, user: User, action: Audit
 # ACTIVE seat of this group. Every id here comes from a request body, so it is checked against the
 # group's own roster rather than trusted: a seat id from another group would otherwise attach that
 # group's member to this expense, and a deactivated one would put money on somebody who has left.
+# The seats stay locked until the caller commits, so none of them can leave before the splits land.
 async def _require_active_seats(session: AsyncSession, group_id: int, member_ids: list[int], payer_member_id: int | None) -> dict[int, GroupMember]:
     members_by_id = {member.id: member for member in await group_repository.list_members(session, group_id)}
     named = [*member_ids, *([payer_member_id] if payer_member_id is not None else [])]
@@ -418,6 +419,7 @@ async def _require_active_seats(session: AsyncSession, group_id: int, member_ids
         member = members_by_id.get(member_id)
         if member is None or not member.is_active:
             raise NotFoundError("Group member not found")
+    await group_service.lock_active_seats(session, group_id, named)
     return members_by_id
 
 

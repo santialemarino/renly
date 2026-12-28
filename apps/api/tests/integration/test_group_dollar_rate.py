@@ -26,13 +26,23 @@ from app.domain import (
     GroupDollarRateAlreadyAgreedError,
     GroupMemberOwnsPotError,
     GroupMemberPotChangePendingError,
+    NotFoundError,
     PotSeatDepartedError,
 )
 from app.models.exchange_rate import DollarRate
+from app.models.group_money_settings import SplitMethod
 from app.models.shared_audit import AuditAction
 from app.models.user import User
 from app.repositories import group_repository, pot_repository
-from app.services import group_money_service, group_service, pot_ownership_service, pot_service
+from app.schemas.shared_expense import SharedExpenseSplitInput
+from app.services import (
+    group_money_service,
+    group_service,
+    group_settlement_service,
+    pot_ownership_service,
+    pot_service,
+    shared_expense_service,
+)
 
 APP_URL = os.getenv("RLS_TEST_DATABASE_URL")
 ADMIN_URL = os.getenv("RLS_TEST_ADMIN_DATABASE_URL")
@@ -504,3 +514,102 @@ class TestTheLockOrderHoldsAgainstEveryOtherWriter:
 
         results = await asyncio.wait_for(asyncio.gather(ledger(), edit(), return_exceptions=True), timeout=10)
         assert [r for r in results if isinstance(r, Exception)] == []
+
+
+# The writes that put a balance on a seat, each naming the owner's seat, as the admin records them.
+_FIVE_DOLLARS = {"date": date(2026, 11, 1), "amount": Decimal("5"), "currency": "USD"}
+
+
+async def _settle(s, seeded, user):
+    seats = seeded["seats"]
+    return await group_settlement_service.record_settlement(
+        s,
+        seeded["group"],
+        user,
+        from_member_id=seats["admin"],
+        to_member_id=seats["owner"],
+        date=date(2026, 11, 1),
+        amount=Decimal("5"),
+        currency="USD",
+    )
+
+
+async def _settle_across_buckets(s, seeded, user):
+    seats = seeded["seats"]
+    return await group_settlement_service.record_waterfall(
+        s,
+        seeded["group"],
+        user,
+        from_member_id=seats["admin"],
+        to_member_id=seats["owner"],
+        date=date(2026, 11, 1),
+        amount=Decimal("5"),
+        currency="USD",
+    )
+
+
+def _expense_figures(seeded) -> dict:
+    seats = seeded["seats"]
+    return {
+        "date": date(2026, 11, 1),
+        "amount": Decimal("10"),
+        "currency": "USD",
+        "split_method": SplitMethod.equal,
+        "splits": [SharedExpenseSplitInput(member_id=seats["admin"]), SharedExpenseSplitInput(member_id=seats["owner"])],
+        "payer_member_id": seats["admin"],
+    }
+
+
+async def _spend(s, seeded, user):
+    return await shared_expense_service.create_expense(s, seeded["group"], user, **_expense_figures(seeded))
+
+
+async def _edit_spending(s, seeded, user):
+    return await shared_expense_service.update_expense(s, seeded["group"], seeded["expense"], user, **_expense_figures(seeded))
+
+
+class TestABalanceWriteRacingARemoval:
+    # A settlement or a shared expense checks that the seats it names are active, and a removal can take
+    # one of them between that check and the insert. The insert would wait for the removal and then land
+    # on the inactive seat, leaving a balance on somebody the removal had just found settled up.
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("write", [_settle, _settle_across_buckets, _spend, _edit_spending])
+    async def test_a_write_that_waited_out_the_removal_is_refused(self, seeded, write):
+        async with seeded["admin"]() as s:
+            # What _edit_spending edits: an expense that names nobody yet, so no balance is open.
+            seeded["expense"] = await _scalar(
+                s,
+                "INSERT INTO shared_expenses (group_id, date, amount, currency, split_method, created_by)"
+                " VALUES (:g, '2026-11-01', 10, 'USD', 'equal', :u) RETURNING id",
+                g=seeded["group"],
+                u=seeded["users"]["admin"],
+            )
+            await s.commit()
+
+        async with seeded["app"]() as removal:
+            set_session_user(removal, seeded["users"]["third"])
+            await group_repository.lock(removal, seeded["group"])
+            await group_repository.lock_members(removal, [seeded["seats"]["owner"]])
+            racing = asyncio.create_task(_as(seeded, "admin", lambda s, user: write(s, seeded, user)))
+            await asyncio.sleep(0.5)
+            assert not racing.done(), "the write did not wait for the removal"
+            await removal.execute(text("UPDATE group_members SET is_active = FALSE WHERE id = :m"), {"m": seeded["seats"]["owner"]})
+            await removal.commit()
+        [outcome] = await asyncio.wait_for(asyncio.gather(racing, return_exceptions=True), timeout=10)
+
+        assert isinstance(outcome, NotFoundError), outcome
+        async with seeded["admin"]() as s:
+            params = {"m": seeded["seats"]["owner"]}
+            assert await _scalar(s, "SELECT count(*) FROM group_settlements WHERE :m IN (from_member_id, to_member_id)", **params) == 0
+            assert await _scalar(s, "SELECT count(*) FROM shared_expense_splits WHERE member_id = :m", **params) == 0
+
+    @pytest.mark.asyncio
+    async def test_two_writes_naming_the_same_seat_do_not_wait_for_each_other(self, seeded):
+        async with seeded["app"]() as other, seeded["app"]() as s:
+            set_session_user(other, seeded["users"]["third"])
+            set_session_user(s, seeded["users"]["admin"])
+            await group_repository.lock_members(other, [seeded["seats"]["owner"]], shared=True)
+            await s.execute(text("SET LOCAL lock_timeout = '300ms'"))
+            assert (await _settle(s, seeded, _user(seeded, "admin"))).id
+            await other.rollback()

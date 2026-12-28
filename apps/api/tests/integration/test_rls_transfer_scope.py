@@ -221,15 +221,21 @@ async def _drift(seeded) -> tuple[int, int]:
     return row[0], row[1]
 
 
+# Lock waits of THIS database's connections. pg_locks spans the whole server, so a parallel worker's wait
+# in its own copy would otherwise count; the database comes from the connection, because a wait on a
+# transaction (what a row lock is) names none itself.
+_WAITING_HERE = "SELECT count(*) FROM pg_locks JOIN pg_stat_activity USING (pid) WHERE NOT granted AND datname = current_database()"
+
+
 # Waits until some connection is waiting on a lock, or the task has finished without waiting (which is
-# what a removed lock looks like). pg_locks, not pg_stat_activity: the other connection is a different
-# role, and only pg_locks shows another role's waits to everybody.
+# what a removed lock looks like). The wait itself is read from pg_locks, not pg_stat_activity: the other
+# connection is a different role, and only pg_locks shows another role's waits to everybody.
 async def _until_blocked_or_done(seeded, task: asyncio.Task) -> None:
     async with seeded["admin_sessionmaker"]() as probe:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + _BLOCK_WAIT_SECONDS
         while loop.time() < deadline and not task.done():
-            waiting = (await probe.execute(text("SELECT count(*) FROM pg_locks WHERE NOT granted"))).scalar_one()
+            waiting = (await probe.execute(text(_WAITING_HERE))).scalar_one()
             await probe.rollback()
             if waiting:
                 return
