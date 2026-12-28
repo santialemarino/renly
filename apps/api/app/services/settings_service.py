@@ -6,6 +6,7 @@ from typing import NamedTuple
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.currency import DOLLAR_RATE_DEFAULT
+from app.domain.modules import AppModule, modules_or_default
 from app.domain.notification import DEFAULT_EMAIL_CADENCE, EmailCadence
 from app.models.user import User
 from app.models.user_settings import UserSettings
@@ -42,6 +43,7 @@ SETTINGS_KEY_SAMPLES_RETIRED_EXPENSES = "samples_retired_expenses"
 SETTINGS_KEY_SAMPLES_RETIRED_INCOME = "samples_retired_income"
 SETTINGS_KEY_TOUR_COMPLETED = "tour_completed"
 SETTINGS_KEY_EMAIL_CADENCE = "notification_email_cadence"
+SETTINGS_KEY_MODULES = "modules"
 
 # Per-entity "first-run sample retired" flags. Each is latched (server-side) when the user first
 # creates that entity or clears that section's sample, so the section's sample shows only until the
@@ -144,6 +146,7 @@ def _settings_to_response(settings: dict) -> dict:
         "savings_rate_moderate_pct": savings_rate_moderate_pct,
         "income_expense_ratio_healthy": income_expense_ratio_healthy,
         "onboarding_completed": onboarding_completed,
+        "modules": modules_or_default(settings.get(SETTINGS_KEY_MODULES)),
         "samples_retired": samples_retired,
         "tour_completed": tour_completed,
     }
@@ -181,6 +184,7 @@ async def update_settings(
     savings_rate_moderate_pct: int | None = _NOT_SET,
     income_expense_ratio_healthy: Decimal | None = _NOT_SET,
     onboarding_completed: bool | None = _NOT_SET,
+    modules: list[AppModule] | None = _NOT_SET,
 ) -> dict:
     row = await user_settings_repository.get_by_user_id(session, user.id)
     if row is None:
@@ -222,6 +226,8 @@ async def update_settings(
         settings[SETTINGS_KEY_INCOME_EXPENSE_RATIO_HEALTHY] = str(income_expense_ratio_healthy) if income_expense_ratio_healthy is not None else None
     if onboarding_completed is not _NOT_SET:
         settings[SETTINGS_KEY_ONBOARDING_COMPLETED] = onboarding_completed
+    if modules is not _NOT_SET:
+        settings[SETTINGS_KEY_MODULES] = modules
     row.settings = settings
     await user_settings_repository.save(session, row)
     await session.commit()
