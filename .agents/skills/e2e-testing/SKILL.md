@@ -230,7 +230,9 @@ every other spec keeps seeing a regular user.
 loads it and skips when `e2eRenameCredentials()` is null. `PATCH /me` allows five renames an hour per
 account, counted in the API's memory, so the spec makes ONE rename an attempt, never restores it, and
 runs on an account nothing else reads: a retry can then neither hit the limit nor leave the harness
-account renamed.
+account renamed. To run it locally, make the account in a CLONE of the dev database, as CI does: register an
+`@example.com` address through `POST /auth/register` with `SIGNUP_MODE=open`, then
+`update users set email_verified_at = now() where email = '<address>'`, and export both variables.
 
 Login flow tests are the exception to reusing the state — they exercise the UI auth path.
 

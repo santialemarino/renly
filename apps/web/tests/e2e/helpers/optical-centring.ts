@@ -53,6 +53,9 @@ export async function measureIconTextRows(page: Page): Promise<IconTextRow[]> {
     const rows: { label: string; fontSize: number; offset: number }[] = [];
     for (const row of document.body.querySelectorAll('*')) {
       const style = getComputedStyle(row);
+      // A row that keeps its box but draws nothing (a hidden copy that only holds the width) has no text
+      // to centre.
+      if (style.visibility !== 'visible') continue;
       if (!style.display.endsWith('flex') || style.flexDirection !== 'row') continue;
       if (style.alignItems !== 'center') continue;
       const icon = [...row.children].find((child) => child instanceof SVGSVGElement);

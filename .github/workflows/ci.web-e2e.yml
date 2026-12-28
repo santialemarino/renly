@@ -123,37 +123,43 @@ jobs:
       # before this one (smaller id), so two runs never cancel each other. Matched on the PR number too, so
       # two PRs from one head branch never cancel each other. A run from a fork lists no PR and has a
       # read-only token, so it cancels nothing: it then runs beside the older one, slower, not wrong.
+      # An API error here costs the same and no more: it is a warning, because failing this job would turn
+      # `e2e-required` red over a run that was never cancelled.
       - name: Cancel the runs this one supersedes
         uses: actions/github-script@v7
         with:
           script: |
             const pr = context.payload.pull_request;
-            const { data: live } = await github.rest.pulls.get({ ...context.repo, pull_number: pr.number });
-            if (live.head.sha !== pr.head.sha) {
-              core.info(`not the PR's head (${live.head.sha}); cancelling nothing`);
-              return;
-            }
-            const { data } = await github.rest.actions.listWorkflowRuns({
-              ...context.repo,
-              workflow_id: 'ci.web-e2e.yml',
-              event: 'pull_request',
-              branch: pr.head.ref,
-              per_page: 50,
-            });
-            const older = data.workflow_runs.filter(
-              (run) =>
-                run.id < context.runId &&
-                run.status !== 'completed' &&
-                run.head_repository?.full_name === pr.head.repo.full_name &&
-                run.pull_requests?.some((other) => other.number === pr.number),
-            );
-            for (const run of older) {
-              try {
-                await github.rest.actions.cancelWorkflowRun({ ...context.repo, run_id: run.id });
-                core.info(`cancelled run ${run.id} (${run.head_sha})`);
-              } catch (error) {
-                core.warning(`could not cancel run ${run.id}: ${error.message}`);
+            try {
+              const { data: live } = await github.rest.pulls.get({ ...context.repo, pull_number: pr.number });
+              if (live.head.sha !== pr.head.sha) {
+                core.info(`not the PR's head (${live.head.sha}); cancelling nothing`);
+                return;
               }
+              const { data } = await github.rest.actions.listWorkflowRuns({
+                ...context.repo,
+                workflow_id: 'ci.web-e2e.yml',
+                event: 'pull_request',
+                branch: pr.head.ref,
+                per_page: 50,
+              });
+              const older = data.workflow_runs.filter(
+                (run) =>
+                  run.id < context.runId &&
+                  run.status !== 'completed' &&
+                  run.head_repository?.full_name === pr.head.repo.full_name &&
+                  run.pull_requests?.some((other) => other.number === pr.number),
+              );
+              for (const run of older) {
+                try {
+                  await github.rest.actions.cancelWorkflowRun({ ...context.repo, run_id: run.id });
+                  core.info(`cancelled run ${run.id} (${run.head_sha})`);
+                } catch (error) {
+                  core.warning(`could not cancel run ${run.id}: ${error.message}`);
+                }
+              }
+            } catch (error) {
+              core.warning(`could not look for superseded runs: ${error.message}`);
             }
 
   e2e-web:
@@ -488,6 +494,9 @@ jobs:
         run: pnpm exec playwright merge-reports --reporter html,json ./all-blob-reports
 
       - name: Require a full run
+        env:
+          # The count `e2e-web`'s matrix makes: four shards on a PR, one otherwise.
+          SHARDS: ${{ github.event_name == 'pull_request' && 4 || 1 }}
         # A green run that quietly ran less is the failure this step exists for, and the suite exits
         # 0 in each of these: E2E_EMAIL / E2E_PASSWORD missing (no authenticated project at all), a
         # project whose testMatch stops matching (it exists and runs nothing), a spec file that
@@ -499,6 +508,12 @@ jobs:
         run: |
           report=apps/web/test-results/results.json
           failed=0
+          # One blob a shard. The checks below see a lost shard only when it held the whole of a spec file.
+          blobs="$(find apps/web/all-blob-reports -name '*.zip' | wc -l | tr -d ' ')"
+          if [ "$blobs" -ne "$SHARDS" ]; then
+            echo "::error::$blobs of $SHARDS shard report(s) arrived."
+            failed=1
+          fi
           while IFS= read -r file; do
             case "$file" in
               *.auth.spec.ts) project=chromium-authenticated ;;
