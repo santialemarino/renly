@@ -291,8 +291,9 @@ async def create_income(
     # written rather than 500-ing a request whose income has already landed.
     await _audit(session, group_id, user, AuditAction.created, income)
     recipients = await group_service.list_notifiable_user_ids(session, group_id, exclude_user_id=user.id)
-    await session.commit()
+    # Read back before the commit: once it releases the locks, a waiting group deletion can take the row.
     await session.refresh(income)
+    await session.commit()
 
     # The TOTAL received, in its own currency — the expense mirror, and for the same reason: one payload
     # is shared by every recipient, so it can never carry somebody else's share as if it were the
@@ -373,8 +374,8 @@ async def update_income(
     await session.flush()
     written = await _write_splits(session, income, shares, landing.received_by)
     await _audit(session, group_id, user, AuditAction.updated, income)
-    await session.commit()
     await session.refresh(income)
+    await session.commit()
     return _build_response(
         income,
         written,

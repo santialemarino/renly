@@ -270,8 +270,9 @@ async def create_expense(
     # written rather than 500-ing a request whose expense has already landed.
     await _audit(session, group_id, user, AuditAction.created, expense)
     recipients = await group_service.list_notifiable_user_ids(session, group_id, exclude_user_id=user.id)
-    await session.commit()
+    # Read back before the commit: once it releases the locks, a waiting group deletion can take the row.
     await session.refresh(expense)
+    await session.commit()
 
     # The figure notified is the expense's TOTAL, in its own currency, and not the reader's share. One
     # payload is shared by every recipient — which is what makes a notification impossible to render
@@ -359,8 +360,8 @@ async def update_expense(
     if funding.credit_card_id is not None:
         await card_reconciliation_service.mark_stale_for_date(session, funding.credit_card_id, currency, date)
     await _audit(session, group_id, user, AuditAction.updated, expense)
-    await session.commit()
     await session.refresh(expense)
+    await session.commit()
     return _build_response(
         expense,
         written,
