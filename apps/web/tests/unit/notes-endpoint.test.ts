@@ -14,10 +14,11 @@ vi.mock('@/lib/server-api-fetch', () => ({ serverApiFetch: mocks.api }));
 
 const NOTE = { userId: '7', clientId: 'an-id', body: ' milk ' };
 
-const save = (body: unknown) =>
+const save = (body: unknown, headers: Record<string, string> = {}) =>
   POST(
     new Request('http://localhost/api/notes', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json', Host: 'renly.test', ...headers },
       body: typeof body === 'string' ? body : JSON.stringify(body),
     }),
   );
@@ -50,5 +51,42 @@ describe('POST /api/notes', () => {
     mocks.api.mockResolvedValue(new Response('{}', { status: 422 }));
     expect((await save(NOTE)).status).toBe(422);
     expect((await save('not json')).status).toBe(400);
+  });
+
+  it('takes a page of its own, straight or behind a proxy', async () => {
+    const own: Record<string, string>[] = [
+      { Origin: 'https://renly.test' },
+      { Origin: 'https://renly.test', Host: 'web:3000', 'X-Forwarded-Host': 'renly.test, inner' },
+      { 'Content-Type': 'application/json; charset=utf-8' },
+    ];
+    for (const headers of own) expect((await save(NOTE, headers)).status).toBe(201);
+  });
+
+  it.each([
+    [403, "another site's page", { Origin: 'https://evil.test' }],
+    [403, 'a page with no origin of its own', { Origin: 'null' }],
+    [
+      403,
+      'a site named like the inner host',
+      { Origin: 'https://web:3000', Host: 'web:3000', 'X-Forwarded-Host': 'renly.test' },
+    ],
+    [415, 'a plain form', { 'Content-Type': 'text/plain' }],
+  ])('answers %i to %s, before anything is read', async (status, _, headers) => {
+    expect((await save(NOTE, headers)).status).toBe(status);
+    expect(mocks.session).not.toHaveBeenCalled();
+    expect(mocks.api).not.toHaveBeenCalled();
+  });
+
+  it('looks at who is asking before the body', async () => {
+    mocks.session.mockResolvedValue(null);
+    expect((await save('not json')).status).toBe(401);
+  });
+
+  it('takes the longest note there can be, and nothing longer', async () => {
+    // Six bytes each in JSON.
+    expect((await save({ ...NOTE, body: '\x01'.repeat(10_000) })).status).toBe(201);
+    mocks.api.mockClear();
+    expect((await save({ ...NOTE, body: '\x01'.repeat(10_200) })).status).toBe(413);
+    expect(mocks.api).not.toHaveBeenCalled();
   });
 });
