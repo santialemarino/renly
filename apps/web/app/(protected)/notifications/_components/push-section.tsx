@@ -153,7 +153,7 @@ export function PushSection({ initialPreferences }: PushSectionProps) {
               {busy ? t('push.disabling') : t('push.disable')}
             </Button>
           ) : (
-            <Button blue onClick={handleEnable} disabled={busy || supported === null}>
+            <Button brand onClick={handleEnable} disabled={busy || supported === null}>
               <BellRing />
               {busy ? t('push.enabling') : t('push.enable')}
             </Button>

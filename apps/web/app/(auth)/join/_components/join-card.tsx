@@ -71,7 +71,7 @@ export function JoinCard({ token, preview, isLoggedIn, signupMode }: JoinCardPro
           <span className="grid size-12 shrink-0 place-items-center bg-muted rounded-full text-muted-foreground">
             <Users className="size-6" />
           </span>
-          <CardTitle as="h1" className="text-heading-4 text-center text-blue-800">
+          <CardTitle as="h1" className="text-heading-4 text-center text-brand">
             {preview ? t('title', { group: preview.groupName }) : t('invalidTitle')}
           </CardTitle>
         </CardHeader>
@@ -101,7 +101,7 @@ export function JoinCard({ token, preview, isLoggedIn, signupMode }: JoinCardPro
               {failure && <StyledHint variant="error">{failure}</StyledHint>}
 
               {isLoggedIn ? (
-                <Button blue size="lg" onClick={handleAccept} disabled={isPending}>
+                <Button brand size="lg" onClick={handleAccept} disabled={isPending}>
                   {isPending ? t('cta.loading') : t('cta.label')}
                 </Button>
               ) : (
@@ -109,7 +109,7 @@ export function JoinCard({ token, preview, isLoggedIn, signupMode }: JoinCardPro
                   <StyledHint variant="info">
                     {signupMode === 'invite' ? t('needAccountInviteOnly') : t('needAccount')}
                   </StyledHint>
-                  <Button blue size="lg" asChild>
+                  <Button brand size="lg" asChild>
                     <a href={loginHref}>{t('cta.login')}</a>
                   </Button>
                 </div>

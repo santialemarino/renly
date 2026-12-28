@@ -114,7 +114,7 @@ export function GroupIncomeSection({
     <div className="flex flex-col gap-y-4">
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <SectionHeader title={t('income.title')} description={t('income.description')} />
-        <Button blue onClick={() => setCreateOpen(true)}>
+        <Button brand onClick={() => setCreateOpen(true)}>
           <Plus className="size-4" />
           {t('income.add')}
         </Button>

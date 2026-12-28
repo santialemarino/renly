@@ -156,7 +156,7 @@ export function ChangeNameSection({ currentName, groupsUsingName }: ChangeNameSe
           </AnimatePresence>
 
           <Button
-            blue
+            brand
             type="submit"
             className="self-start"
             disabled={form.formState.isSubmitting || !form.formState.isDirty}

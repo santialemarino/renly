@@ -11,7 +11,8 @@ import {
 } from '@/lib/constants/brand';
 
 // Social share card (og:image + twitter fallback) rendered on demand by next/og. Mirrors the app
-// brand: the gradient R monogram over the blue-800 wordmark and the product tagline, on white.
+// brand: the gradient R monogram over the brand-coloured wordmark and the product tagline, on white. Its
+// colours are literals (lib/constants/brand.ts) because next/og draws an image: no stylesheet, no variables.
 export const runtime = 'nodejs';
 export const alt = SOCIAL_CARD_IMAGE.alt;
 export const size = { width: SOCIAL_CARD_IMAGE.width, height: SOCIAL_CARD_IMAGE.height };

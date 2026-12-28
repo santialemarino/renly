@@ -32,6 +32,8 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-pressed: var(--sidebar-pressed);
   --color-body-background: var(--body-background);
   --color-foreground-alt: var(--foreground-alt);
   --color-primary-hover: var(--primary-hover);
@@ -43,6 +45,8 @@
   --color-backdrop: var(--backdrop);
   --color-mid: var(--mid);
   --color-mid-alt: var(--mid-alt);
+  --color-mid-soft: var(--mid-soft);
+  --color-mid-strong: var(--mid-strong);
   --color-ghost: var(--ghost);
   --color-ghost-foreground: var(--ghost-foreground);
   --color-ghost-hover: var(--ghost-hover);
@@ -55,6 +59,16 @@
   --color-border-4: var(--border-4);
   --color-border-5: var(--border-5);
   --color-stone-700: var(--stone-700);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-active: var(--brand-active);
+  --color-brand-interactive: var(--brand-interactive);
+  --color-brand-muted: var(--brand-muted);
+  --color-brand-faint: var(--brand-faint);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-brand-border: var(--brand-border);
+  --color-brand-border-subtle: var(--brand-border-subtle);
   --color-success: var(--success);
   --color-success-subtle: var(--success-subtle);
   --color-success-border: var(--success-border);
@@ -68,6 +82,7 @@
   --color-danger-solid-hover: var(--danger-solid-hover);
   --color-danger-solid-active: var(--danger-solid-active);
   --color-info: var(--info);
+  --color-info-icon: var(--info-icon);
   --color-info-subtle: var(--info-subtle);
   --color-info-border: var(--info-border);
   --color-gain: var(--gain);
@@ -75,6 +90,17 @@
   --color-chart-gain: var(--chart-gain);
   --color-chart-gain-soft: var(--chart-gain-soft);
   --color-chart-loss: var(--chart-loss);
+  --color-chart-primary: var(--chart-primary);
+  --color-chart-secondary: var(--chart-secondary);
+  --color-chart-slice-1: var(--chart-slice-1);
+  --color-chart-slice-2: var(--chart-slice-2);
+  --color-chart-slice-3: var(--chart-slice-3);
+  --color-chart-slice-4: var(--chart-slice-4);
+  --color-chart-slice-5: var(--chart-slice-5);
+  --color-chart-slice-6: var(--chart-slice-6);
+  --color-chart-slice-7: var(--chart-slice-7);
+  --color-chart-slice-8: var(--chart-slice-8);
+  --color-chart-slice-9: var(--chart-slice-9);
 
   /* Fonts (project-specific) */
   /* The app's next/font face, through the variable its root layout sets on <html>; the family name is

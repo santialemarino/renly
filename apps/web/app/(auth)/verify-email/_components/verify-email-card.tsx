@@ -48,7 +48,7 @@ export function VerifyEmailCard({ token }: VerifyEmailCardProps) {
       <Card>
         {status === 'loading' ? (
           <div className="flex flex-col items-center px-6 gap-y-5 text-center">
-            <div className="size-10 rounded-full border-4 border-muted border-t-blue-600 animate-spin" />
+            <div className="size-10 rounded-full border-4 border-muted border-t-brand-muted animate-spin" />
             <p className="text-paragraph-sm text-muted-foreground">{t('loading')}</p>
           </div>
         ) : (

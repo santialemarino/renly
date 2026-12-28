@@ -398,7 +398,7 @@ export function PotMovementDialog({
             {t('form.cancel')}
           </Button>
           <Button
-            blue
+            brand
             type="submit"
             form="pot-movement-form"
             disabled={form.formState.isSubmitting}

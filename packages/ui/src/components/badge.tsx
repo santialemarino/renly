@@ -30,12 +30,12 @@ function Badge({
   className,
   variant = 'default',
   asChild = false,
-  blue = false,
+  brand = false,
   ...props
 }: React.ComponentProps<'span'> &
   VariantProps<typeof badgeVariants> & {
     asChild?: boolean;
-    blue?: boolean;
+    brand?: boolean;
   }) {
   const Comp = asChild ? Slot.Root : 'span';
 
@@ -45,8 +45,8 @@ function Badge({
       data-variant={variant}
       className={cn(
         badgeVariants({ variant }),
-        blue &&
-          'bg-blue-800 text-white [a&]:hover:bg-blue-900 focus-visible:ring-blue-800/50 focus-visible:border-blue-800/40 border-transparent',
+        brand &&
+          'bg-brand text-brand-foreground [a&]:hover:bg-brand-hover focus-visible:ring-brand/50 focus-visible:border-brand/40 border-transparent',
         className,
       )}
       {...props}

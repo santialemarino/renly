@@ -33,7 +33,7 @@ export function ModuleSwitcher({ modules, current }: ModuleSwitcherProps) {
           aria-label={t('switch', { module: t(`names.${current.key}`) })}
           data-testid="module-switcher"
           className={cn(
-            '[&_svg]:size-5 inset-ring inset-ring-sidebar-border data-[state=open]:bg-gray-100 text-paragraph-medium',
+            '[&_svg]:size-5 inset-ring inset-ring-sidebar-border data-[state=open]:bg-sidebar-hover text-paragraph-medium',
             NAV_ITEM_STYLES,
           )}
         >

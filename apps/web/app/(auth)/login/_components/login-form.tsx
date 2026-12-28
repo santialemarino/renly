@@ -114,7 +114,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
                     passwordToggleLabel={tCommon('form.togglePassword')}
                     autoComplete="current-password"
                     placeholder={t('form.password.placeholder')}
-                    blueEye
+                    brandEye
                     data-testid="login-password-input"
                   />
                 </FormControl>
@@ -130,7 +130,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
               render={({ field }) => (
                 <FormItem className="flex-row items-center gap-x-2">
                   <FormControl>
-                    <Checkbox blue checked={field.value} onCheckedChange={field.onChange} />
+                    <Checkbox brand checked={field.value} onCheckedChange={field.onChange} />
                   </FormControl>
                   <FormLabel className="cursor-pointer text-paragraph-sm text-muted-foreground">
                     {t('form.rememberMe')}
@@ -142,7 +142,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           </div>
         </div>
 
-        <Button blue type="submit" size="lg" disabled={pending} data-testid="login-submit">
+        <Button brand type="submit" size="lg" disabled={pending} data-testid="login-submit">
           {pending ? t('form.cta.loading') : t('form.cta.label')}
         </Button>
       </form>

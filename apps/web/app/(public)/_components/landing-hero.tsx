@@ -25,26 +25,26 @@ export async function LandingHero({ isAuthenticated, signupMode }: LandingHeroPr
     <Section width="default" className="pt-20 pb-16">
       <RevealGroup onLoad className="flex flex-col items-center gap-y-6 text-center">
         <RevealItem>
-          <h1 className="text-heading-1 text-neutral-950">{t('title')}</h1>
+          <h1 className="text-heading-1 text-foreground">{t('title')}</h1>
         </RevealItem>
         <RevealItem>
           <p className="max-w-2xl text-paragraph text-muted-foreground">{t('subtitle')}</p>
         </RevealItem>
         <RevealItem className="flex flex-wrap items-center justify-center gap-x-3 gap-y-3">
           {isAuthenticated ? (
-            <Button asChild blue size="lg">
+            <Button asChild brand size="lg">
               <a href={ROUTES.home}>{tCommon('goToDashboard')}</a>
             </Button>
           ) : signupMode === 'invite' ? (
             <>
-              <Button asChild blue size="lg">
+              <Button asChild brand size="lg">
                 <a href={ROUTES.auth.login}>{t('ctaSecondary')}</a>
               </Button>
               <InviteHelp size="lg" />
             </>
           ) : (
             <>
-              <Button asChild blue size="lg">
+              <Button asChild brand size="lg">
                 <a href={ROUTES.auth.signup}>{t('ctaPrimary')}</a>
               </Button>
               <Button asChild variant="outline" size="lg">

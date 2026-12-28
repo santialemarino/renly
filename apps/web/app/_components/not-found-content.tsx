@@ -61,7 +61,7 @@ export function NotFoundContent({ isAuthenticated }: NotFoundContentProps) {
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-3">
             {isAuthenticated && (
-              <Button asChild blue size="lg" data-testid="not-found-dashboard-cta">
+              <Button asChild brand size="lg" data-testid="not-found-dashboard-cta">
                 <a href={ROUTES.home}>{tCommon('goToDashboard')}</a>
               </Button>
             )}
@@ -69,7 +69,7 @@ export function NotFoundContent({ isAuthenticated }: NotFoundContentProps) {
               asChild
               size="lg"
               data-testid="not-found-home-cta"
-              {...(isAuthenticated ? { variant: 'outline' as const } : { blue: true })}
+              {...(isAuthenticated ? { variant: 'outline' as const } : { brand: true })}
             >
               <a href={ROUTES.landing}>{t('cta.label')}</a>
             </Button>

@@ -175,7 +175,7 @@ export function SignupForm({
                     passwordToggleLabel={tCommon('form.togglePassword')}
                     autoComplete="new-password"
                     placeholder={t('form.password.placeholder')}
-                    blueEye
+                    brandEye
                   />
                 </FormControl>
                 <FormMessage />
@@ -201,7 +201,7 @@ export function SignupForm({
                     passwordToggleLabel={tCommon('form.togglePassword')}
                     autoComplete="new-password"
                     placeholder={t('form.confirmPassword.placeholder')}
-                    blueEye
+                    brandEye
                   />
                 </FormControl>
                 <FormMessage />
@@ -212,7 +212,7 @@ export function SignupForm({
           <FormError message={form.formState.errors.root?.message} />
         </div>
 
-        <Button blue type="submit" size="lg" disabled={form.formState.isSubmitting}>
+        <Button brand type="submit" size="lg" disabled={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
         </Button>
       </form>

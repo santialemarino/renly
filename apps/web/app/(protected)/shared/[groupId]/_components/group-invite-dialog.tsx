@@ -167,7 +167,7 @@ export function GroupInviteDialog({
 
         <DialogFooter>
           {issued ? (
-            <Button blue onClick={() => onOpenChange(false)}>
+            <Button brand onClick={() => onOpenChange(false)}>
               {t('invite.done')}
             </Button>
           ) : (
@@ -176,7 +176,7 @@ export function GroupInviteDialog({
                 {t('form.cancel')}
               </Button>
               <Button
-                blue
+                brand
                 type="submit"
                 form="group-invite-form"
                 disabled={form.formState.isSubmitting}

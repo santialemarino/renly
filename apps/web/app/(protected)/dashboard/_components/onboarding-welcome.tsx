@@ -65,7 +65,7 @@ function OnboardingStep({
       <span
         className={cn(
           'grid size-9 shrink-0 place-items-center rounded-full transition-colors duration-200',
-          done ? 'bg-blue-800/10 text-blue-800' : 'bg-muted text-muted-foreground',
+          done ? 'bg-brand/10 text-brand' : 'bg-muted text-muted-foreground',
         )}
       >
         {done ? <Check className="size-5" /> : <Icon className="size-5" />}
@@ -229,7 +229,7 @@ export function OnboardingWelcome({ status, autoStartTour }: OnboardingWelcomePr
 
             <div className="flex flex-col pr-8 gap-y-1">
               <span className="flex items-center gap-x-2 text-heading-5">
-                <Sparkles className="size-5 text-blue-800" />
+                <Sparkles className="size-5 text-brand" />
                 {t('title')}
               </span>
               <span className="text-paragraph-sm text-muted-foreground">{t('subtitle')}</span>
@@ -258,7 +258,7 @@ export function OnboardingWelcome({ status, autoStartTour }: OnboardingWelcomePr
             {gatingDone && (
               <div className="flex flex-col pt-1 gap-y-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-col gap-y-0.5">
-                  <span className="flex items-center gap-x-2 text-paragraph-sm-medium text-blue-800">
+                  <span className="flex items-center gap-x-2 text-paragraph-sm-medium text-brand">
                     <CheckCircle2 className="size-5" />
                     {t('allSet.title')}
                   </span>
@@ -267,7 +267,7 @@ export function OnboardingWelcome({ status, autoStartTour }: OnboardingWelcomePr
                   </span>
                 </div>
                 <Button
-                  blue
+                  brand
                   size="sm"
                   onClick={handleDismiss}
                   disabled={dismissed}

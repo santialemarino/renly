@@ -186,7 +186,7 @@ export function GroupFormDialog({ open, onOpenChange, group, onSuccess }: GroupF
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('form.cancel')}
           </Button>
-          <Button blue type="submit" form="group-form" disabled={form.formState.isSubmitting}>
+          <Button brand type="submit" form="group-form" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
           </Button>
         </DialogFooter>

@@ -57,7 +57,7 @@ export function NotificationRow({ notification, onOpen, className }: Notificatio
         aria-hidden
         className={cn(
           'mt-1.5 size-2 shrink-0 rounded-full',
-          unread ? 'bg-blue-800' : 'bg-transparent',
+          unread ? 'bg-brand' : 'bg-transparent',
         )}
       />
       <span className="flex flex-col min-w-0 gap-y-0.5">

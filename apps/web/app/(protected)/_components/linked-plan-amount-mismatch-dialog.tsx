@@ -108,7 +108,7 @@ export function LinkedPlanAmountMismatchDialog({
           <Button variant="outline" onClick={onClose} disabled={updating}>
             {declineLabel}
           </Button>
-          <Button blue onClick={confirm} disabled={updating}>
+          <Button brand onClick={confirm} disabled={updating}>
             {confirmLabel}
           </Button>
         </DialogFooter>

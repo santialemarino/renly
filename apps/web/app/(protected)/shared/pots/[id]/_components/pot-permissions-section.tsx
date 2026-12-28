@@ -208,7 +208,7 @@ function PermissionRow({
       </TableCell>
       <TableCell className="text-center">
         <Switch
-          blue
+          brand
           checked={canView}
           disabled={resetting}
           aria-label={t('pots.permissions.table.view')}
@@ -219,7 +219,7 @@ function PermissionRow({
       </TableCell>
       <TableCell className="text-center">
         <Switch
-          blue
+          brand
           checked={canWrite}
           disabled={resetting}
           aria-label={t('pots.permissions.table.write')}

@@ -24,7 +24,7 @@ export function GroupsToolbar() {
     <LayoutGroup>
       <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
         <motion.div layout transition={{ duration: ANIMATION_DEFAULT }}>
-          <Button blue onClick={() => setCreateOpen(true)}>
+          <Button brand onClick={() => setCreateOpen(true)}>
             <Plus className="size-4" />
             {t('toolbar.addGroup')}
           </Button>

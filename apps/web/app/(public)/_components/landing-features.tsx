@@ -30,7 +30,7 @@ export async function LandingFeatures() {
   return (
     <Section width="wide" className="py-16 gap-y-10">
       <Reveal>
-        <h2 className="text-heading-2 text-neutral-950 text-center">{t('title')}</h2>
+        <h2 className="text-heading-2 text-foreground text-center">{t('title')}</h2>
       </Reveal>
       <RevealGroup className="grid w-full grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (

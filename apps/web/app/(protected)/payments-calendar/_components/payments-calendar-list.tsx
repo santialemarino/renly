@@ -92,7 +92,7 @@ export async function PaymentsCalendarList({
             <div
               className={cn(
                 'text-paragraph-sm-medium',
-                isToday ? 'text-blue-800' : 'text-muted-foreground',
+                isToday ? 'text-brand' : 'text-muted-foreground',
               )}
             >
               {dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1)}

@@ -9,9 +9,9 @@ function Separator({
   className,
   orientation = 'horizontal',
   decorative = true,
-  blue = false,
+  brand = false,
   ...props
-}: React.ComponentProps<typeof SeparatorPrimitive.Root> & { blue?: boolean }) {
+}: React.ComponentProps<typeof SeparatorPrimitive.Root> & { brand?: boolean }) {
   return (
     <SeparatorPrimitive.Root
       data-slot="separator"
@@ -19,7 +19,7 @@ function Separator({
       orientation={orientation}
       className={cn(
         'shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px',
-        blue ? 'bg-blue-800/50' : 'bg-border',
+        brand ? 'bg-brand/50' : 'bg-border',
         className,
       )}
       {...props}

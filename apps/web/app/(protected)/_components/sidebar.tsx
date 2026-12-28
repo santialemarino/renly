@@ -189,7 +189,7 @@ function NavGroupSection({
               NAV_ITEM_STYLES,
               !active &&
                 'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
-              active && 'bg-gray-100',
+              active && 'bg-sidebar-hover',
             )}
           >
             <Icon />
@@ -229,7 +229,7 @@ function NavSubgroupSection({
               'h-8 text-paragraph-sm-medium cursor-pointer',
               NAV_ITEM_STYLES,
               SUB_BUTTON_EXTRAS,
-              active && 'bg-gray-100',
+              active && 'bg-sidebar-hover',
               !active &&
                 'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
             )}
@@ -426,8 +426,8 @@ export function AppSidebar({
         {/* The global quick-add's trigger (X4) — the forms it opens are owned by the layout's
             QuickAddProvider, outside this sidebar, so they survive the mobile sheet closing. Its own
             group above the nav and separated from it, because it is an ACTION rather than a
-            destination: an always-blue row sitting inside the nav list would read as the item that is
-            currently active, which is what the same blue means one line below. Its label is centred
+            destination: an always brand-filled row sitting inside the nav list would read as the item that is
+            currently active, which is what the same fill means one line below. Its label is centred
             like every other Add button in the app for the same reason — the nav items are left-aligned
             icon+label rows. Never behind progressive disclosure: recording an expense is the first
             thing a newcomer does. */}

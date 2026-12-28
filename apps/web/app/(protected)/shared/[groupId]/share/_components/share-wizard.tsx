@@ -390,7 +390,7 @@ export function ShareWizard({
           description={t('pots.share.divided.description')}
         >
           {potId !== null && (
-            <Button blue asChild className="self-start">
+            <Button brand asChild className="self-start">
               <Link href={sharedPotPath(potId)}>{t('pots.wizard.openShared')}</Link>
             </Button>
           )}
@@ -684,7 +684,7 @@ export function ShareWizard({
           actions={
             potId !== null && (
               <>
-                <Button blue asChild>
+                <Button brand asChild>
                   <Link href={sharedPotPath(potId)}>{t('pots.wizard.openShared')}</Link>
                 </Button>
                 <Button variant="outline" asChild>

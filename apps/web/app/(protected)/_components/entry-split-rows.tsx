@@ -201,7 +201,7 @@ function SplitRow({ seat, index, control, currency, figureKind }: SplitRowProps)
         name={`splits.${index}.included`}
         render={({ field }) => (
           <Checkbox
-            blue
+            brand
             checked={field.value}
             onCheckedChange={field.onChange}
             // A Radix checkbox renders a <button>, which is not labelable — so the name beside it

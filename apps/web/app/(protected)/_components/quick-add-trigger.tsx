@@ -22,7 +22,7 @@ export function QuickAddTrigger() {
 
   return (
     <Button
-      blue
+      brand
       size="lg"
       onClick={open}
       disabled={loading}

@@ -17,7 +17,7 @@ export interface ProseSectionData {
 export function ProseSection({ id, heading, paragraphs, items }: ProseSectionData) {
   return (
     <Reveal as="section" className="flex flex-col gap-y-3">
-      <h2 id={id} className={cn('text-heading-4 text-neutral-950', id && 'scroll-mt-24')}>
+      <h2 id={id} className={cn('text-heading-4 text-foreground', id && 'scroll-mt-24')}>
         {heading}
       </h2>
       {paragraphs?.map((paragraph, index) => (

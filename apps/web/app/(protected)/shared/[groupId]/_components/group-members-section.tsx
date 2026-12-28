@@ -64,7 +64,7 @@ export function GroupMembersSection({ group }: GroupMembersSectionProps) {
       <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
         <SectionHeader title={t('members.title')} description={t('members.description')} />
         {isAdmin && (
-          <Button blue onClick={() => setAddOpen(true)}>
+          <Button brand onClick={() => setAddOpen(true)}>
             <Plus className="size-4" />
             {t('members.add')}
           </Button>

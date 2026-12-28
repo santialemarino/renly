@@ -262,7 +262,7 @@ export function PaymentObligationsTable({
                           <RowActionButton
                             icon={BadgeDollarSign}
                             tooltip={t('actions.markPaid')}
-                            className="text-muted-foreground hover:text-blue-700"
+                            className="text-muted-foreground hover:text-brand-interactive"
                             onClick={() => handleMarkPaid(o)}
                           />
                           <RowActionButton

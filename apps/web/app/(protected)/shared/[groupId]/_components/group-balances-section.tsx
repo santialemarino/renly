@@ -332,7 +332,7 @@ function BucketCard({ bucket, displayCurrency, mySeatId, onSettle, onWriteOff }:
                   {t('balances.plan.writeOff')}
                 </Button>
               )}
-              <Button blue size="sm" onClick={() => onSettle(suggestion)}>
+              <Button brand size="sm" onClick={() => onSettle(suggestion)}>
                 <HandCoins className="size-4" />
                 {t('balances.plan.settle')}
               </Button>

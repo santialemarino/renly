@@ -97,13 +97,13 @@ export function PotHoldingsSection({
            * new-tab, middle-click and "link" in a screen reader's list all have to keep working.
            */}
           {canMoveHoldingsIn(pot, events) ? (
-            <Button blue onClick={() => setAddOpen(true)}>
+            <Button brand onClick={() => setAddOpen(true)}>
               <Plus className="size-4" />
               {t('pots.holdings.addCta')}
             </Button>
           ) : (
             canContributeHolding(pot) && (
-              <Button blue asChild>
+              <Button brand asChild>
                 <Link href={sharedContributePath(pot.id)} data-testid="pot-contribute-cta">
                   <Plus className="size-4" />
                   {t('pots.holdings.contributeCta')}

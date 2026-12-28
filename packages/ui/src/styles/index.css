@@ -31,11 +31,11 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.985 0 0);
   --input-readonly: oklch(0.94 0 0);
-  /* The focus ring: Renly's brand blue (Tailwind's blue-800, the wordmark's and the blue button's), drawn
+  /* The focus ring: the brand colour (the wordmark's and the brand button's), drawn
      SOLID (`ring-ring`, never `ring-ring/<alpha>`). Clears WCAG 1.4.11's 3:1 on every surface a ring sits
      on (~8.8:1 on background, ~8.1:1 on muted, ~7:1 on the sidebar's accent), where the old light grey at
      half alpha measured 1.2:1. Hover borders use `border-3`, a light grey, not this. */
-  --ring: oklch(0.424 0.199 265.638);
+  --ring: var(--brand);
   --chart-1: oklch(0.648 0.217 37.071);
   --chart-2: oklch(0.605 0.107 184.17);
   --chart-3: oklch(0.397 0.07 227.19);
@@ -49,6 +49,9 @@
   --sidebar-accent-foreground: oklch(0.145 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: var(--ring);
+  /* gray-100: a row hovered, focused, or holding the open page */
+  --sidebar-hover: oklch(0.967 0.003 264.542);
+  --sidebar-pressed: oklch(0.928 0.006 264.531); /* gray-200 */
 
   /* Unofficial variables implemented by the design system */
   --body-background: oklch(1 0 0);
@@ -67,6 +70,8 @@
   --backdrop: oklch(0 0 0 / 60%);
   --mid: oklch(0.556 0 0);
   --mid-alt: oklch(0.439 0 0);
+  --mid-soft: oklch(0.708 0 0);
+  --mid-strong: oklch(0.371 0 0);
   --ghost: oklch(1 0 0 / 0.01%);
   --ghost-foreground: oklch(0.372 0 0);
   --ghost-hover: oklch(0 0 0 / 5%);
@@ -74,6 +79,26 @@
   --outline-hover: oklch(0 0 0 / 3.33%);
   --outline-active: oklch(0 0 0 / 5%);
   --stone-700: oklch(0.327 0.005 55.45);
+
+  /* The brand — the ONLY place its hue is written (a unit test refuses raw blue/gray/neutral palette
+     classes, palette variables and blue literals everywhere else). Values are Tailwind's own blue steps,
+     one token per ROLE, so a look changes the brand by overriding these. Solid fills and brand text are
+     the bare token, and whatever is drawn on that fill takes -foreground (never `text-white`: a brand
+     colour can be light). Translucent uses are an alpha on a token (`border-brand/50`). */
+  /* blue-800: fills, titles, icons, the wordmark; 8.8:1 on white */
+  --brand: oklch(0.424 0.199 265.638);
+  --brand-foreground: #fff; /* text and icons on a brand fill */
+  --brand-hover: oklch(0.379 0.146 265.522); /* blue-900: a brand fill or icon, hovered */
+  --brand-active: oklch(0.282 0.091 267.935); /* blue-950: a brand fill, pressed */
+  /* blue-700: links, a brand field's focus, dropzones */
+  --brand-interactive: oklch(0.488 0.243 264.376);
+  /* blue-600: quieter text and icons, 4.8:1 on -subtle */
+  --brand-muted: oklch(0.546 0.245 262.881);
+  /* blue-400: a hint of an action (an idle sort arrow) */
+  --brand-faint: oklch(0.707 0.165 254.624);
+  --brand-subtle: oklch(0.97 0.014 254.604); /* blue-50: the tint */
+  --brand-border: oklch(0.882 0.059 254.128); /* blue-200: the hairline */
+  --brand-border-subtle: oklch(0.932 0.032 255.585); /* blue-100: the hairline on the tint */
 
   /* Status intents — the ONLY place a status hue is written (a unit test refuses raw red/green/amber/…
      palette classes and colour literals everywhere else). Values are Tailwind's own palette steps, one
@@ -95,6 +120,7 @@
   --danger-solid-hover: var(--danger); /* red-700 */
   --danger-solid-active: oklch(0.444 0.177 26.899); /* red-800 */
   --info: oklch(0.488 0.243 264.376); /* blue-700 */
+  --info-icon: oklch(0.546 0.245 262.881); /* blue-600: the large icon of an info result screen */
   --info-subtle: oklch(0.97 0.014 254.604); /* blue-50 */
   --info-border: oklch(0.882 0.059 254.128); /* blue-200 */
 
@@ -110,6 +136,21 @@
   --chart-gain: oklch(0.596 0.145 163.225); /* emerald-600 */
   --chart-gain-soft: oklch(0.378 0.077 168.94); /* emerald-900 */
   --chart-loss: var(--danger); /* red-700 */
+
+  /* Chart series that carry no direction. -primary is the main series (the brand's line) and -secondary a
+     part of it (the same hue, lighter). The slices are the donut's palette, in drawing order, chosen for
+     contrast between neighbours; it is a scale of its own, so a new brand colour brings a new one. */
+  --chart-primary: var(--brand);
+  --chart-secondary: oklch(0.707 0.165 254.624); /* blue-400 */
+  --chart-slice-1: oklch(0.424 0.199 265.638); /* blue-800 */
+  --chart-slice-2: oklch(0.546 0.245 262.881); /* blue-600 */
+  --chart-slice-3: oklch(0.623 0.214 259.815); /* blue-500 */
+  --chart-slice-4: oklch(0.707 0.165 254.624); /* blue-400 */
+  --chart-slice-5: oklch(0.809 0.105 251.813); /* blue-300 */
+  --chart-slice-6: oklch(0.882 0.059 254.128); /* blue-200 */
+  --chart-slice-7: oklch(0.488 0.243 264.376); /* blue-700 */
+  --chart-slice-8: oklch(0.379 0.146 265.522); /* blue-900 */
+  --chart-slice-9: oklch(0.932 0.032 255.585); /* blue-100 */
 
   /* `text-heading-1` steps down on phones, where 48px wraps a short headline onto five lines. */
   --heading-1-size: 2.25rem; /* 36px */

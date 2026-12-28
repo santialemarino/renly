@@ -81,7 +81,7 @@ export function ChangeEmailSection({ currentEmail }: ChangeEmailSectionProps) {
                     passwordToggleLabel={tCommon('form.togglePassword')}
                     autoComplete="current-password"
                     surface
-                    blueEye
+                    brandEye
                   />
                 </FormControl>
                 <FormMessage />
@@ -89,7 +89,7 @@ export function ChangeEmailSection({ currentEmail }: ChangeEmailSectionProps) {
             )}
           />
 
-          <Button blue type="submit" className="self-start" disabled={form.formState.isSubmitting}>
+          <Button brand type="submit" className="self-start" disabled={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? t('email.cta.loading') : t('email.cta.label')}
           </Button>
         </form>

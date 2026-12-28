@@ -53,7 +53,7 @@ export function ErrorState({ reset, showHomeLink = false, className }: ErrorStat
       </div>
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-3">
         <Button
-          blue
+          brand
           size="lg"
           onClick={handleRetry}
           disabled={isPending}

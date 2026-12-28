@@ -17,9 +17,9 @@ export function HelpToc({ label, sections }: HelpTocProps) {
     <nav
       aria-labelledby="help-toc-label"
       onClick={scrollToHash}
-      className="flex flex-col p-5 gap-y-3 bg-muted/30 border border-neutral-200 rounded-2xl"
+      className="flex flex-col p-5 gap-y-3 bg-muted/30 border border-border rounded-2xl"
     >
-      <span id="help-toc-label" className="text-paragraph-sm-semibold text-neutral-950">
+      <span id="help-toc-label" className="text-paragraph-sm-semibold text-foreground">
         {label}
       </span>
       <ul className="flex flex-col gap-y-1.5">

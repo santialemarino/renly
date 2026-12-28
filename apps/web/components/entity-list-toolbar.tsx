@@ -153,7 +153,7 @@ export function EntityListToolbar({
               reachable — the same rule ConfirmDialog's confirm button follows. */}
           {addLabel && (
             <Button
-              blue
+              brand
               onClick={onAdd}
               disabled={addDisabled}
               className={TOOLBAR_ITEM}

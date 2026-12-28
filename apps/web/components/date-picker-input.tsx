@@ -91,7 +91,7 @@ const DatePickerInput = forwardRef<HTMLButtonElement, DatePickerInputProps>(
               'text-paragraph-sm font-normal',
               'transition-[border-color,box-shadow] duration-200 ease-in-out',
               surface ? 'bg-background' : 'bg-input',
-              // Default state: regular border, hover hint, blue ring on focus-visible.
+              // Default state: regular border, hover hint, brand ring on focus-visible.
               'border-border hover:border-border-3',
               'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring',
               // Aria-invalid: red border, no ring (override Button's built-in aria-invalid:ring-3).
@@ -102,7 +102,7 @@ const DatePickerInput = forwardRef<HTMLButtonElement, DatePickerInputProps>(
               className,
             )}
           >
-            <CalendarDays className="size-4 shrink-0 text-blue-800" />
+            <CalendarDays className="size-4 shrink-0 text-brand" />
             {isValidDate
               ? format(date, DATE_FORMAT_DISPLAY, { locale: dateFnsLocale })
               : placeholder}
@@ -110,7 +110,7 @@ const DatePickerInput = forwardRef<HTMLButtonElement, DatePickerInputProps>(
         </PopoverTrigger>
         <PopoverContent className="w-auto" align="start">
           <Calendar
-            blue
+            brand
             mode="single"
             selected={isValidDate ? date : undefined}
             onSelect={handleSelect}

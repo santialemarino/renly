@@ -488,7 +488,7 @@ export function SettlementFormDialog({
                 {t('settlements.plan.back')}
               </Button>
               <Button
-                blue
+                brand
                 onClick={onConfirmPlan}
                 disabled={form.formState.isSubmitting || planPending}
               >
@@ -501,7 +501,7 @@ export function SettlementFormDialog({
                 {t('form.cancel')}
               </Button>
               <Button
-                blue
+                brand
                 type="submit"
                 form="settlement-form"
                 disabled={form.formState.isSubmitting}

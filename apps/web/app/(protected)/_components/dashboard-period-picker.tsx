@@ -114,7 +114,7 @@ export function DashboardPeriodPicker({
             <PopoverTrigger asChild>
               <Button
                 variant={isCustom ? 'default' : 'outline'}
-                blue={isCustom}
+                brand={isCustom}
                 className="h-9 w-full gap-x-1.5 px-3 text-paragraph-sm"
               >
                 <CalendarDays className="size-4" />
@@ -125,7 +125,7 @@ export function DashboardPeriodPicker({
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="end">
               <Calendar
-                blue
+                brand
                 mode="range"
                 selected={dateRange}
                 onSelect={setDateRange}
@@ -144,7 +144,7 @@ export function DashboardPeriodPicker({
                   {t('period.cancel')}
                 </Button>
                 <Button
-                  blue
+                  brand
                   size="sm"
                   disabled={!dateRange?.from || !dateRange?.to}
                   onClick={handleCustomApply}

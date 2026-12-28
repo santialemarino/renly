@@ -25,8 +25,8 @@ export function FeatureCard({ icon: Icon, title, description }: FeatureCardProps
         compact
         className="h-full p-6 gap-y-3 transition-[translate,box-shadow] duration-200 ease-out group-hover:shadow-lg motion-safe:group-hover:-translate-y-1.5"
       >
-        <Icon className="size-6 transition-transform duration-200 ease-out motion-safe:group-hover:rotate-12 text-blue-800" />
-        <h3 className="text-heading-5 text-neutral-950">{title}</h3>
+        <Icon className="size-6 transition-transform duration-200 ease-out motion-safe:group-hover:rotate-12 text-brand" />
+        <h3 className="text-heading-5 text-foreground">{title}</h3>
         <p className="text-paragraph-sm text-muted-foreground">{description}</p>
       </Card>
     </RevealItem>

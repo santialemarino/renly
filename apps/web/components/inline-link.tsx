@@ -5,8 +5,8 @@ import { cn } from '@repo/ui/lib';
 
 // Text color per variant (applied to the root).
 const INLINE_LINK_TEXT = {
-  blue: 'text-blue-700',
-  brand: 'text-blue-800',
+  link: 'text-brand-interactive',
+  brand: 'text-brand',
   muted: 'text-muted-foreground hover:text-foreground',
 } as const;
 
@@ -15,13 +15,13 @@ const INLINE_LINK_TEXT = {
 // descendant span, which must react to hovering the whole link — i.e. the root `group` (`group-hover`,
 // a descendant selector that would never match on the root itself).
 const INLINE_LINK_UNDERLINE_SELF = {
-  blue: 'hover:decoration-blue-700',
-  brand: 'hover:decoration-blue-800',
+  link: 'hover:decoration-brand-interactive',
+  brand: 'hover:decoration-brand',
   muted: 'hover:decoration-foreground',
 } as const;
 const INLINE_LINK_UNDERLINE_GROUP = {
-  blue: 'group-hover/inline-link:decoration-blue-700',
-  brand: 'group-hover/inline-link:decoration-blue-800',
+  link: 'group-hover/inline-link:decoration-brand-interactive',
+  brand: 'group-hover/inline-link:decoration-brand',
   muted: 'group-hover/inline-link:decoration-foreground',
 } as const;
 
@@ -67,7 +67,7 @@ type InlineLinkProps = InlineLinkBaseProps &
  * internal routes), otherwise a `<button>` for the action — the styling is identical.
  */
 export function InlineLink(props: InlineLinkProps) {
-  const { color = 'blue', size = 'sm', icon: Icon, className, tabIndex, children } = props;
+  const { color = 'link', size = 'sm', icon: Icon, className, tabIndex, children } = props;
   const root = cn(
     'group/inline-link outline-none transition-colors duration-200 ease-out focus-visible:animate-focus-bump-subtle',
     // With an icon the root is a flex row (underline lives on the text span); without, the root is

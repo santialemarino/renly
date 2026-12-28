@@ -313,7 +313,7 @@ export function AccountReconcileDialog({
             {tForm('cancel')}
           </Button>
           <Button
-            blue
+            brand
             type="submit"
             form="account-reconcile-form"
             disabled={form.formState.isSubmitting || loadingBalance}

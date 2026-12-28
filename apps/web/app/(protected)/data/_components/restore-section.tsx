@@ -133,7 +133,7 @@ export function RestoreSection() {
               <Button variant="outline" onClick={reset} disabled={confirming}>
                 {t('restore.back')}
               </Button>
-              <Button blue onClick={handleConfirm} disabled={totalToRestore === 0 || confirming}>
+              <Button brand onClick={handleConfirm} disabled={totalToRestore === 0 || confirming}>
                 {confirming
                   ? t('restore.restoring')
                   : t('restore.confirm', { count: totalToRestore })}
@@ -165,16 +165,16 @@ export function RestoreSection() {
               disabled={loading}
               className={cn(
                 'group/dropzone flex flex-col items-center justify-center w-full p-10 gap-y-3 border-2 border-dashed rounded-xl outline-none transition-colors duration-200',
-                // Focus-visible mirrors hover's blue border but without the bg tint (and no ring), so the
+                // Focus-visible mirrors hover's brand border but without the bg tint (and no ring), so the
                 // keyboard cue is clearly present yet distinct from the hover state.
-                'hover:border-blue-700 hover:bg-blue-50/40 focus-visible:border-blue-700 disabled:opacity-50 disabled:pointer-events-none',
-                dragging ? 'border-blue-700 bg-blue-50/40' : 'border-border',
+                'hover:border-brand-interactive hover:bg-brand-subtle/40 focus-visible:border-brand-interactive disabled:opacity-50 disabled:pointer-events-none',
+                dragging ? 'border-brand-interactive bg-brand-subtle/40' : 'border-border',
               )}
             >
               {loading ? (
                 <Loader2 className="size-8 text-muted-foreground animate-spin" />
               ) : (
-                <RotateCcw className="size-8 text-muted-foreground transition-colors duration-200 group-hover/dropzone:text-blue-800" />
+                <RotateCcw className="size-8 text-muted-foreground transition-colors duration-200 group-hover/dropzone:text-brand" />
               )}
               <span className="text-paragraph-sm-medium">
                 {loading ? t('restore.upload.loading') : t('restore.upload.cta')}
