@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from app.domain import modules as modules_domain
 from app.models.user import User
 from app.models.user_settings import UserSettings
+from app.routers import settings as settings_router
 from app.schemas.settings import SettingsUpdate
 from app.services import settings_service
 
@@ -51,6 +52,28 @@ class TestModulesWrite:
 
         assert result["modules"] == ["money"]
         assert row.settings == {"primary_currency": "USD", "modules": ["money"]}
+
+    # The router copies each field across by hand, so one it forgets is accepted and silently not stored.
+    @pytest.mark.asyncio
+    async def test_the_endpoint_stores_the_list_it_was_sent(self, monkeypatch):
+        row = UserSettings(user_id=1, settings={})
+        monkeypatch.setattr(settings_service.user_settings_repository, "get_by_user_id", AsyncMock(return_value=row))
+        monkeypatch.setattr(settings_service.user_settings_repository, "save", AsyncMock())
+
+        await settings_router.update_settings(SettingsUpdate(modules=["money"]), USER, AsyncMock())
+
+        assert row.settings == {"modules": ["money"]}
+
+    @pytest.mark.asyncio
+    async def test_null_goes_back_to_the_default(self, monkeypatch):
+        monkeypatch.setattr(modules_domain, "AppModule", TwoModules)
+        row = UserSettings(user_id=1, settings={"modules": ["sample"]})
+        monkeypatch.setattr(settings_service.user_settings_repository, "get_by_user_id", AsyncMock(return_value=row))
+        monkeypatch.setattr(settings_service.user_settings_repository, "save", AsyncMock())
+
+        response = await settings_router.update_settings(SettingsUpdate(modules=None), USER, AsyncMock())
+
+        assert response.modules == ["money"]
 
     @pytest.mark.parametrize("modules", [[], ["unknown"], ["money", "unknown"]])
     def test_an_empty_or_unknown_list_is_refused(self, modules):
