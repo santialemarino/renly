@@ -9,6 +9,7 @@ import {
 import {
   fetchRestoreConfirm,
   fetchRestorePreview,
+  RestoreRefusedError,
   type RestorePreview,
   type RestoreResult,
 } from '@/lib/api/restore';
@@ -17,8 +18,9 @@ import {
 // API's detail message survives — Next.js sanitizes thrown server-action errors in production.
 export type PreviewActionResult = { data: ImportPreview } | { error: string };
 export type ConfirmActionResult = { data: ImportResult } | { error: string };
-export type RestorePreviewActionResult = { data: RestorePreview } | { error: string };
-export type RestoreConfirmActionResult = { data: RestoreResult } | { error: string };
+// For a restore, `error` is null when the API did not say why, and the client shows its own message.
+export type RestorePreviewActionResult = { data: RestorePreview } | { error: string | null };
+export type RestoreConfirmActionResult = { data: RestoreResult } | { error: string | null };
 
 // Dry-run preview of an import file. `formData` carries `file` and an optional `mapping` (JSON).
 export async function previewImport(
@@ -49,7 +51,7 @@ export async function previewRestore(formData: FormData): Promise<RestorePreview
   try {
     return { data: await fetchRestorePreview(formData) };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : 'restore_failed' };
+    return { error: error instanceof RestoreRefusedError ? error.message : null };
   }
 }
 
@@ -58,6 +60,6 @@ export async function confirmRestore(formData: FormData): Promise<RestoreConfirm
   try {
     return { data: await fetchRestoreConfirm(formData) };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : 'restore_failed' };
+    return { error: error instanceof RestoreRefusedError ? error.message : null };
   }
 }

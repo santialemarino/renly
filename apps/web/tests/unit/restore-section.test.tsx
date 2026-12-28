@@ -93,4 +93,23 @@ describe('RestoreSection', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(en.data.restore.confirmError));
     expect(confirm).toBeEnabled();
   });
+
+  it('shows its own message when the action has no reason to give', async () => {
+    actions.previewRestore.mockResolvedValueOnce({ error: null });
+    const choose = setup();
+    choose(100);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(en.data.restore.previewError));
+    actions.previewRestore.mockResolvedValue({ data: PREVIEW });
+    actions.confirmRestore.mockResolvedValue({ error: null });
+    choose(100);
+    fireEvent.click(await screen.findByRole('button', { name: /^Restore/ }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(en.data.restore.confirmError));
+  });
+
+  it('clears the input, so the same file can be chosen again', () => {
+    const choose = setup();
+    const cleared = vi.spyOn(document.querySelector('input') as HTMLInputElement, 'value', 'set');
+    choose(MAX_RESTORE_FILE_BYTES + 1);
+    expect(cleared).toHaveBeenCalledWith('');
+  });
 });

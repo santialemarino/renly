@@ -51,7 +51,7 @@ export function RestoreSection() {
       formData.append('file', selected);
       const result = await previewRestore(formData);
       if ('error' in result) {
-        toast.error(result.error);
+        toast.error(result.error ?? t('restore.previewError'));
         return;
       }
       setFile(selected);
@@ -76,7 +76,7 @@ export function RestoreSection() {
       formData.append('file', file);
       const result = await confirmRestore(formData);
       if ('error' in result) {
-        toast.error(result.error);
+        toast.error(result.error ?? t('restore.confirmError'));
         return;
       }
       toast.success(t('restore.success', { count: result.data.restored }));
