@@ -4,6 +4,7 @@ import {
   Bell,
   CalendarClock,
   CircleDollarSign,
+  ClipboardList,
   CreditCard,
   FileText,
   FolderOpen,
@@ -11,6 +12,7 @@ import {
   Globe,
   Inbox,
   Landmark,
+  LayoutDashboard,
   ListChecks,
   Puzzle,
   Receipt,
@@ -18,9 +20,12 @@ import {
   Rows3,
   SlidersHorizontal,
   Table2,
+  TrendingUp,
   UserCog,
   UserPlus,
   Users,
+  Wallet,
+  type LucideIcon,
 } from 'lucide-react';
 
 import { ROUTES } from '@/config/routes';
@@ -37,14 +42,42 @@ import { ROUTES } from '@/config/routes';
  * every other test.
  *
  * Each item is `{ key, href, icon }`: `key` names its `sidebar.nav.*` label, `href` comes from ROUTES
- * so no path is written twice, and `icon` is the Lucide glyph beside it.
+ * so no path is written twice, and `icon` is the Lucide glyph beside it. `advanced` hides an item from
+ * a first-run newcomer until they have data or choose "Show more" (progressive disclosure, UX-7).
  */
+
+export interface NavItem {
+  key: string;
+  href: string;
+  icon: LucideIcon;
+  advanced?: boolean;
+}
+
+/** A settings page. `module` names the module it belongs to; without one it is about the whole app. */
+export interface SettingsNavItem extends NavItem {
+  module?: string;
+}
+
+/** A collapsible group of items; `key` names its `sidebar.navGroups.*` label. */
+export interface NavGroup {
+  key: string;
+  icon: LucideIcon;
+  items: readonly NavItem[];
+  // One nested group, listed after the items.
+  subgroup?: { key: string; icon: LucideIcon; items: readonly NavItem[]; advanced?: boolean };
+}
+
+/** A menu: the top-level link, then its groups. */
+export interface NavMenu {
+  home: NavItem;
+  groups: readonly NavGroup[];
+}
 
 export const FINANCES_GROUP = [
   { key: 'financeDashboard', href: ROUTES.financeDashboard, icon: BarChart3 },
   { key: 'income', href: ROUTES.income, icon: CircleDollarSign },
   { key: 'expenses', href: ROUTES.expenses, icon: Receipt },
-  { key: 'creditCards', href: ROUTES.creditCards, icon: CreditCard },
+  { key: 'creditCards', href: ROUTES.creditCards, icon: CreditCard, advanced: true },
   { key: 'accounts', href: ROUTES.accounts, icon: Landmark },
 ] as const;
 
@@ -58,7 +91,7 @@ export const COMMITMENTS_GROUP = [
 export const PORTFOLIO_GROUP = [
   { key: 'investorDashboard', href: ROUTES.investorDashboard, icon: BarChart3 },
   { key: 'investments', href: ROUTES.investments, icon: Rows3 },
-  { key: 'collections', href: ROUTES.collections, icon: FolderOpen },
+  { key: 'collections', href: ROUTES.collections, icon: FolderOpen, advanced: true },
   { key: 'snapshots', href: ROUTES.snapshots, icon: Table2 },
 ] as const;
 
@@ -66,19 +99,42 @@ export const PORTFOLIO_GROUP = [
 export const SHARED_GROUP = [{ key: 'groups', href: ROUTES.shared, icon: Users }] as const;
 
 /*
+ * The money menu. Commitments is hidden from a newcomer as a whole. Shared is NOT behind progressive
+ * disclosure: a top-level group is always listed, and one nobody can find is one nobody uses.
+ */
+export const MONEY_MENU: NavMenu = {
+  home: { key: 'dashboard', href: ROUTES.dashboard, icon: LayoutDashboard },
+  groups: [
+    {
+      key: 'finances',
+      icon: Wallet,
+      items: FINANCES_GROUP,
+      subgroup: {
+        key: 'commitments',
+        icon: ClipboardList,
+        items: COMMITMENTS_GROUP,
+        advanced: true,
+      },
+    },
+    { key: 'portfolio', icon: TrendingUp, items: PORTFOLIO_GROUP },
+    { key: 'shared', icon: Users, items: SHARED_GROUP },
+  ],
+};
+
+/*
  * Bell belongs to Notifications, and Alerts & Limits takes Gauge — it configures dashboard health
  * INDICATORS and account caps, so a bell there was promising something it never did. The item opens
  * the notification SETTINGS: the inbox itself is reached from the bell, so it has no item here.
  */
-export const SETTINGS_GROUP = [
+export const SETTINGS_GROUP: readonly SettingsNavItem[] = [
   { key: 'account', href: ROUTES.account, icon: UserCog },
-  { key: 'preferences', href: ROUTES.preferences, icon: SlidersHorizontal },
-  { key: 'alerts', href: ROUTES.alerts, icon: Gauge },
+  { key: 'preferences', href: ROUTES.preferences, icon: SlidersHorizontal, module: 'money' },
+  { key: 'alerts', href: ROUTES.alerts, icon: Gauge, module: 'money' },
   { key: 'notifications', href: ROUTES.notificationSettings, icon: Bell },
   { key: 'localization', href: ROUTES.localization, icon: Globe },
   { key: 'data', href: ROUTES.data, icon: ArrowDownUp },
   { key: 'integrations', href: ROUTES.integrations, icon: Puzzle },
-] as const;
+];
 
 /*
  * Admin-only group (rendered only when the user is an admin). Items can be gated further:

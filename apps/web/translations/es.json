@@ -389,6 +389,13 @@
       "sendFeedback": "Enviar comentarios",
       "feedback": "Comentarios"
     },
+    "modules": {
+      "switch": "Cambiar de módulo (ahora en {module})",
+      "general": "General",
+      "names": {
+        "money": "Dinero"
+      }
+    },
     "navGroups": {
       "finances": "Finanzas",
       "commitments": "Compromisos",

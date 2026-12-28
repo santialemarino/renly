@@ -25,6 +25,7 @@ interface SettingsRaw {
   savings_rate_moderate_pct: number | null;
   income_expense_ratio_healthy: string | null;
   onboarding_completed: boolean | null;
+  modules?: string[];
 }
 
 // --- Frontend types (camelCase) ---
@@ -47,6 +48,8 @@ export interface SettingsData {
   savingsRateModeratePct: number | null;
   incomeExpenseRatioHealthy: number | null;
   onboardingCompleted: boolean | null;
+  // The modules the user has turned on; `resolveModules` (lib/modules.ts) reads it.
+  modules: string[];
 }
 
 // --- Mappers ---
@@ -71,6 +74,7 @@ export function mapSettings(raw: SettingsRaw): SettingsData {
     incomeExpenseRatioHealthy:
       raw.income_expense_ratio_healthy !== null ? Number(raw.income_expense_ratio_healthy) : null,
     onboardingCompleted: raw.onboarding_completed ?? null,
+    modules: raw.modules ?? [],
   };
 }
 

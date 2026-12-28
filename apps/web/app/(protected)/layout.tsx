@@ -13,7 +13,7 @@ import { QuickAddProvider } from '@/app/(protected)/_components/quick-add';
 import { AppSidebar } from '@/app/(protected)/_components/sidebar';
 import { TimezoneAutoSync } from '@/app/(protected)/_components/timezone-auto-sync';
 import { SkipLink } from '@/components/skip-link';
-import { SIDEBAR_EXPANDED_COOKIE } from '@/config/constants';
+import { ACTIVE_MODULE_COOKIE, SIDEBAR_EXPANDED_COOKIE } from '@/config/constants';
 import { LOGIN_ROUTE } from '@/config/routes';
 import { getSupportedCurrencies } from '@/lib/api/exchange-rates';
 import { getNotifications } from '@/lib/api/notifications';
@@ -141,6 +141,8 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
             signupMode={signupMode}
             initialExpanded={initialExpanded}
             showDisclosureToggle={showDisclosureToggle}
+            moduleKeys={settings?.modules ?? []}
+            lastModuleKey={cookieStore.get(ACTIVE_MODULE_COOKIE)?.value ?? null}
           />
         </QuickAddProvider>
         {/*

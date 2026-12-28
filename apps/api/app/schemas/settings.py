@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.domain.modules import AppModule
 from app.schemas.base import RequestBase
 from app.schemas.params import CURRENCY_CODE_MAX_LENGTH
 
@@ -112,6 +113,9 @@ class SettingsResponse(BaseModel):
         default=None,
         description="Whether the user has finished (or dismissed) first-run onboarding. Null when never set (a fresh user).",
     )
+    modules: list[AppModule] = Field(
+        description="The modules the user has turned on. Never empty: 'money' when never set.",
+    )
 
 
 # Body for PUT /settings. Partial update; only provided fields are updated.
@@ -191,6 +195,12 @@ class SettingsUpdate(RequestBase):
     onboarding_completed: bool | None = Field(
         default=None,
         description="Set true when the user finishes or dismisses first-run onboarding.",
+    )
+    modules: list[AppModule] | None = Field(
+        default=None,
+        description="The modules to turn on; the rest are off. At least one. Null goes back to the default.",
+        min_length=1,
+        max_length=_CODE_LIST_MAX_ITEMS,
     )
 
     # Rejects timezone values that are not valid IANA zone names.
