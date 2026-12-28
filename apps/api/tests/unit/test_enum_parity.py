@@ -59,6 +59,7 @@ _TRANSACTION_FORM = "app/(protected)/snapshots/snapshots-form-schema.ts"
 # Every (enum, web list) pair. A subset or superset names exactly what it leaves out or adds, and why.
 _TWINS: tuple[Twin, ...] = (
     Twin("AccountType", "lib/constants/accounts.ts", "ACCOUNT_TYPES"),
+    Twin("AppModule", "config/modules.ts", "APP_MODULES"),
     Twin("AuditAction", "lib/constants/shared-activity.ts", "ACTIVITY_ACTIONS"),
     Twin("AuditEntityType", "lib/constants/shared-activity.ts", "ACTIVITY_ENTITY_TYPES"),
     # The confirm endpoint answers only the two email flows; a password reset has its own route.
@@ -107,7 +108,6 @@ _TWINS: tuple[Twin, ...] = (
 
 # Enums with no web transcription at all, and why none is needed.
 _SERVER_ONLY: dict[str, str] = {
-    "AppModule": "the web does not read a person's modules yet",
     "Currency": "the web takes currency codes from the API's responses and settings; it never enumerates them",
     "EmailProvider": "server configuration",
     "Environment": "server configuration",
@@ -115,7 +115,7 @@ _SERVER_ONLY: dict[str, str] = {
     "UserPlan": "billing is not exposed to the web yet",
 }
 
-_TWIN_COUNT = 36
+_TWIN_COUNT = 37
 
 
 # Every `StrEnum` class defined under `app/`, by name — found by parsing the source, then imported.

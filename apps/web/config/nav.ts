@@ -53,6 +53,11 @@ export interface NavItem {
   advanced?: boolean;
 }
 
+/** A settings page. `module` names the module it belongs to; without one it is about the whole app. */
+export interface SettingsNavItem extends NavItem {
+  module?: string;
+}
+
 /** A collapsible group of items; `key` names its `sidebar.navGroups.*` label. */
 export interface NavGroup {
   key: string;
@@ -121,15 +126,15 @@ export const MONEY_MENU: NavMenu = {
  * INDICATORS and account caps, so a bell there was promising something it never did. The item opens
  * the notification SETTINGS: the inbox itself is reached from the bell, so it has no item here.
  */
-export const SETTINGS_GROUP = [
+export const SETTINGS_GROUP: readonly SettingsNavItem[] = [
   { key: 'account', href: ROUTES.account, icon: UserCog },
-  { key: 'preferences', href: ROUTES.preferences, icon: SlidersHorizontal },
-  { key: 'alerts', href: ROUTES.alerts, icon: Gauge },
+  { key: 'preferences', href: ROUTES.preferences, icon: SlidersHorizontal, module: 'money' },
+  { key: 'alerts', href: ROUTES.alerts, icon: Gauge, module: 'money' },
   { key: 'notifications', href: ROUTES.notificationSettings, icon: Bell },
   { key: 'localization', href: ROUTES.localization, icon: Globe },
   { key: 'data', href: ROUTES.data, icon: ArrowDownUp },
   { key: 'integrations', href: ROUTES.integrations, icon: Puzzle },
-] as const;
+];
 
 /*
  * Admin-only group (rendered only when the user is an admin). Items can be gated further:

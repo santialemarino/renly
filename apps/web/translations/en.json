@@ -389,6 +389,13 @@
       "sendFeedback": "Send Feedback",
       "feedback": "Feedback"
     },
+    "modules": {
+      "switch": "Switch module (now in {module})",
+      "general": "General",
+      "names": {
+        "money": "Money"
+      }
+    },
     "navGroups": {
       "finances": "Finances",
       "commitments": "Commitments",
