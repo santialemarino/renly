@@ -209,6 +209,23 @@ class TestTheChainsAreWellFormed:
 
         assert [provider.source for provider in chain] == [price_providers.SOURCE_DATA912]
 
+    @pytest.mark.asyncio
+    async def test_a_bond_can_be_looked_up_by_date(self, monkeypatch):
+        # The snapshot form always asks for a date. With a live-only provider the chain skips it, and a bond
+        # had no price in the form until a refresh had stored one.
+        asked: list[str] = []
+
+        async def history(symbol, start_date, end_date):
+            asked.append(symbol)
+            return [(start_date, Decimal("885.5"), "ARS")]
+
+        monkeypatch.setattr(price_providers, "_fetch_data912_bond_history", history)
+        day = date(2025, 11, 28)
+
+        answer = await asset_price_service._fetch_through_chain("AL30.BA", InvestmentCategory.government_bonds, day, day)
+
+        assert (answer, asked) == (([(day, Decimal("885.5"), "ARS")], price_providers.SOURCE_DATA912), ["AL30"])
+
     def test_no_chain_lists_the_same_provider_twice(self):
         # A repeated source is a chain that retries one outage instead of reaching an independent one.
         for category, chain in asset_service_chains().items():

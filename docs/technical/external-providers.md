@@ -57,7 +57,7 @@ Infinity ratio skips its row rather than the whole Comafi sheet.
 _CATEGORY_PROVIDERS: dict[InvestmentCategory, tuple[PriceProviderInfo, ...]] = {
     InvestmentCategory.stocks:           (_YFINANCE, _FINNHUB),
     InvestmentCategory.cedears:          (_YFINANCE, _DATA912),
-    InvestmentCategory.government_bonds: (_DATA912,),
+    InvestmentCategory.government_bonds: (_DATA912_BONDS,),
     InvestmentCategory.crypto:           (coingecko, coinbase),
     InvestmentCategory.fci:              (cafci, argentinadatos),
 }
@@ -149,7 +149,7 @@ Used by the investment form to show/hide the ticker field and display category-s
 | -------------- | --------------------------- | ------------------------- | ---------------- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | yfinance       | primary                     | stocks, cedears           | Yes              | No  | `.BA` suffix for Argentine assets. Scrapes an endpoint it does not own, so it breaks independently of Yahoo. Returns no rows for Argentine government bonds, so it is not in their chain.              |
 | Finnhub        | fallback                    | stocks                    | No (quote only)  | Yes | `FINNHUB_API_KEY`, free tier 60/min. The only price source independent of Yahoo. Unset = dropped from the chain.                                                                                       |
-| data912        | primary (cedears: fallback) | cedears, government_bonds | No (live board)  | No  | One call returns every BYMA symbol; cached per refresh cycle. Renly's `.BA` suffix is stripped for the lookup. Bond currency and unit rules are in [asset-price-handling.md](asset-price-handling.md). |
+| data912        | primary (cedears: fallback) | cedears, government_bonds | Bonds only       | No  | One call returns every BYMA symbol; cached per refresh cycle. Renly's `.BA` suffix is stripped for the lookup. Bond currency and unit rules are in [asset-price-handling.md](asset-price-handling.md). |
 | CoinGecko      | primary                     | crypto                    | No (last 7 days) | No  | Addressed by coin id. Reports a rate limit as **HTTP 200 with the error in the body** — read the body, not the status.                                                                                 |
 | Coinbase       | fallback                    | crypto                    | Yes (dated spot) | No  | Addressed by symbol. Far more headroom than CoinGecko's free tier. 404 = asset not listed, which is an answer.                                                                                         |
 | CAFCI          | primary                     | fci                       | No (daily only)  | No  | Public xlsx at `api.pub.cafci.org.ar/pb_get`. Ticker = CAFCI code (e.g., 2409). Direct row lookup.                                                                                                     |

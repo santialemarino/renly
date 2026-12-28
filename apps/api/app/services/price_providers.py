@@ -18,6 +18,7 @@ from datetime import UTC, datetime, timedelta
 from datetime import date as date_type
 from decimal import Decimal, InvalidOperation
 from typing import NamedTuple
+from urllib.parse import quote as url_quote
 
 import httpx
 
@@ -253,6 +254,7 @@ FINNHUB_TOKEN_HEADER = "X-Finnhub-Token"
 
 # data912: free, keyless Argentine market data — one call returns every symbol on that board.
 DATA912_BASE = "https://data912.com/live"
+DATA912_BOND_HISTORY_BASE = "https://data912.com/historical/bonds"
 DATA912_BOND_BOARD = "arg_bonds"
 DATA912_BOARDS = ("arg_stocks", "arg_cedears", DATA912_BOND_BOARD)
 DATA912_TIMEOUT = 20.0
@@ -270,6 +272,9 @@ DATA912_DOLLAR_SYMBOLS = frozenset({"CO2D7"})
 # BYMA quotes a bond per 100 of face value, while a holding's quantity is its face value ("nominales").
 # asset_prices holds the price of ONE unit, which every quantity x price relies on.
 DATA912_BOND_FACE_VALUE = Decimal("100")
+# A bond's history has the odd misprinted close (AL30 at 6.45 between 6,407 and 6,498). A close this many
+# times away from both of its neighbours is one of those; a real change of level stays near the next close.
+DATA912_MISPRINT_FACTOR = 5
 
 # Coinbase's public spot price. No key, and it accepts a date for a historical close.
 COINBASE_SPOT_URL = "https://api.coinbase.com/v2/prices"
@@ -364,42 +369,48 @@ def _data912_quote_date(now: datetime) -> date_type:
     return day - timedelta(days=max(0, day.weekday() - 4))
 
 
+# Downloads one data912 board and returns its last quote per symbol.
+async def _fetch_data912_board(board: str) -> dict[str, Data912Quote]:
+    async with httpx.AsyncClient(timeout=DATA912_TIMEOUT) as client:
+        response = await client.get(f"{DATA912_BASE}/{board}")
+        response.raise_for_status()
+        rows = response.json()
+
+    quotes: dict[str, Data912Quote] = {}
+    for row in rows:
+        symbol = (row.get("symbol") or "").strip().upper()
+        # One bad close costs its own symbol, never the board.
+        close = _quoted_price(row.get("c"))
+        if symbol and close is not None:
+            unit_price = close / DATA912_BOND_FACE_VALUE if board == DATA912_BOND_BOARD else close
+            quotes[symbol] = Data912Quote(unit_price, _data912_currency(board, symbol, close))
+    return quotes
+
+
 # Downloads every data912 board once and caches the last quote per symbol.
 async def _load_data912_cache() -> None:
     global _data912_quotes, _data912_load_failed
-
-    async def _board(name: str) -> list[dict]:
-        async with httpx.AsyncClient(timeout=DATA912_TIMEOUT) as client:
-            response = await client.get(f"{DATA912_BASE}/{name}")
-            response.raise_for_status()
-            return response.json()
 
     # All or nothing, deliberately: `gather` without return_exceptions propagates the first failure, so
     # one dead board discards the other two. Keeping the partial set would be worse than it looks —
     # every symbol on the missing board would then answer "no price", which is an ANSWER and stops the
     # chain, rather than the outage it actually is.
     try:
-        boards = await asyncio.gather(*[_board(name) for name in DATA912_BOARDS])
+        boards = await asyncio.gather(*[_fetch_data912_board(name) for name in DATA912_BOARDS])
     except (httpx.HTTPError, ValueError) as exc:
         _data912_load_failed = True
         raise PriceProviderUnavailable(f"data912 board download failed: {_describe_http_failure(exc)}") from exc
 
     quotes: dict[str, Data912Quote] = {}
-    for board, rows in zip(DATA912_BOARDS, boards):
-        for row in rows:
-            symbol = (row.get("symbol") or "").strip().upper()
-            # One bad close costs its own symbol, never the board.
-            close = _quoted_price(row.get("c"))
-            if symbol and close is not None:
-                unit_price = close / DATA912_BOND_FACE_VALUE if board == DATA912_BOND_BOARD else close
-                quotes[symbol] = Data912Quote(unit_price, _data912_currency(board, symbol, close))
+    for board in boards:
+        quotes.update(board)
     _data912_quotes = quotes
     logger.info("data912 cache loaded: %d symbols across %d boards.", len(quotes), len(DATA912_BOARDS))
 
 
 # Fetches an Argentine listing's price from data912 (stocks, CEDEARs and bonds).
 #
-# The only source for government bonds, which Yahoo does not price, and the fallback for CEDEARs, where the
+# The daily source for government bonds, which Yahoo does not price, and the fallback for CEDEARs, where the
 # US-equity providers know nothing about BYMA. The board is a LIVE quote carrying no date of its own, so
 # it answers for the latest trading day only (see _data912_quote_date) — hence supports_history=False,
 # and the chain will not call it for a backdated lookup rather than answering the wrong question.
@@ -424,6 +435,65 @@ async def fetch_data912(
     if quote is None:
         return []
     return [(_data912_quote_date(datetime.now(UTC)), quote.price, quote.currency)]
+
+
+# Whether a close is a misprint: far from the close before it and from the one after it. With only one of the
+# two there is no telling which is wrong, so it is kept.
+def _is_data912_misprint(close: Decimal, neighbours: list[Decimal]) -> bool:
+    return len(neighbours) == 2 and all(max(close, other) > DATA912_MISPRINT_FACTOR * min(close, other) for other in neighbours)
+
+
+# Fetches a bond's daily closes between two dates from data912's history, which not every bond has: it leaves
+# out the short bills (T15E7) and some listings, and answers those with an object instead of a list.
+async def _fetch_data912_bond_history(symbol: str, start_date: date_type, end_date: date_type) -> PriceResult:
+    try:
+        async with httpx.AsyncClient(timeout=DATA912_TIMEOUT) as client:
+            response = await client.get(f"{DATA912_BOND_HISTORY_BASE}/{url_quote(symbol, safe='')}")
+            response.raise_for_status()
+            rows = response.json()
+        if not isinstance(rows, list):
+            return []
+        closes = [(date_type.fromisoformat(row["date"]), close) for row in rows if (close := _quoted_price(row.get("c"))) is not None]
+    except (httpx.HTTPError, KeyError, ValueError) as exc:
+        raise PriceProviderUnavailable(f"data912 bond history failed for {symbol}: {_describe_http_failure(exc)}") from exc
+
+    closes.sort()
+    if not closes:
+        return []
+    # A listing settles in one currency, so the newest close decides it for every date.
+    currency = _data912_currency(DATA912_BOND_BOARD, symbol, closes[-1][1])
+    results: PriceResult = []
+    for index, (day, close) in enumerate(closes):
+        neighbours = [other for _day, other in closes[max(0, index - 1) : index] + closes[index + 1 : index + 2]]
+        if start_date <= day <= end_date and not _is_data912_misprint(close, neighbours):
+            results.append((day, close / DATA912_BOND_FACE_VALUE, currency))
+    return results
+
+
+# Fetches a government bond's price from data912: the last quote for a refresh, the closes of the given days
+# for a dated request. The current trading day is read from the live board, as a refresh does, and straight
+# from it: the cached boards belong to a refresh cycle and may be from an earlier day.
+async def fetch_data912_bond(
+    ticker: str,
+    start_date: date_type | None = None,
+    end_date: date_type | None = None,
+) -> PriceResult:
+    if start_date is None or end_date is None:
+        return await fetch_data912(ticker)
+
+    symbol = ticker.strip().upper().removesuffix(DATA912_BYMA_SUFFIX)
+    quote_date = _data912_quote_date(datetime.now(UTC))
+    results: PriceResult = []
+    if start_date < quote_date:
+        results = await _fetch_data912_bond_history(symbol, start_date, min(end_date, quote_date - timedelta(days=1)))
+    if start_date <= quote_date <= end_date:
+        try:
+            quote = (await _fetch_data912_board(DATA912_BOND_BOARD)).get(symbol)
+        except (httpx.HTTPError, ValueError) as exc:
+            raise PriceProviderUnavailable(f"data912 bond board failed: {_describe_http_failure(exc)}") from exc
+        if quote is not None:
+            results.append((quote_date, quote.price, quote.currency))
+    return results
 
 
 # Clears the data912 cache so the next refresh cycle re-downloads the boards.

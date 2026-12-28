@@ -666,6 +666,84 @@ class TestData912DatesAReadingByTheArgentineTradingDay:
         assert await price_providers.fetch_data912("AL30.BA") == [(date(2026, 12, 18), Decimal("885.5"), "ARS")]
 
 
+# A bond asked for by date: its history for a past day, the live board for the current trading day.
+class TestABondPriceOnADate:
+    @pytest.fixture(autouse=True)
+    def _data912(self, monkeypatch):
+        class _Wednesday(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2026, 12, 23, 15, 0, tzinfo=UTC)
+
+        answers = {
+            "arg_bonds": [{"symbol": "AL30", "c": 88300}, {"symbol": "T15E7", "c": 159.18}],
+            "AL30": [
+                {"date": "2021-11-03", "c": 6407},
+                {"date": "2021-11-04", "c": 6.45},
+                {"date": "2021-11-05", "c": 6498},
+                {"date": "2026-12-21", "c": 88460},
+                {"date": "2026-12-22", "c": 88370},
+                {"date": "2026-12-23", "c": 1},
+            ],
+            "AL30D": [{"date": "2026-12-21", "c": 52.95}, {"date": "2026-12-22", "c": 53.1}],
+            "T15E7": {"Error": "no such ticker"},
+        }
+        monkeypatch.setattr(price_providers, "datetime", _Wednesday)
+        monkeypatch.setattr(price_providers.httpx, "AsyncClient", _boards_client(answers))
+        # Quotes a refresh cached on an earlier day, which must not be stored as today's.
+        monkeypatch.setattr(price_providers, "_data912_quotes", {"AL30": Data912Quote(Decimal("1"), "ARS")})
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("ticker", "day", "price", "currency"),
+        [
+            ("AL30.BA", date(2026, 12, 22), "883.7", "ARS"),
+            ("AL30D.BA", date(2026, 12, 22), "0.531", "USD"),
+            ("AL30.BA", date(2021, 11, 3), "64.07", "ARS"),
+            ("AL30.BA", date(2026, 12, 23), "883", "ARS"),  # Today, from the board and not the cache.
+            ("T15E7.BA", date(2026, 12, 23), "1.5918", "ARS"),  # Not in the history, but on the board.
+        ],
+    )
+    async def test_the_price_of_that_day(self, ticker, day, price, currency):
+        assert await price_providers.fetch_data912_bond(ticker, day, day) == [(day, Decimal(price), currency)]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("ticker", "day"),
+        [
+            ("AL30.BA", date(2021, 11, 4)),  # The misprint.
+            ("AL30.BA", date(2026, 12, 20)),  # A Sunday.
+            ("AL30.BA", date(2026, 12, 24)),  # Tomorrow.
+            ("T15E7.BA", date(2026, 12, 22)),
+        ],
+    )
+    async def test_no_price_rather_than_a_wrong_one(self, ticker, day):
+        assert await price_providers.fetch_data912_bond(ticker, day, day) == []
+
+    @pytest.mark.asyncio
+    async def test_a_range_up_to_today_takes_today_from_the_board(self):
+        found = await price_providers.fetch_data912_bond("AL30.BA", date(2026, 12, 22), date(2026, 12, 23))
+
+        assert found == [(date(2026, 12, 22), Decimal("883.7"), "ARS"), (date(2026, 12, 23), Decimal("883"), "ARS")]
+
+    @pytest.mark.asyncio
+    async def test_a_real_change_of_level_is_kept(self, monkeypatch):
+        rows = [{"date": f"2026-12-{day}", "c": close} for day, close in ((14, 100), (15, 101), (16, 9000), (17, 9100))]
+        monkeypatch.setattr(price_providers.httpx, "AsyncClient", _boards_client({"AL30": rows}))
+
+        found = await price_providers.fetch_data912_bond("AL30.BA", date(2026, 12, 14), date(2026, 12, 17))
+
+        assert [price for _day, price, _currency in found] == [Decimal("1"), Decimal("1.01"), Decimal("90"), Decimal("91")]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("day", [date(2026, 12, 22), date(2026, 12, 23)])
+    async def test_an_outage_is_reported_as_one(self, monkeypatch, day):
+        monkeypatch.setattr(price_providers.httpx, "AsyncClient", _fake_client(status=502))
+
+        with pytest.raises(PriceProviderUnavailable):
+            await price_providers.fetch_data912_bond("AL30.BA", day, day)
+
+
 class TestComafiSkipsANonFiniteRatioAlone:
     @pytest.mark.asyncio
     async def test_a_NaN_or_Infinity_ratio_costs_its_own_row_and_not_the_sheet(self, monkeypatch):

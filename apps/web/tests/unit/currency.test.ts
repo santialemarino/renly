@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatAmount } from '@/lib/i18n/currency';
+import { formatAmount, formatUnitPrice } from '@/lib/i18n/currency';
 
 describe('formatAmount', () => {
   it('defaults to 2 fraction digits without a currency', () => {
@@ -30,5 +30,28 @@ describe('formatAmount', () => {
     // Number('') is 0 (not NaN), so without the guard an empty amount would render "0".
     expect(formatAmount('', 'en')).toBe('');
     expect(formatAmount('   ', 'en')).toBe('   ');
+  });
+});
+
+// The figures are the unit prices data912 gave on 2026-12-25, per unit of face value.
+describe('formatUnitPrice', () => {
+  it('keeps the digits of a price under a cent', () => {
+    expect(formatUnitPrice(0.008774, 'en', 'USD')).toBe('0.008774');
+    expect(formatUnitPrice(0.000959, 'en', 'USD')).toBe('0.000959');
+  });
+
+  it('shows five significant digits of a small price', () => {
+    expect(formatUnitPrice(0.533594, 'en', 'USD')).toBe('0.53359');
+    expect(formatUnitPrice(1.5918, 'es', 'ARS')).toBe('1,5918');
+  });
+
+  it('shows a larger price with the decimals of its currency', () => {
+    expect(formatUnitPrice(187.339996, 'en', 'USD')).toBe('187.34');
+    expect(formatUnitPrice(26600.456, 'en', 'ARS')).toBe('26,600.46');
+    expect(formatUnitPrice(26600.456, 'en', 'JPY')).toBe('26,600');
+  });
+
+  it('shows zero as zero', () => {
+    expect(formatUnitPrice(0, 'en', 'USD')).toBe('0');
   });
 });

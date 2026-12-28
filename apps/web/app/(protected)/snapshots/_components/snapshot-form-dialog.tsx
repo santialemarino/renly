@@ -376,12 +376,12 @@ export function SnapshotFormDialog({
                         {!priceLoading && hasPrice && priceConverted && effectivePrice !== null && (
                           <span>
                             {t('form.price.converted', {
-                              originalPrice: fmt.amount(
-                                String(fetchedPrice),
+                              originalPrice: fmt.unitPrice(
+                                fetchedPrice,
                                 fetchedPriceCurrency ?? undefined,
                               ),
                               originalCurrency: fetchedPriceCurrency ?? '',
-                              price: fmt.amount(String(effectivePrice), baseCurrency),
+                              price: fmt.unitPrice(effectivePrice, baseCurrency),
                               currency: baseCurrency,
                             })}
                           </span>
@@ -389,7 +389,7 @@ export function SnapshotFormDialog({
                         {!priceLoading && hasPrice && !priceConverted && hasEffectivePrice && (
                           <span>
                             {t('form.price.found', {
-                              price: fmt.amount(String(effectivePrice), baseCurrency),
+                              price: fmt.unitPrice(effectivePrice, baseCurrency),
                               currency: baseCurrency,
                             })}
                           </span>
@@ -397,10 +397,7 @@ export function SnapshotFormDialog({
                         {!priceLoading && hasPrice && !hasEffectivePrice && (
                           <span>
                             {t('form.price.noConversion', {
-                              price: fmt.amount(
-                                String(fetchedPrice),
-                                fetchedPriceCurrency ?? undefined,
-                              ),
+                              price: fmt.unitPrice(fetchedPrice, fetchedPriceCurrency ?? undefined),
                               currency: fetchedPriceCurrency ?? '',
                             })}
                           </span>
