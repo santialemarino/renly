@@ -58,7 +58,7 @@ export function PillToggleGroup({
           key={item.value}
           value={item.value}
           className={cn(
-            'border-0 data-[state=on]:bg-brand data-[state=on]:text-brand-foreground transition-all duration-200 focus-visible:outline-none focus-visible:bg-accent focus-visible:animate-pulse-scale',
+            'border-0 data-[state=on]:bg-brand data-[state=on]:text-brand-foreground transition-all duration-200 outline-none focus-visible:focus-line-inset',
             itemClassName,
           )}
         >

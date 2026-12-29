@@ -118,12 +118,12 @@ export function ImportSection({ initialType }: ImportSectionProps) {
             disabled={loading || confirming}
             className={cn(
               'flex items-center px-3 py-1 rounded-full outline-none transition-all duration-200 cursor-pointer',
-              'active:scale-95 focus-visible:ring-3 disabled:opacity-50 disabled:pointer-events-none text-paragraph-xs-medium',
-              // Focus ring tint matches the button variants: the active tab takes the brand button's ring,
-              // the muted (inactive) tabs the default ring.
+              'active:scale-95 disabled:opacity-50 disabled:pointer-events-none text-paragraph-xs-medium',
+              // Focus matches the button variants: the active tab takes the brand button's ring, the
+              // muted (inactive) tabs the default line and glow.
               entity === key
-                ? 'bg-brand text-brand-foreground focus-visible:ring-brand/50'
-                : 'bg-muted text-foreground hover:bg-muted/70 focus-visible:ring-ring',
+                ? 'bg-brand text-brand-foreground focus-visible:ring-3 focus-visible:ring-brand/50'
+                : 'bg-muted text-foreground hover:bg-muted/70 focus-visible:focus-line',
             )}
           >
             {t(`types.${key}`)}

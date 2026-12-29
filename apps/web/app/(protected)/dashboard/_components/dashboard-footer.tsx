@@ -82,7 +82,7 @@ export function DashboardFooter({
                     tabIndex={0}
                     aria-label={t('health.savingsRateOffScale')}
                     data-testid="savings-rate-off-scale"
-                    className="rounded-sm cursor-help outline-none focus-visible:ring-3 focus-visible:ring-ring"
+                    className="rounded-sm cursor-help outline-none focus-visible:focus-line"
                   >
                     —
                   </span>

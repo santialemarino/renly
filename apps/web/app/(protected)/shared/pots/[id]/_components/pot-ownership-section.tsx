@@ -187,7 +187,7 @@ export function PotOwnershipSection({
        */}
       {hasManualActions && (
         <Collapsible open={manualOpen} onOpenChange={setManualOpen}>
-          <CollapsibleTrigger className="group/manual flex items-center gap-x-2 outline-none transition-colors hover:text-foreground focus-visible:text-foreground text-paragraph-sm-medium text-muted-foreground">
+          <CollapsibleTrigger className="group/manual flex items-center gap-x-2 -mx-1.5 px-1.5 rounded-sm outline-none transition-colors focus-visible:focus-line hover:text-foreground focus-visible:text-foreground text-paragraph-sm-medium text-muted-foreground">
             <ComboboxChevron
               open={manualOpen}
               className="group-focus-visible/manual:text-foreground"

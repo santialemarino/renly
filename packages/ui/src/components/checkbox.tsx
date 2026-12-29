@@ -35,7 +35,7 @@ function Checkbox({
         'peer bg-input size-4 shrink-0 rounded-sm border shadow-xs transition-all duration-200 outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:ring-destructive/20 aria-invalid:border-destructive',
         brand
           ? 'border-brand/50 data-[state=checked]:bg-brand data-[state=checked]:text-brand-foreground data-[state=checked]:border-brand focus-visible:border-brand focus-visible:ring-brand/50'
-          : 'border-border-3 data-[state=checked]:bg-contrast data-[state=checked]:text-background data-[state=checked]:border-contrast focus-visible:border-ring focus-visible:ring-ring',
+          : 'border-border-3 data-[state=checked]:bg-contrast data-[state=checked]:text-background data-[state=checked]:border-contrast focus-visible:border-ring focus-visible:ring-ring-glow',
         className,
       )}
       {...props}

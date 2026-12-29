@@ -182,9 +182,8 @@ export function RestoreSection() {
               disabled={loading}
               className={cn(
                 'group/dropzone flex flex-col items-center justify-center w-full p-10 gap-y-3 border-2 border-dashed rounded-xl outline-none transition-colors duration-200',
-                // Focus-visible mirrors hover's brand border but without the bg tint (and no ring), so the
-                // keyboard cue is clearly present yet distinct from the hover state.
-                'hover:border-brand-interactive hover:bg-brand-subtle/40 focus-visible:border-brand-interactive disabled:opacity-50 disabled:pointer-events-none',
+                // Hover tints the box and its border; keyboard focus draws the line and glow around it instead.
+                'hover:border-brand-interactive hover:bg-brand-subtle/40 focus-visible:focus-line disabled:opacity-50 disabled:pointer-events-none',
                 dragging ? 'border-brand-interactive bg-brand-subtle/40' : 'border-border',
               )}
             >

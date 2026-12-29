@@ -10,19 +10,21 @@ const INLINE_LINK_TEXT = {
   muted: 'text-muted-foreground hover:text-foreground',
 } as const;
 
-// Hover underline color. decoration starts transparent and transitions in. Two forms because the
+// Underline color on hover and keyboard focus. decoration starts transparent and transitions in. Two forms because the
 // no-icon layout underlines the root itself (self `hover:`) while the icon layout underlines a
 // descendant span, which must react to hovering the whole link — i.e. the root `group` (`group-hover`,
 // a descendant selector that would never match on the root itself).
 const INLINE_LINK_UNDERLINE_SELF = {
-  link: 'hover:decoration-brand-interactive',
-  brand: 'hover:decoration-brand',
-  muted: 'hover:decoration-foreground',
+  link: 'hover:decoration-brand-interactive focus-visible:decoration-brand-interactive',
+  brand: 'hover:decoration-brand focus-visible:decoration-brand',
+  muted: 'hover:decoration-foreground focus-visible:decoration-foreground',
 } as const;
 const INLINE_LINK_UNDERLINE_GROUP = {
-  link: 'group-hover/inline-link:decoration-brand-interactive',
-  brand: 'group-hover/inline-link:decoration-brand',
-  muted: 'group-hover/inline-link:decoration-foreground',
+  link: 'group-hover/inline-link:decoration-brand-interactive group-focus-visible/inline-link:decoration-brand-interactive',
+  brand:
+    'group-hover/inline-link:decoration-brand group-focus-visible/inline-link:decoration-brand',
+  muted:
+    'group-hover/inline-link:decoration-foreground group-focus-visible/inline-link:decoration-foreground',
 } as const;
 
 // Default type scale per size. Callers can override the size/weight via className (twMerge wins).
@@ -62,7 +64,8 @@ type InlineLinkProps = InlineLinkBaseProps &
  * underline (text-decoration-color transitions in/out); an optional leading icon rotates on hover.
  * Keyboard focus replaces the default browser outline with the gentlest spring "bump"
  * (animate-focus-bump-subtle — a true 1→1.05→1 keyframe, sized for text where the 1.15 soft bump
- * moves too much), so focus reads distinct from hover. Renders a `<Link>` when given an `href`
+ * moves too much), so focus reads distinct from hover; the underline shows with it and stays while the
+ * link is focused, so the cue outlives the bump. Renders a `<Link>` when given an `href`
  * (or a plain `<a target="_blank" rel="noopener noreferrer">` when `external` — Next `<Link>` is for
  * internal routes), otherwise a `<button>` for the action — the styling is identical.
  */

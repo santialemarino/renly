@@ -643,8 +643,9 @@ export function AppSidebar({
               onClick={handleLogout}
               disabled={loggingOut}
               size="lg"
+              data-testid="sidebar-logout"
               className={cn(
-                'text-paragraph-medium hover:text-danger hover:bg-transparent focus-visible:text-danger focus-visible:bg-transparent focus-visible:outline-none focus-visible:ring-0 active:bg-transparent [&_svg]:size-5',
+                'text-paragraph-medium hover:text-danger hover:bg-transparent focus-visible:text-danger focus-visible:bg-transparent active:bg-transparent [&_svg]:size-5',
                 loggingOut && 'text-danger',
               )}
             >

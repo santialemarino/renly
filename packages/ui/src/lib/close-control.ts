@@ -4,35 +4,34 @@
  * new ✕ picks a kind rather than restyling one; `apps/web/tests/unit/close-controls.test.ts` refuses a
  * lucide X rendered any other way. The ux-motion skill explains why the kinds differ.
  *
- * Every kind shares the icon-button focus language: `outline-none`, a SOLID `ring-ring` for keyboard focus
- * (the same `ring-ring` every button draws) and the focus-bump on the icon, both through the shared
- * `group/close`. What differs is size, colour and hover — and, for a field's ✕, whose ring it is:
+ * Every kind shares the icon-button focus language: `outline-none`, the focus line and glow (`focus-line`,
+ * the same two marks every button draws) and the focus-bump on the icon, through the shared
+ * `group/close`. What differs is size, colour and hover — and, for a field's ✕, who draws the line:
  *
  *   surface  closes a whole surface: a dialog, a sheet, a dismissable card. A 24px box in the corner,
- *            16px icon, muted → foreground with the ghost button's muted wash on hover. Ring + bump.
+ *            16px icon, muted → foreground with the ghost button's muted wash on hover. Line + bump.
  *   inline   dismisses a one-line hint from inside it. A 24px box (pulled into the line so the hint
  *            keeps its height), 14px icon in the hint's own intent colour at half strength, full on
- *            hover or focus, and it grows on hover. Ring + bump.
+ *            hover or focus, and it grows on hover. Line + bump.
  *   field    clears a field it sits in or over (a search box, a combobox). Looks like `inline` in the
- *            field's muted colour. Its ring is the FIELD's — the field draws it while the ✕ has focus,
- *            as it does for the password toggle — so focus never shows two nested rings. Bump only.
+ *            field's muted colour. The line is the FIELD's — the field draws it while the ✕ has focus,
+ *            as it does for the password toggle — so focus never shows one line inside another. Bump only.
  *   chip     removes one selection from inside its 20px pill. A 16px circle, 12px icon, muted → danger
- *            and growing on hover (it removes something). A 2px ring, which stays inside the gap
- *            between chips where a 3px one would cover the next pill. Ring + bump.
+ *            and growing on hover (it removes something). Line + bump.
  *
- * `data-close-kind` names the kind on the element, for the field's ring and for the e2e focus spec.
+ * `data-close-kind` names the kind on the element, for the field's line and for the e2e focus spec.
  */
 export type CloseControlKind = 'surface' | 'inline' | 'field' | 'chip';
 
 export const CLOSE_CONTROL: Record<CloseControlKind, { button: string; icon: string }> = {
   surface: {
     button:
-      'group/close inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground cursor-pointer outline-none transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring disabled:pointer-events-none',
+      'group/close inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground cursor-pointer outline-none transition-colors duration-200 hover:bg-muted hover:text-foreground focus-visible:text-foreground focus-visible:focus-line disabled:pointer-events-none',
     icon: 'size-4 group-focus-visible/close:animate-focus-bump',
   },
   inline: {
     button:
-      'group/close inline-flex size-6 -my-1 shrink-0 items-center justify-center rounded-md opacity-50 cursor-pointer outline-none transition-[opacity,transform] duration-150 hover:opacity-100 hover:scale-110 focus-visible:opacity-100 focus-visible:ring-3 focus-visible:ring-ring',
+      'group/close inline-flex size-6 -my-1 shrink-0 items-center justify-center rounded-md opacity-50 cursor-pointer outline-none transition-[opacity,transform] duration-150 hover:opacity-100 hover:scale-110 focus-visible:opacity-100 focus-visible:focus-line',
     icon: 'size-3.5 group-focus-visible/close:animate-focus-bump',
   },
   field: {
@@ -42,11 +41,10 @@ export const CLOSE_CONTROL: Record<CloseControlKind, { button: string; icon: str
   },
   chip: {
     button:
-      'group/close inline-flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer outline-none transition-[color,transform] duration-150 hover:scale-110 hover:text-danger focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+      'group/close inline-flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer outline-none transition-[color,transform] duration-150 hover:scale-110 hover:text-danger focus-visible:text-foreground focus-visible:focus-line',
     icon: 'size-3 group-focus-visible/close:animate-focus-bump',
   },
 };
 
-// The ring a field draws while the ✕ inside or over it has keyboard focus (the `field` kind's ring).
-export const FIELD_CLEAR_RING =
-  'has-[[data-close-kind=field]:focus-visible]:border-ring has-[[data-close-kind=field]:focus-visible]:ring-3 has-[[data-close-kind=field]:focus-visible]:ring-ring';
+// The line a field draws while the ✕ over it has keyboard focus (the `field` kind's).
+export const FIELD_CLEAR_RING = 'has-[[data-close-kind=field]:focus-visible]:focus-line';

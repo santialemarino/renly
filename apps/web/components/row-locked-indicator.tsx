@@ -30,7 +30,7 @@ interface RowLockedIndicatorProps {
  * disabled trigger, so an explanatory tooltip there would never render at all.
  *
  * Focusable so the explanation is reachable by keyboard and not hover-only, with the icon-only
- * focus-visible treatment (a focus-bump driven off the focusable group) since a static muted icon has
+ * focus-visible treatment (the line and glow, and a focus-bump driven off the focusable group) since a static muted icon has
  * no hover state to mirror. Defaults to RowActionButton's size-8 box so a row action cell keeps its
  * metrics when the button is swapped out.
  *
@@ -54,7 +54,7 @@ export function RowLockedIndicator({
           tabIndex={tabIndex}
           aria-label={label}
           className={cn(
-            'group/locked inline-flex size-8 items-center justify-center text-muted-foreground outline-none',
+            'group/locked inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground outline-none focus-visible:focus-line',
             className,
           )}
         >

@@ -15,7 +15,7 @@ export function LinkCard({ href, icon: Icon, label, hint }: LinkCardProps) {
     <Link href={href} className="group/link focus-visible:outline-none">
       <Card
         compact
-        className="h-full cursor-pointer transition-colors duration-200 hover:border-brand/50 group-focus-visible/link:border-brand/50"
+        className="h-full cursor-pointer transition-[border-color,box-shadow] duration-200 hover:border-brand/50 group-focus-visible/link:border-ring group-focus-visible/link:ring-3 group-focus-visible/link:ring-ring-glow"
       >
         <Icon className="size-5 text-brand group-focus-visible/link:animate-focus-bump-soft" />
         <span className="text-paragraph-sm-medium">{label}</span>

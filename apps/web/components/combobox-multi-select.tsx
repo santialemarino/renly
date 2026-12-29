@@ -111,7 +111,6 @@ export function ComboboxMultiSelect({
               'text-paragraph-sm font-normal',
               selectedIds.length > 0 ? 'text-foreground' : 'text-muted-foreground',
               'hover:border-border-3',
-              'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring',
               surface ? 'bg-background' : 'bg-input',
             )}
           >

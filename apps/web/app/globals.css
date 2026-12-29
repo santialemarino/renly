@@ -149,7 +149,8 @@
 }
 
 .shepherd-button.shepherd-button-secondary:focus-visible {
-  box-shadow: 0 0 0 3px var(--ring);
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px var(--ring-glow);
 }
 
 /* Flex-center the ✕ glyph in its box (font glyphs sit high in the line box) so it — and its focus
@@ -172,8 +173,12 @@
   color: var(--foreground);
 }
 
-/* Icon-trigger focus convention: the close ✕ scale-bumps on keyboard focus (like the Dialog ✕). */
+/* The close ✕ takes the line and glow and scale-bumps on keyboard focus (like the Dialog ✕). */
 .shepherd-cancel-icon:focus-visible {
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 0 0 1px var(--ring),
+    0 0 0 4px var(--ring-glow);
   transform-origin: center;
   animation: focus-bump 0.3s ease-in-out;
 }
