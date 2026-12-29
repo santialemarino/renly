@@ -27,7 +27,7 @@ import type { Note } from '@/lib/api/notes';
 import { ANIMATION_DEFAULT, ANIMATION_FAST, DIALOG_EXIT_MS } from '@/lib/constants/animations';
 import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigation';
 import { useFormatters } from '@/lib/i18n/formatters';
-import { groupNotesByDay, NOTES_TABS, type NotesTab } from '@/lib/notes';
+import { groupNotesByDay, noteFirstLine, NOTES_TABS, type NotesTab } from '@/lib/notes';
 import { totalPages } from '@/lib/utils/pagination';
 
 // A note, or a whole day once its last note goes, closing up or opening. Clipped only while it moves:
@@ -270,7 +270,7 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
         }}
         entity={deleting}
         title={t('delete.title')}
-        description={() => t('delete.description')}
+        description={(note) => t('delete.description', { note: noteFirstLine(note.body) })}
         onConfirm={handleDelete}
         loading={isDeleting}
         loadingLabel={t('delete.deleting')}

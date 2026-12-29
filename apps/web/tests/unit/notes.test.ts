@@ -4,7 +4,13 @@ import { buildNoteFormSchema } from '@/app/(protected)/notes/notes-form-schema';
 import type { Note } from '@/lib/api/notes';
 import { NOTE_BODY_MAX } from '@/lib/constants/api-constants';
 import { createFormatters } from '@/lib/i18n/create-formatters';
-import { groupNotesByDay, notePreview, notesPath, resolveNotesTab } from '@/lib/notes';
+import {
+  groupNotesByDay,
+  noteFirstLine,
+  notePreview,
+  notesPath,
+  resolveNotesTab,
+} from '@/lib/notes';
 
 const note = (id: number, createdAt: string, doneAt: string | null = null): Note => ({
   id,
@@ -109,5 +115,19 @@ describe('the edit form', () => {
     expect(schema.safeParse({ body: '😀'.repeat(NOTE_BODY_MAX) }).success).toBe(true);
     const over = schema.safeParse({ body: 'x'.repeat(NOTE_BODY_MAX + 1) });
     expect(over.error?.issues[0]?.message).toBe('too long');
+  });
+});
+
+describe('noteFirstLine', () => {
+  it('names a note by its first line with something on it', () => {
+    expect(noteFirstLine('milk')).toBe('milk');
+    expect(noteFirstLine('\n  \n  milk \r\neggs')).toBe('milk');
+  });
+
+  it('shortens a long one at a word, or inside one that is too long itself', () => {
+    expect(noteFirstLine('x'.repeat(60))).toBe('x'.repeat(60));
+    expect(noteFirstLine('x'.repeat(61))).toBe(`${'x'.repeat(60)}…`);
+    expect(noteFirstLine(`${'word '.repeat(11)}another one`)).toBe(`${'word '.repeat(11).trim()}…`);
+    expect(noteFirstLine(`${'x'.repeat(59)}😀😀`)).toBe(`${'x'.repeat(59)}…`);
   });
 });

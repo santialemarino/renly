@@ -3283,7 +3283,7 @@
     },
     "delete": {
       "title": "Delete note",
-      "description": "Are you sure you want to delete this note? This action cannot be undone.",
+      "description": "Are you sure you want to delete \"{note}\"? This action cannot be undone.",
       "cancel": "Cancel",
       "confirm": "Delete",
       "deleting": "Deleting...",

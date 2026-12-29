@@ -3250,7 +3250,7 @@
     "showLess": "Ver menos",
     "actions": {
       "done": "Marcar como hecha",
-      "putBack": "Volver a la lista",
+      "putBack": "Devolver a la lista",
       "edit": "Editar",
       "delete": "Eliminar"
     },
@@ -3283,7 +3283,7 @@
     },
     "delete": {
       "title": "Eliminar nota",
-      "description": "¿Estás seguro de que querés eliminar esta nota? Esta acción no se puede deshacer.",
+      "description": "¿Estás seguro de que querés eliminar \"{note}\"? Esta acción no se puede deshacer.",
       "cancel": "Cancelar",
       "confirm": "Eliminar",
       "deleting": "Eliminando...",
