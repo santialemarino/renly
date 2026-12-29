@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Rows3 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -218,6 +219,7 @@ export function ContributeWizard({ pot, holdings }: ContributeWizardProps) {
                           options={options}
                           placeholder={t('pots.contribute.what.holding.placeholder')}
                           emptyText={t('pots.contribute.what.holding.empty')}
+                          emptyIcon={Rows3}
                           className="w-full"
                           data-testid="contribute-holding"
                         />

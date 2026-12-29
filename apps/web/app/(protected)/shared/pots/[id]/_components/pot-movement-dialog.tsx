@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Landmark } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 
@@ -286,6 +287,7 @@ export function PotMovementDialog({
                         options={privateOptions}
                         placeholder={t('pots.movement.privateLeg.placeholder')}
                         emptyText={t('pots.movement.privateLeg.empty')}
+                        emptyIcon={Landmark}
                         className="w-full"
                       />
                     </FormControl>
@@ -317,6 +319,7 @@ export function PotMovementDialog({
                       emptyText={t('pots.movement.potLeg.empty', {
                         currency: pot.baseCurrency,
                       })}
+                      emptyIcon={Landmark}
                       className="w-full"
                     />
                   </FormControl>

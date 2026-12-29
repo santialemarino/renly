@@ -1222,7 +1222,8 @@
         },
         "toAccount": {
           "label": "To",
-          "placeholder": "Select an account"
+          "placeholder": "Select an account",
+          "empty": "You need another account to move money to"
         },
         "date": {
           "label": "Date",
@@ -1886,7 +1887,8 @@
       "investments": {
         "label": "Investments",
         "placeholder": "Search investments...",
-        "empty": "No investments found."
+        "empty": "No investments found.",
+        "emptyList": "You have no investments yet"
       },
       "cancel": "Cancel",
       "cta": {

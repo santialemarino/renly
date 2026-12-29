@@ -3,6 +3,7 @@
 import { useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Rows3 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -186,6 +187,7 @@ export function CollectionFormDialog({
                 placeholder={t('form.investments.placeholder')}
                 searchPlaceholder={t('form.investments.placeholder')}
                 emptyMessage={t('form.investments.empty')}
+                emptyList={{ icon: Rows3, text: t('form.investments.emptyList') }}
                 showChips
               />
             </div>

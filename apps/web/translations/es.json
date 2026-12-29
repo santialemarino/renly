@@ -1222,7 +1222,8 @@
         },
         "toAccount": {
           "label": "Hacia",
-          "placeholder": "Seleccioná una cuenta"
+          "placeholder": "Seleccioná una cuenta",
+          "empty": "Necesitás otra cuenta para mover dinero"
         },
         "date": {
           "label": "Fecha",
@@ -1886,7 +1887,8 @@
       "investments": {
         "label": "Inversiones",
         "placeholder": "Buscar inversiones...",
-        "empty": "No se encontraron inversiones."
+        "empty": "No se encontraron inversiones.",
+        "emptyList": "Todavía no tenés inversiones"
       },
       "cancel": "Cancelar",
       "cta": {
