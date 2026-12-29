@@ -48,7 +48,7 @@ export function EmptyState({
             <Icon className="size-4" />
           </span>
           <div className="flex flex-col min-w-0 gap-y-0.5">
-            <span className="text-paragraph-xs-medium">{title}</span>
+            <span className="text-paragraph-sm-medium">{title}</span>
             {description && (
               <span className="max-w-sm text-paragraph-xs text-muted-foreground">
                 {description}
