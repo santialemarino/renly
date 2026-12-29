@@ -296,6 +296,7 @@ test.describe('with Your day', () => {
     await expect(card(page, `${first} edited`)).toBeVisible();
 
     await card(page, first).getByTestId('note-delete').click();
+    await expect(page.getByRole('dialog')).toContainText(`"${first} edited"`);
     await page.getByTestId('confirm-dialog-confirm').click();
     await expect(card(page, marker)).toHaveCount(0);
     await page.reload();
@@ -330,6 +331,73 @@ test.describe('with Your day', () => {
     await page.getByTestId('note-edit-save').click();
     await expect(field).toHaveCount(0);
     await expect(card(page, `${text} and what I just typed`)).toBeVisible();
+  });
+
+  test('an edit asks before it is dropped, however it is closed', async ({ page }) => {
+    const text = testMarker('note-discard');
+    await seed(text);
+    await openNotes(page);
+    const edit = card(page, text).getByTestId('note-edit');
+    const field = page.getByTestId('note-edit-body');
+    const dialog = page.getByTestId('note-edit-dialog');
+    const discard = page.getByTestId('confirm-dialog-confirm');
+
+    await edit.click();
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(field).toHaveCount(0);
+    await expect(edit).toBeFocused();
+
+    await edit.click();
+    await expect(field).toBeFocused();
+    await page.keyboard.type(' and more');
+    await expect(field).toHaveValue(`${text} and more`);
+    const closers = {
+      Escape: () => page.keyboard.press('Escape'),
+      'a click outside': () => page.mouse.click(5, 5),
+      '✕': () => dialog.locator('[data-slot="dialog-close"]').click(),
+      Cancel: () => page.getByTestId('note-edit-cancel').click(),
+    };
+    for (const [name, close] of Object.entries(closers)) {
+      await test.step(name, async () => {
+        await close();
+        await expect(discard).toBeVisible();
+        // The question goes and the edit stays.
+        await page.keyboard.press('Escape');
+        await expect(discard).toHaveCount(0);
+        await expect(field).toHaveValue(`${text} and more`);
+      });
+    }
+
+    await page.getByTestId('note-edit-cancel').click();
+    await discard.click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(edit).toBeFocused();
+    await edit.click();
+    await expect(field).toHaveValue(text);
+  });
+
+  test('an edit closed while it saves comes back if the save fails', async ({ page }) => {
+    const text = testMarker('note-edit-closed');
+    await seed(text);
+    await openNotes(page);
+    const writes = await holdWrites(page, 1);
+    const field = page.getByTestId('note-edit-body');
+
+    await card(page, text).getByTestId('note-edit').click();
+    await field.fill(`${text} edited`);
+    await page.keyboard.press('Control+Enter');
+    await expect.poll(() => writes.sent).toBe(1);
+    await page.getByTestId('note-edit-cancel').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    writes.release();
+    await expect(errorToast(page)).toHaveCount(1);
+    await expect(field).toHaveValue(`${text} edited`);
+    await expect(field).toBeFocused();
+
+    await page.keyboard.press('Control+Enter');
+    await expect(field).toHaveCount(0);
+    await expect(card(page, `${text} edited`)).toBeVisible();
   });
 
   test('a write that fails brings back its own note only', async ({ page }) => {
@@ -496,7 +564,7 @@ test.describe('with Your day', () => {
   test.describe('the note box', () => {
     const body = (page: Page) => page.getByTestId('quick-save-body');
     const submit = (page: Page) => page.getByTestId('quick-save-submit');
-    const problem = (page: Page) => page.getByTestId('quick-save-error');
+    const problem = (page: Page) => page.getByTestId('quick-save').getByRole('alert');
     const marked: string[] = [];
 
     function mark(name: string): string {
@@ -593,10 +661,40 @@ test.describe('with Your day', () => {
       await submit(page).click();
       await expect(card(page, `${marker} first`)).toBeVisible();
 
-      await page.getByTestId('quick-save-page').click();
+      // The page's own button would be a second one here.
+      await expect(page.getByTestId('quick-save-page')).toBeHidden();
+      await page.getByTestId('quick-save-bar').click();
       await body(page).fill(`${marker} second`);
       await page.keyboard.press('Control+Enter');
       await expect(page.getByTestId('note').first()).toContainText(`${marker} second`);
+    });
+
+    test('its field is the one of the edit dialog', async ({ page }) => {
+      const text = testMarker('note-field');
+      await seed(text);
+      const look = (field: Locator) =>
+        field.evaluate((element) => {
+          const { fontSize, height, resize, padding } = getComputedStyle(element);
+          return { fontSize, height, resize, padding };
+        });
+      for (const [viewport, fontSize] of [
+        [{ width: 1280, height: 900 }, '14px'],
+        [PHONE, '16px'],
+      ] as const) {
+        await page.setViewportSize(viewport);
+        await openNotes(page);
+        await page
+          .locator('[data-testid="quick-save-bar"], [data-testid="quick-save-page"]')
+          .filter({ visible: true })
+          .click();
+        const box = await look(body(page));
+        // Less than 16px and Safari zooms the page on a phone.
+        expect(box.fontSize).toBe(fontSize);
+        await page.getByTestId('quick-save-cancel').click();
+        await expect(body(page)).toHaveCount(0);
+        await card(page, text).getByTestId('note-edit').click();
+        expect(await look(page.getByTestId('note-edit-body'))).toEqual(box);
+      }
     });
 
     test('a failed save, closing and reloading all keep the text', async ({ page }) => {
@@ -608,7 +706,7 @@ test.describe('with Your day', () => {
       await expect(problem(page)).toBeVisible();
       await expect(body(page)).toHaveValue(marker);
 
-      await page.keyboard.press('Escape');
+      await page.getByTestId('quick-save-cancel').click();
       await expect(body(page)).toHaveCount(0);
       await page.unroute(SAVE_ENDPOINT);
       await openBox(page, ACCOUNT);
