@@ -19,19 +19,24 @@ import {
 } from '@repo/ui/components';
 import { createApiKey, revokeApiKey } from '@/app/(protected)/integrations/integrations-actions';
 import { CopyButton } from '@/components/copy-button';
+import { EmptyState } from '@/components/empty-state';
+import { SectionLoadError } from '@/components/section-load-error';
 import { TypeToConfirmDialog } from '@/components/type-to-confirm-dialog';
 import type { ApiKey } from '@/lib/api/api-keys';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 interface IntegrationsApiKeysProps {
-  initialKeys: ApiKey[];
+  // Null when the keys could not be read.
+  initialKeys: ApiKey[] | null;
 }
 
 export function IntegrationsApiKeys({ initialKeys }: IntegrationsApiKeysProps) {
   const fmt = useFormatters();
   const t = useTranslations('integrations');
 
-  const [keys, setKeys] = useState<ApiKey[]>(initialKeys);
+  const [keys, setKeys] = useState<ApiKey[] | null>(initialKeys);
+  // A failed read recovers when a later one brings the keys.
+  if (keys === null && initialKeys !== null) setKeys(initialKeys);
   const [createOpen, setCreateOpen] = useState(false);
   const [newKeyName, setNewKeyName] = useState('');
   const [creating, setCreating] = useState(false);
@@ -44,16 +49,17 @@ export function IntegrationsApiKeys({ initialKeys }: IntegrationsApiKeysProps) {
     try {
       const result = await createApiKey(newKeyName || null);
       setRawKey(result.rawKey);
-      setKeys((prev) => [
-        {
-          id: result.id,
-          name: result.name,
-          createdAt: new Date().toISOString(),
-          lastUsedAt: null,
-          isActive: true,
-        },
-        ...prev,
-      ]);
+      const created: ApiKey = {
+        id: result.id,
+        name: result.name,
+        createdAt: new Date().toISOString(),
+        lastUsedAt: null,
+        isActive: true,
+      };
+      // After a failed read the page's next one brings this key along with the others.
+      setKeys((prev) =>
+        prev === null || prev.some((key) => key.id === created.id) ? prev : [created, ...prev],
+      );
       toast.success(t('apiKeys.createSuccess'));
     } catch {
       toast.error(t('apiKeys.createError'));
@@ -79,7 +85,7 @@ export function IntegrationsApiKeys({ initialKeys }: IntegrationsApiKeysProps) {
     setRevoking(true);
     try {
       await revokeApiKey(revokeKey.id);
-      setKeys((prev) => prev.filter((k) => k.id !== revokeKey.id));
+      setKeys((prev) => prev && prev.filter((k) => k.id !== revokeKey.id));
       toast.success(t('apiKeys.revokeSuccess'));
       setRevokeKey(null);
     } catch {
@@ -152,7 +158,9 @@ export function IntegrationsApiKeys({ initialKeys }: IntegrationsApiKeysProps) {
         </Dialog>
       </div>
 
-      {keys.length > 0 ? (
+      {keys === null ? (
+        <SectionLoadError className="p-6 border border-dashed rounded-lg" />
+      ) : keys.length > 0 ? (
         <div className="flex flex-col gap-y-2">
           {keys.map((key) => (
             <div
@@ -185,8 +193,12 @@ export function IntegrationsApiKeys({ initialKeys }: IntegrationsApiKeysProps) {
           ))}
         </div>
       ) : (
-        <div className="flex items-center justify-center p-6 border border-dashed rounded-lg">
-          <p className="text-paragraph-sm text-muted-foreground">{t('apiKeys.empty')}</p>
+        <div className="border border-dashed rounded-lg">
+          <EmptyState
+            icon={KeyRound}
+            title={t('apiKeys.empty')}
+            description={t('apiKeys.emptyDescription')}
+          />
         </div>
       )}
 

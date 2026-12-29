@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { EmptyState } from '@/components/empty-state';
 import { SectionHeader } from '@/components/section-header';
+import { SectionLoadError } from '@/components/section-load-error';
 import type { ActivityEntry } from '@/lib/api/group-activity';
 import { isSharedDollarRate } from '@/lib/constants/dollar-rates';
 import { useFormatters } from '@/lib/i18n/formatters';
@@ -13,7 +14,8 @@ import { activityRow } from '@/lib/shared-activity';
 
 interface GroupActivitySectionProps {
   groupId: number;
-  entries: ActivityEntry[];
+  // Null when the trail could not be read.
+  entries: ActivityEntry[] | null;
 }
 
 /*
@@ -33,7 +35,9 @@ export function GroupActivitySection({ groupId, entries }: GroupActivitySectionP
   return (
     <div className="flex flex-col gap-y-4">
       <SectionHeader title={t('activity.title')} description={t('activity.description')} />
-      {entries.length === 0 ? (
+      {entries === null ? (
+        <SectionLoadError />
+      ) : entries.length === 0 ? (
         <EmptyState
           icon={History}
           title={t('activity.emptyTitle')}

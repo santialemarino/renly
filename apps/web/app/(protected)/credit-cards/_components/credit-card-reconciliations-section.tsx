@@ -1,8 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Info, Trash2 } from 'lucide-react';
+import { Info, Scale, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
@@ -22,7 +22,9 @@ import {
 import { ReconciliationDeleteDialog } from '@/app/(protected)/credit-cards/_components/reconciliation-delete-dialog';
 import { ReconciliationFormDialog } from '@/app/(protected)/credit-cards/_components/reconciliation-form-dialog';
 import { fetchStatements } from '@/app/(protected)/credit-cards/credit-card-actions';
+import { EmptyState } from '@/components/empty-state';
 import { MoneyFigure } from '@/components/money-figure';
+import { PagedListLoadError } from '@/components/paged-list-load-error';
 import { RowActionButton } from '@/components/row-action-button';
 import type { CardReconciliation, StatementPeriod } from '@/lib/api/card-reconciliations';
 import { ANIMATION_FAST, LOADING_DISPLAY_FLOOR_MS } from '@/lib/constants/animations';
@@ -44,17 +46,18 @@ export function CreditCardReconciliationsSection({
   const router = useRouter();
 
   // Per-bucket statement list, keyed by currency. Each list is loaded the first
-  // time its bucket is rendered (i.e. when the row is expanded).
+  // time its bucket is rendered (i.e. when the row is expanded). Null is a failed load.
   const [statementsByCurrency, setStatementsByCurrency] = useState<
-    Record<string, StatementPeriod[]>
+    Record<string, StatementPeriod[] | null>
   >({});
   const [loading, setLoading] = useState<Record<string, boolean>>({});
   const [fetched, setFetched] = useState(false);
   const [activeStatement, setActiveStatement] = useState<StatementPeriod | null>(null);
   const [deleteRec, setDeleteRec] = useState<CardReconciliation | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const loadAll = useCallback(async () => {
-    const next: Record<string, StatementPeriod[]> = {};
+    const next: Record<string, StatementPeriod[] | null> = {};
     const loadingFlags: Record<string, boolean> = {};
     bucketCurrencies.forEach((c) => {
       loadingFlags[c] = true;
@@ -67,7 +70,7 @@ export function CreditCardReconciliationsSection({
         try {
           next[currency] = await fetchStatements(cardId, currency);
         } catch {
-          next[currency] = [];
+          next[currency] = null;
         }
       }),
     );
@@ -88,6 +91,12 @@ export function CreditCardReconciliationsSection({
       loadAll();
     }
   }, [expanded, fetched, loadAll]);
+
+  // The retry unmounts the button it was clicked on, so focus waits on the panel rather than the body.
+  function handleRetry() {
+    panelRef.current?.focus({ preventScroll: true });
+    loadAll();
+  }
 
   function statusFor(statement: StatementPeriod): 'reconciled' | 'stale' | 'not_reconciled' {
     if (!statement.reconciliation) return 'not_reconciled';
@@ -111,15 +120,23 @@ export function CreditCardReconciliationsSection({
 
   return (
     <>
-      <div className="flex flex-col gap-y-4">
+      <div
+        ref={panelRef}
+        role="group"
+        aria-label={t('title')}
+        tabIndex={-1}
+        className="flex flex-col gap-y-4 outline-none"
+      >
         <div className="flex flex-col gap-y-0.5">
           <span className="text-paragraph-sm-medium">{t('title')}</span>
           <span className="text-paragraph-xs text-muted-foreground">{t('subtitle')}</span>
         </div>
 
         {bucketCurrencies.map((currency, index) => {
+          const failed = statementsByCurrency[currency] === null;
           const list = statementsByCurrency[currency] ?? [];
-          const isLoading = loading[currency];
+          // Loading from the first frame, so the panel never opens on an empty state it may not be in.
+          const isLoading = loading[currency] ?? !fetched;
           // Multi-bucket cards get a thin divider + extra top padding between buckets so the
           // boundary is visible without an explicit Separator component.
           const dividerClass = index > 0 ? 'pt-4 border-t border-border' : '';
@@ -129,7 +146,7 @@ export function CreditCardReconciliationsSection({
               <div className="flex items-center justify-between">
                 <span className="text-paragraph-xs-medium">{t('bucketLabel', { currency })}</span>
                 <span className="text-paragraph-xs text-muted-foreground">
-                  {isLoading ? t('loading') : lastReconciledLabel(list)}
+                  {isLoading ? t('loading') : !failed && lastReconciledLabel(list)}
                 </span>
               </div>
 
@@ -145,17 +162,18 @@ export function CreditCardReconciliationsSection({
                   >
                     {t('loading')}
                   </motion.p>
+                ) : failed ? (
+                  <PagedListLoadError key="error" onRetry={handleRetry} />
                 ) : list.length === 0 ? (
-                  <motion.p
+                  <motion.div
                     key="empty"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: ANIMATION_FAST }}
-                    className="text-paragraph-sm text-muted-foreground"
                   >
-                    {t('empty')}
-                  </motion.p>
+                    <EmptyState size="inline" icon={Scale} title={t('empty')} />
+                  </motion.div>
                 ) : (
                   <motion.div
                     key="table"

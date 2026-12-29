@@ -31,7 +31,8 @@ function buildDefaultCurrencies(settings: SettingsData | null): string | null {
 export default async function IntegrationsPage() {
   const t = await getTranslations('integrations');
   const [apiKeys, settings] = await Promise.all([
-    getApiKeys().catch(() => []),
+    // Null, not an empty list: the section must not say there are no keys when it could not read them.
+    getApiKeys().catch(() => null),
     getSettings().catch(() => null),
   ]);
 
