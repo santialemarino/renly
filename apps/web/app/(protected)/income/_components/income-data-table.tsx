@@ -29,6 +29,7 @@ import type { Account } from '@/lib/api/accounts';
 import type { IncomeEntry, IncomeListResponse, IncomeSortField } from '@/lib/api/income';
 import { useTableSort } from '@/lib/hooks/use-table-sort';
 import { useFormatters } from '@/lib/i18n/formatters';
+import type { ListEmptyKind } from '@/lib/list-empty';
 import { bySectionGroup, sectionedRows } from '@/lib/list-scope';
 import { isReconciliationOwned } from '@/lib/reconciliation';
 import { isSystemIncomeCategory } from '@/lib/utils/categories';
@@ -135,7 +136,8 @@ interface IncomeDataTableProps {
   supportedCurrencies?: string[];
   accounts?: Account[];
   activeCurrency?: string;
-  firstRun?: boolean;
+  // Why there are no rows, when there are none.
+  emptyKind: ListEmptyKind;
 }
 
 export function IncomeDataTable({
@@ -144,7 +146,7 @@ export function IncomeDataTable({
   supportedCurrencies,
   accounts,
   activeCurrency,
-  firstRun,
+  emptyKind,
 }: IncomeDataTableProps) {
   const t = useTranslations('income');
   const router = useRouter();
@@ -201,11 +203,10 @@ export function IncomeDataTable({
             {items.length === 0 ? (
               <TableEmptyRow
                 colSpan={5}
-                firstRun={firstRun}
+                kind={emptyKind}
                 icon={CircleDollarSign}
                 title={t('table.emptyTitle')}
                 description={t('table.emptyDescription')}
-                plain={t('table.empty')}
               />
             ) : (
               rendered.map((rendering) =>

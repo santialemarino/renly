@@ -77,6 +77,7 @@ function renderLedger(items: AccountMovement[]) {
   render(
     wrap(
       <AccountLedgerTable
+        emptyKind="none"
         accountId={7}
         data={{ items, total: items.length, page: 1, pageSize: 25, currency: 'ARS' }}
         filtered
@@ -151,21 +152,21 @@ describe('snapshot period return currency', () => {
     expect(screen.getAllByTestId('tooltip').map((el) => el.textContent)).toEqual([text, text]);
 
   it('names the base currency beside a value converted to another one', () => {
-    render(wrap(<SnapshotsGrid grid={grid('ARS')} currency="USD" />));
+    render(wrap(<SnapshotsGrid emptyKind="none" grid={grid('ARS')} currency="USD" />));
     // The row's own currency line, plus the suffix on the return.
     expect(screen.getAllByText('ARS')).toHaveLength(2);
     expectTooltips(tooltip('ARS'));
   });
 
   it('adds no suffix when the value is already in the base currency, but still says it', () => {
-    render(wrap(<SnapshotsGrid grid={grid('USD')} currency="USD" />));
+    render(wrap(<SnapshotsGrid emptyKind="none" grid={grid('USD')} currency="USD" />));
     expectTooltips(tooltip('USD'));
     // The row's own currency line is the only other "USD" on the grid.
     expect(screen.getAllByText('USD')).toHaveLength(1);
   });
 
   it('adds no suffix in original-currency mode', () => {
-    render(wrap(<SnapshotsGrid grid={grid('ARS')} currency={null} />));
+    render(wrap(<SnapshotsGrid emptyKind="none" grid={grid('ARS')} currency={null} />));
     expect(screen.getAllByText('ARS')).toHaveLength(1);
   });
 });

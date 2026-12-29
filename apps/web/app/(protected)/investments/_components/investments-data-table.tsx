@@ -27,6 +27,7 @@ import type {
 } from '@/lib/api/investments';
 import { usePendingRouter } from '@/lib/hooks/use-pending-router';
 import { useTableSort } from '@/lib/hooks/use-table-sort';
+import type { ListEmptyKind } from '@/lib/list-empty';
 import { bySectionPot, sectionedRows } from '@/lib/list-scope';
 
 // Whether the investment has any history: a snapshot or a transaction. Only one without can be deleted.
@@ -176,7 +177,8 @@ interface InvestmentsDataTableProps {
   collections: InvestmentCollection[];
   preferredCurrencies?: string[];
   supportedCurrencies?: string[];
-  firstRun?: boolean;
+  // Why there are no rows, when there are none.
+  emptyKind: ListEmptyKind;
 }
 
 export function InvestmentsDataTable({
@@ -184,7 +186,7 @@ export function InvestmentsDataTable({
   collections,
   preferredCurrencies,
   supportedCurrencies,
-  firstRun,
+  emptyKind,
 }: InvestmentsDataTableProps) {
   const t = useTranslations('investments');
   const router = useRouter();
@@ -268,11 +270,10 @@ export function InvestmentsDataTable({
             {items.length === 0 ? (
               <TableEmptyRow
                 colSpan={8}
-                firstRun={firstRun}
+                kind={emptyKind}
                 icon={Rows3}
                 title={t('table.emptyTitle')}
                 description={t('table.emptyDescription')}
-                plain={t('table.empty')}
               />
             ) : (
               rendered.map((entry) =>

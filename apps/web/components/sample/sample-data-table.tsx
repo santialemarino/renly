@@ -65,7 +65,10 @@ export function SampleDataTable<T extends { id: number }>({
 
   return (
     <div className="flex flex-col gap-y-3">
-      <div className="flex items-center justify-between p-3 gap-x-3 bg-brand/5 border border-brand/15 rounded-xl">
+      <div
+        data-testid="sample-banner"
+        className="flex items-center justify-between p-3 gap-x-3 bg-brand/5 border border-brand/15 rounded-xl"
+      >
         {/* mid-alt, not muted-foreground: on the banner's brand tint muted measured 4.2:1. */}
         <span className="flex items-center gap-x-2 text-paragraph-sm text-mid-alt">
           <Sparkles className="size-4 shrink-0 text-brand" />

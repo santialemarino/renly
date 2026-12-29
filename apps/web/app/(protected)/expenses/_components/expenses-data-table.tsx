@@ -37,6 +37,7 @@ import type { PaymentObligation } from '@/lib/api/payment-obligations';
 import type { Subscription } from '@/lib/api/subscriptions';
 import { useTableSort } from '@/lib/hooks/use-table-sort';
 import { useFormatters } from '@/lib/i18n/formatters';
+import type { ListEmptyKind } from '@/lib/list-empty';
 import { bySectionGroup, sectionedRows } from '@/lib/list-scope';
 import { isReconciliationOwned } from '@/lib/reconciliation';
 import { isSystemExpenseCategory } from '@/lib/utils/categories';
@@ -175,7 +176,8 @@ interface ExpensesDataTableProps {
   activeSubscriptions?: Subscription[];
   activeInstallments?: Installment[];
   activeCurrency?: string;
-  firstRun?: boolean;
+  // Why there are no rows, when there are none.
+  emptyKind: ListEmptyKind;
 }
 
 export function ExpensesDataTable({
@@ -188,7 +190,7 @@ export function ExpensesDataTable({
   activeSubscriptions,
   activeInstallments,
   activeCurrency,
-  firstRun,
+  emptyKind,
 }: ExpensesDataTableProps) {
   const t = useTranslations('expenses');
   const router = useRouter();
@@ -256,11 +258,10 @@ export function ExpensesDataTable({
             {items.length === 0 ? (
               <TableEmptyRow
                 colSpan={6}
-                firstRun={firstRun}
+                kind={emptyKind}
                 icon={Receipt}
                 title={t('table.emptyTitle')}
                 description={t('table.emptyDescription')}
-                plain={t('table.empty')}
               />
             ) : (
               rendered.map((entry) =>

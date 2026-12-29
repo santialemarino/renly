@@ -10,8 +10,8 @@ import { getSupportedCurrencies } from '@/lib/api/exchange-rates';
 import { getGroups } from '@/lib/api/groups';
 import { getPageSettings } from '@/lib/api/settings';
 import type { SortOrder } from '@/lib/api/types';
+import { hasActiveListFilters, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolveListScope } from '@/lib/list-scope';
-import { isFirstRunEmptyState } from '@/lib/onboarding';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
 export async function generateMetadata() {
@@ -68,10 +68,11 @@ export default async function AccountsPage({ searchParams }: AccountsPageProps) 
     ]);
   const preferredCurrencies = settings?.preferredCurrencies ?? undefined;
 
-  // Teach the empty state only during first-run (before onboarding is completed) and only when no
-  // filter is hiding existing rows — a returning user or a filtered-empty view gets the plain line.
-  const hasActiveFilters = !!params.search || params.show_archived === 'true' || scope !== 'all';
-  const firstRun = isFirstRunEmptyState(accounts.length === 0, hasActiveFilters, settings);
+  const emptyKind = resolveListEmptyKind({
+    total: accounts.length,
+    hasActiveFilters: hasActiveListFilters(params),
+    showArchived: params.show_archived === 'true',
+  });
 
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
@@ -99,7 +100,7 @@ export default async function AccountsPage({ searchParams }: AccountsPageProps) 
         allAccounts={allAccounts}
         preferredCurrencies={preferredCurrencies}
         supportedCurrencies={supportedCurrencies}
-        firstRun={firstRun}
+        emptyKind={emptyKind}
         timeZone={settings?.timezone ?? undefined}
       />
     </div>

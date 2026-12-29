@@ -18,6 +18,7 @@ import type { SortOrder } from '@/lib/api/types';
 import { sumCollectionTargets } from '@/lib/collection-targets';
 import { usePendingRouter } from '@/lib/hooks/use-pending-router';
 import { useFormatters } from '@/lib/i18n/formatters';
+import type { ListEmptyKind } from '@/lib/list-empty';
 
 type SortField = 'id' | 'name';
 
@@ -26,7 +27,8 @@ interface CollectionsDataTableProps {
   investments: { id: number; name: string }[];
   sortBy?: string;
   sortOrder?: SortOrder;
-  firstRun?: boolean;
+  // Why there are no rows, when there are none.
+  emptyKind: ListEmptyKind;
   // Every collection, unfiltered, whose targets an edit form adds its own to.
   targetCollections: InvestmentCollection[];
 }
@@ -36,7 +38,7 @@ export function CollectionsDataTable({
   investments,
   sortBy,
   sortOrder,
-  firstRun,
+  emptyKind,
   targetCollections,
 }: CollectionsDataTableProps) {
   const t = useTranslations('collections');
@@ -87,11 +89,10 @@ export function CollectionsDataTable({
         {collections.length === 0 ? (
           <TableEmptyRow
             colSpan={5}
-            firstRun={firstRun}
+            kind={emptyKind}
             icon={FolderOpen}
             title={t('table.emptyTitle')}
             description={t('table.emptyDescription')}
-            plain={t('table.empty')}
           />
         ) : (
           collections.map((collection) => (

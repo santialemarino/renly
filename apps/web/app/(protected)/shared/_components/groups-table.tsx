@@ -24,10 +24,9 @@ import type { Group } from '@/lib/api/groups';
 
 interface GroupsTableProps {
   groups: Group[];
-  firstRun?: boolean;
 }
 
-export function GroupsTable({ groups, firstRun }: GroupsTableProps) {
+export function GroupsTable({ groups }: GroupsTableProps) {
   const t = useTranslations('shared');
   const router = useRouter();
 
@@ -46,11 +45,10 @@ export function GroupsTable({ groups, firstRun }: GroupsTableProps) {
         {groups.length === 0 ? (
           <TableEmptyRow
             colSpan={5}
-            firstRun={firstRun}
+            kind="none"
             icon={Users}
             title={t('table.emptyTitle')}
             description={t('table.emptyDescription')}
-            plain={t('table.empty')}
           />
         ) : (
           groups.map((group) => (

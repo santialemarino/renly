@@ -14,8 +14,8 @@ import { getIncome } from '@/lib/api/income';
 import { getOnboardingStatus } from '@/lib/api/onboarding';
 import { getSettings } from '@/lib/api/settings';
 import { getFormatters } from '@/lib/i18n/formatters-server';
+import { hasActiveListFilters, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolveListScope, resolvePageParam } from '@/lib/list-scope';
-import { isFirstRunEmptyState } from '@/lib/onboarding';
 import { resolveActiveCurrency } from '@/lib/stores/currency-store';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
@@ -43,12 +43,13 @@ export default async function IncomePage({ searchParams }: IncomePageProps) {
   const cookieStore = await cookies();
 
   const scope = resolveListScope(params.scope);
+  const hasActiveFilters = hasActiveListFilters(params);
 
   /*
    * All at once, bar one: the table waits only for the settings it is priced in (request-memoized,
    * shared with the layout on a full load), and the first-run sample flag only for the table — it
-   * is read only when the table is empty, so a populated section never pays for it. Everything else
-   * starts at once.
+   * is read only when there is nothing yet, so a populated section never pays for it, and sample rows
+   * never pass for the results of a filter. Everything else starts at once.
    */
   const settingsRead = getSettings().catch(() => null);
   const incomeRead = settingsRead.then((pageSettings) =>
@@ -83,7 +84,7 @@ export default async function IncomePage({ searchParams }: IncomePageProps) {
     getGroups().catch(() => []),
     incomeRead,
     incomeRead.then(async (income) =>
-      income.items.length === 0
+      resolveListEmptyKind({ total: income.total, hasActiveFilters }) === 'none'
         ? ((await getOnboardingStatus().catch(() => null))?.sampleIncome ?? false)
         : false,
     ),
@@ -91,15 +92,7 @@ export default async function IncomePage({ searchParams }: IncomePageProps) {
   const preferredCurrencies = settings?.preferredCurrencies ?? undefined;
   const currency = resolveActiveCurrency(cookieStore, settings);
 
-  // Once the sample is retired, a still-onboarding user gets the teaching empty state (the fallback
-  // that keeps this page consistent with the other list pages); a filtered-empty view stays plain.
-  const hasActiveFilters =
-    !!params.search ||
-    !!params.category ||
-    !!params.date_from ||
-    !!params.date_to ||
-    scope !== 'all';
-  const firstRun = isFirstRunEmptyState(data.items.length === 0, hasActiveFilters, settings);
+  const emptyKind = resolveListEmptyKind({ total: data.total, hasActiveFilters });
 
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
@@ -130,7 +123,7 @@ export default async function IncomePage({ searchParams }: IncomePageProps) {
           supportedCurrencies={supportedCurrencies}
           accounts={accounts}
           activeCurrency={currency}
-          firstRun={firstRun}
+          emptyKind={emptyKind}
         />
       )}
     </div>

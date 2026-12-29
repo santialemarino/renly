@@ -135,7 +135,7 @@ const GRID: SnapshotGridResponse = {
 function renderGrid(locale: 'en' | 'es' = 'en') {
   return render(
     <NextIntlClientProvider locale={locale} messages={locale === 'en' ? en : es} timeZone="UTC">
-      <SnapshotsGrid grid={GRID} currency="USD" />
+      <SnapshotsGrid grid={GRID} currency="USD" emptyKind="none" />
     </NextIntlClientProvider>,
   );
 }
