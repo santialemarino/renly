@@ -20,6 +20,7 @@ import { cn } from '@repo/ui/lib';
 import { PillToggleGroup } from '@/components/pill-toggle-group';
 import { ANIMATION_DEFAULT } from '@/lib/constants/animations';
 import { PERIOD_PRESETS, type PeriodPreset } from '@/lib/constants/period-presets';
+import { useOptimisticPick } from '@/lib/hooks/use-optimistic-pick';
 import { usePendingRouter } from '@/lib/hooks/use-pending-router';
 import { getDateFnsLocale } from '@/lib/i18n/locales';
 import { formatPresetLabel } from '@/lib/utils/period-presets';
@@ -50,8 +51,10 @@ export function DashboardPeriodPicker({
   const currentPeriod = searchParams.get('period');
   const currentStartDate = searchParams.get('start_date');
   const currentEndDate = searchParams.get('end_date');
-  const isCustom = !!(currentStartDate && currentEndDate) && !currentPeriod;
-  const activePreset = currentPeriod ?? (isCustom ? null : 'all');
+  // The preset in the URL, or none for a custom range; a preset just picked shows from the click.
+  const urlPreset = currentPeriod ?? (currentStartDate && currentEndDate ? null : 'all');
+  const [activePreset, pickPreset] = useOptimisticPick(urlPreset, handlePresetChange);
+  const isCustom = activePreset === null;
 
   const [calendarOpen, setCalendarOpen] = useState(false);
   // Parse as local midnight — a bare YYYY-MM-DD parses as UTC midnight and renders the
@@ -74,7 +77,7 @@ export function DashboardPeriodPicker({
     router.push(`${routePath}?${qs.toString()}`, { scroll: false });
   }
 
-  function handlePresetChange(value: string) {
+  function handlePresetChange(value: string | null) {
     if (!value) return;
     if (value === 'all') {
       navigate({ period: null, start_date: null, end_date: null });
@@ -110,7 +113,7 @@ export function DashboardPeriodPicker({
               }),
             }))}
             value={activePreset ?? ''}
-            onValueChange={handlePresetChange}
+            onValueChange={pickPreset}
             itemClassName="flex-1"
             className="w-full"
           />

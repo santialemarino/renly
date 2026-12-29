@@ -1,7 +1,14 @@
 'use client';
 
+import { useId } from 'react';
+
 import { ToggleGroup, ToggleGroupItem } from '@repo/ui/components';
 import { cn } from '@repo/ui/lib';
+import { SlidingFill, SlidingLabel } from '@/components/sliding-fill';
+import { ANIMATION_SLIDE } from '@/lib/constants/animations';
+
+// More than half an option's height, so its ends are round.
+const ROUND_RADIUS = 9999;
 
 interface PillToggleGroupItem {
   value: string;
@@ -22,13 +29,13 @@ interface PillToggleGroupProps {
 }
 
 /*
- * Brand-filled pill-style toggle group used across the dashboard (period picker, distribution, currency).
+ * Pill-style toggle group used across the dashboard (period picker, distribution, currency), with one
+ * brand fill that slides to the option picked (`SlidingFill`). A caller whose value comes back through
+ * the URL passes the one from `useOptimisticPick`, so the slide starts on the click.
  *
- * `shrink-0` is load-bearing. The root needs `overflow-hidden` to clip the items' backgrounds to the
- * pill, and an element with `overflow` other than visible has an automatic minimum size of ZERO in a
- * flex row — so beside a title in a card header the group shrank below its own labels and cut them
- * off mid-word ("Por colección" lost 19px at 390px). Not shrinking, the labels always show whole and
- * the row around it has to make room, which is the layout's job and not the control's.
+ * `shrink-0` is load-bearing: beside a title in a card header the labels always show whole, and the row
+ * around the group makes room, which is the layout's job and not the control's. Nothing here clips
+ * either, so an option's focus line shows whole.
  */
 export function PillToggleGroup({
   items,
@@ -39,6 +46,8 @@ export function PillToggleGroup({
   itemClassName,
   className,
 }: PillToggleGroupProps) {
+  const fillGroup = useId();
+
   return (
     <ToggleGroup
       type="single"
@@ -48,8 +57,10 @@ export function PillToggleGroup({
       aria-label={ariaLabel}
       variant="outline"
       size="sm"
+      // In spacing units: 2px between options. Not 0, which joins them into one square-edged strip.
+      spacing={0.5}
       className={cn(
-        'shrink-0 border border-border bg-white rounded-full overflow-hidden shadow-xs',
+        'isolate shrink-0 p-0.5 bg-background border border-border rounded-full data-[size=sm]:rounded-full shadow-xs',
         className,
       )}
     >
@@ -57,12 +68,18 @@ export function PillToggleGroup({
         <ToggleGroupItem
           key={item.value}
           value={item.value}
+          style={{ transitionDuration: `${ANIMATION_SLIDE}s` }}
           className={cn(
-            'border-0 data-[state=on]:bg-brand data-[state=on]:text-brand-foreground transition-all duration-200 outline-none focus-visible:focus-line-inset',
+            'relative h-7 px-2.5 border-0 rounded-full shadow-none outline-none data-[state=on]:bg-transparent data-[state=on]:text-brand-foreground transition-[color,background-color,box-shadow]',
+            // Unstacked while focused, so the fill arriving in it still passes under the other labels.
+            'focus:z-auto focus-visible:z-auto focus-visible:focus-line data-[state=on]:focus-visible:ring-3 data-[state=on]:focus-visible:ring-brand/50',
             itemClassName,
           )}
         >
-          {item.label}
+          {item.value === value && (
+            <SlidingFill group={fillGroup} value={value} radius={ROUND_RADIUS} />
+          )}
+          <SlidingLabel>{item.label}</SlidingLabel>
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

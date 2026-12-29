@@ -1,8 +1,16 @@
 'use client';
 
+import { useId } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
 import { Pill } from '@repo/ui/components';
+import { cn } from '@repo/ui/lib';
+import { SlidingFill, SlidingLabel } from '@/components/sliding-fill';
+import { ANIMATION_SLIDE } from '@/lib/constants/animations';
+import { useOptimisticPick } from '@/lib/hooks/use-optimistic-pick';
+
+// The pill's own corner (`rounded-md`), for the fill that slides between them.
+const PILL_RADIUS = 6;
 
 interface SegmentedPillsProps<T extends string> {
   value: T;
@@ -25,7 +33,10 @@ interface SegmentedPillsProps<T extends string> {
  *
  * Every one of these FILTERS, and none of them is a mode: the selection lives in the URL, where it is
  * visible and gone on the next visit, rather than in remembered state that could quietly narrow a page
- * somebody then misreads as the whole.
+ * somebody then misreads as the whole. The URL answers a moment after the click, so the control shows
+ * the option picked at once (`useOptimisticPick`) and one brand fill slides to it (`SlidingFill`).
+ *
+ * 36px tall in all, like the fields and dropdowns it shares a toolbar with.
  */
 export function SegmentedPills<T extends string>({
   value,
@@ -35,25 +46,43 @@ export function SegmentedPills<T extends string>({
   labelFor,
   iconFor,
 }: SegmentedPillsProps<T>) {
+  const fillGroup = useId();
+  const [shown, pick] = useOptimisticPick(value, onChange);
+
   return (
     <div
-      className="flex min-w-fit items-center p-0.5 bg-background border border-border rounded-md shadow-xs"
+      className="isolate flex h-9 min-w-fit items-center p-0.5 bg-background border border-border rounded-lg shadow-xs"
       role="group"
       aria-label={label}
     >
       {options.map((option) => {
-        const active = value === option;
+        const active = shown === option;
         const Icon = iconFor?.(option);
         return (
           <Pill
             key={option}
             active={active}
             aria-pressed={active}
-            onClick={() => onChange(option)}
-            className="h-8 px-2.5 border-0 shadow-none active:animate-pulse-scale text-paragraph-sm"
+            onClick={() => pick(option)}
+            style={{ transitionDuration: `${ANIMATION_SLIDE}s` }}
+            className={cn(
+              'group/pill relative h-full px-2.5 border-0 bg-transparent shadow-none active:animate-pulse-scale text-paragraph-sm',
+              // Selected, the fill is the pill's colour, and focus keeps the brand button's ring.
+              active ? 'hover:bg-transparent' : 'focus-visible:focus-line',
+            )}
           >
-            {Icon && <Icon className="size-3.5" />}
-            {labelFor(option)}
+            {active && (
+              <SlidingFill
+                group={fillGroup}
+                value={shown}
+                radius={PILL_RADIUS}
+                className="transition-colors duration-200 group-hover/pill:bg-brand-hover"
+              />
+            )}
+            <SlidingLabel>
+              {Icon && <Icon className="size-3.5" />}
+              {labelFor(option)}
+            </SlidingLabel>
           </Pill>
         );
       })}

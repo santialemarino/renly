@@ -86,7 +86,7 @@ export function CurrencySwitcher({
       }))}
       value={activeCurrency}
       onValueChange={handleChange}
-      itemClassName="flex-1 text-paragraph-xs font-mono"
+      itemClassName="flex-1 px-1.5 text-paragraph-xs font-mono"
       className="w-full border-brand-border-subtle shadow-none"
     />
   );
