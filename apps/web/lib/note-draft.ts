@@ -4,7 +4,7 @@
  * One slot per user in localStorage, shared by every tab: the text, and the last attempt to save it that
  * nobody confirmed. An attempt's id belongs to one exact text and is made when that text is sent. The same
  * text sent again, even after a reload or from another tab, goes under the same id, so it is stored once.
- * Any other text gets a new id: the API never changes a note it already has, so an attempt that arrived
+ * Any other text gets a new id, and so does the same one typed again after the box was emptied: the API never changes a note it already has, so an attempt that arrived
  * without our knowing, or arrives late, costs an extra note at worst and never a text.
  */
 
@@ -119,12 +119,16 @@ export function createNoteDraftStore(userId: string) {
     set({ ...slot, kept: true });
   }
 
-  // Keeps the text as typed. NUL is dropped, as the API can't store it.
-  function write(body: string) {
+  /*
+   * Keeps the text as typed. NUL is dropped, as the API can't store it. Emptying the box lets go of the last
+   * attempt, so the same words typed later are a new note.
+   */
+  function write(typed: string) {
     const slot = readSlot(key);
+    const body = typed.replaceAll('\0', '');
     put({
-      body: body.replaceAll('\0', ''),
-      sent: ((state.kept && slot) || state).sent,
+      body,
+      sent: asStored(body) ? ((state.kept && slot) || state).sent : null,
       logout: slot?.logout || state.logout,
     });
   }

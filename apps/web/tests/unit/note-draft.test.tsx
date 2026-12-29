@@ -72,6 +72,16 @@ describe('an id belongs to one exact text', () => {
     expect(send(tab, 'milk').clientId).not.toBe(first.clientId);
   });
 
+  it('the same words after the box was emptied are a new note', () => {
+    for (const blank of ['', ' \n', '\0']) {
+      const tab = openTab();
+      const first = send(tab, 'milk');
+      tab.write(blank);
+      expect(tab.get().sent).toBeNull();
+      expect(send(tab, 'milk').clientId).not.toBe(first.clientId);
+    }
+  });
+
   it('sends nothing when there is nothing to send', () => {
     const tab = openTab();
     expect(tab.take()).toBeNull();
