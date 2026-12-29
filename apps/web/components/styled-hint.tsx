@@ -116,6 +116,8 @@ export function StyledHint({
           exit={{ opacity: 0, height: 0 }}
           transition={{ duration: ANIMATION_DEFAULT }}
           style={{ overflow: 'hidden', marginTop: -parentGap }}
+          // DismissableHint's script may have set `hidden` on it before React arrives.
+          suppressHydrationWarning
         >
           {content}
         </motion.div>
