@@ -1,0 +1,224 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+import { waitForHydration } from './helpers/hydration';
+
+/*
+ * The brand fill of the segmented controls: it slides to the option picked, starting on the click and
+ * not when the page answers. The slowness is made here, by holding the navigation's request in the
+ * browser, so the test never depends on a slow machine.
+ */
+
+// Route literals mirror apps/web/config/routes.ts, like every spec's.
+const SNAPSHOTS = '/snapshots';
+const DASHBOARD = '/dashboard';
+const LOCALIZATION = '/localization';
+const DESKTOP = { width: 1280, height: 800 };
+const HINT_KEY = 'currency-hint-dismissed';
+
+const fillIn = (group: Locator) => group.getByTestId('sliding-fill');
+const box = async (locator: Locator) => {
+  const found = await locator.boundingBox();
+  if (!found) throw new Error('not on screen');
+  return found;
+};
+
+// Holds every request that carries `param`, until released.
+async function holdNavigation(page: Page, param: string) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let seen = 0;
+  await page.route(
+    (url) => url.searchParams.has(param),
+    async (route) => {
+      seen += 1;
+      await held;
+      await route.continue();
+    },
+  );
+  return { release, seen: () => seen };
+}
+
+// Records where the fill's left edge is on every frame, from now on.
+async function recordFill(group: Locator) {
+  await group.evaluate((element) => {
+    const lefts: number[] = [];
+    (window as unknown as { fillLefts: number[] }).fillLefts = lefts;
+    const sample = () => {
+      const fill = element.querySelector('[data-testid="sliding-fill"]');
+      if (fill) lefts.push(Math.round(fill.getBoundingClientRect().left * 10) / 10);
+      requestAnimationFrame(sample);
+    };
+    sample();
+  });
+  return () =>
+    group.evaluate(() => (window as unknown as { fillLefts: number[] }).fillLefts.slice());
+}
+
+const strictlyBetween = (values: number[], a: number, b: number) =>
+  values.filter((left) => left > Math.min(a, b) + 1 && left < Math.max(a, b) - 1);
+
+// The snapshots interval; the scope filter sits before it for an account that is in a group.
+const INTERVAL_PILLS = 'main [role="group"]:has(button[aria-pressed]) >> nth=-1';
+
+test.describe('the sliding fill (signed in)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+  });
+
+  // The page, the control on it, the parameter its navigation carries.
+  const URL_CONTROLS = [
+    ['the square pills', SNAPSHOTS, INTERVAL_PILLS, 'interval'],
+    [
+      'the round toggle',
+      DASHBOARD,
+      '[data-testid="dashboard-period-picker"] [data-slot="toggle-group"]',
+      'period',
+    ],
+  ] as const;
+
+  for (const [name, route, selector, param] of URL_CONTROLS) {
+    test(`${name}: slides on the click, before the page answers`, async ({ page }) => {
+      await page.goto(route);
+      const group = page.locator(selector).first();
+      const options = group.locator('button');
+      await waitForHydration(options.first());
+      const fill = fillIn(group);
+      await expect(fill).toHaveCount(1);
+      const start = await box(fill);
+      // An option that is not the one selected.
+      const target = group.locator('[aria-pressed="false"], [data-state="off"]').first();
+      const goal = await box(target);
+      const picked = options.filter({ hasText: (await target.innerText()).trim() }).first();
+      expect(Math.abs(goal.x - start.x)).toBeGreaterThan(10);
+
+      const navigation = await holdNavigation(page, param);
+      const lefts = await recordFill(group);
+      await picked.click();
+      // In place on the picked option while the page is still held.
+      await expect.poll(async () => (await box(fill)).x).toBeCloseTo(goal.x, 0);
+      expect((await box(fill)).width).toBeCloseTo(goal.width, 0);
+      await expect.poll(navigation.seen).toBeGreaterThan(0);
+      expect(new URL(page.url()).searchParams.has(param)).toBe(false);
+      expect(strictlyBetween(await lefts(), start.x, goal.x).length).toBeGreaterThan(1);
+
+      navigation.release();
+      await expect(page).toHaveURL(new RegExp(`${param}=`));
+      expect((await box(fill)).x).toBeCloseTo(goal.x, 0);
+    });
+  }
+
+  test('does not animate when the page first shows it', async ({ page }) => {
+    await page.addInitScript(() => {
+      const lefts: number[] = [];
+      (window as unknown as { fillLefts: number[] }).fillLefts = lefts;
+      const sample = () => {
+        const fill = document.querySelector('main [data-testid="sliding-fill"]');
+        if (fill) lefts.push(fill.getBoundingClientRect().left);
+        requestAnimationFrame(sample);
+      };
+      sample();
+    });
+    await page.goto(`${SNAPSHOTS}?interval=weekly`);
+    const group = page.locator(INTERVAL_PILLS);
+    await waitForHydration(group.locator('button').first());
+    await page.waitForTimeout(400);
+    const lefts = await page.evaluate(
+      () => (window as unknown as { fillLefts: number[] }).fillLefts,
+    );
+    expect(lefts.length).toBeGreaterThan(5);
+    expect(new Set(lefts).size).toBe(1);
+  });
+
+  test('stays on its option when the control changes size', async ({ page }) => {
+    await page.goto(DASHBOARD);
+    const group = page.locator(
+      '[data-testid="dashboard-period-picker"] [data-slot="toggle-group"]',
+    );
+    const selected = group.locator('[data-state="on"]');
+    await waitForHydration(selected);
+    const before = await box(selected);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(async () => Math.abs((await box(selected)).x - before.x)).toBeGreaterThan(10);
+    const [fill, option] = [await box(fillIn(group)), await box(selected)];
+    expect(fill.x).toBeCloseTo(option.x, 0);
+    expect(fill.width).toBeCloseTo(option.width, 0);
+  });
+
+  test('is as tall as the filters beside it', async ({ page }) => {
+    await page.goto(SNAPSHOTS);
+    const pills = page.locator(INTERVAL_PILLS);
+    expect((await box(pills)).height).toBe(36);
+    expect((await box(page.getByTestId('filter-combobox-trigger').first())).height).toBe(36);
+  });
+
+  test.describe('reduced motion', () => {
+    test.use({ contextOptions: { reducedMotion: 'reduce' } });
+
+    test('moves at once', async ({ page }) => {
+      await page.goto(LOCALIZATION);
+      const group = page.locator('main [data-slot="toggle-group"]').first();
+      await waitForHydration(group.locator('button').first());
+      const start = await box(fillIn(group));
+      const target = group.locator('[data-state="off"]').first();
+      const goal = await box(target);
+      const lefts = await recordFill(group);
+      await target.click();
+      await expect.poll(async () => (await box(fillIn(group))).x).toBeCloseTo(goal.x, 0);
+      await page.waitForTimeout(300);
+      expect(strictlyBetween(await lefts(), start.x, goal.x)).toEqual([]);
+    });
+  });
+});
+
+test.describe('a dismissable hint arrives with the page (signed in)', () => {
+  const hint = `[data-testid="hint-${HINT_KEY}"]`;
+
+  // Records, on every frame from the first, the hint's height and where the page's last cards sit.
+  async function recordFrames(page: Page, dismissed: boolean) {
+    await page.addInitScript(
+      ({ key, value, selector }) => {
+        if (value) localStorage.setItem(key, 'true');
+        else localStorage.removeItem(key);
+        const frames: { hint: number; below: number }[] = [];
+        (window as unknown as { hintFrames: typeof frames }).hintFrames = frames;
+        const sample = () => {
+          const below = document.querySelector('main a:has(> [data-slot="card"])');
+          if (below)
+            frames.push({
+              hint: document.querySelector(selector)?.getBoundingClientRect().height ?? 0,
+              below: below.getBoundingClientRect().top,
+            });
+          requestAnimationFrame(sample);
+        };
+        sample();
+      },
+      { key: HINT_KEY, value: dismissed, selector: hint },
+    );
+    await page.goto(DASHBOARD);
+    await waitForHydration(page.getByTestId('dashboard-period-picker').locator('button').first());
+    await page.waitForTimeout(500);
+    return page.evaluate(
+      () => (window as unknown as { hintFrames: { hint: number; below: number }[] }).hintFrames,
+    );
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+  });
+
+  test('at its full height from the first frame, moving nothing', async ({ page }) => {
+    const frames = await recordFrames(page, false);
+    expect(frames.length).toBeGreaterThan(5);
+    expect(frames[0]?.hint).toBeGreaterThan(20);
+    expect(new Set(frames.map(({ hint: height }) => height)).size).toBe(1);
+    expect(new Set(frames.map(({ below }) => below)).size).toBe(1);
+  });
+
+  test('and never shows for someone who dismissed it', async ({ page }) => {
+    const frames = await recordFrames(page, true);
+    expect(frames.length).toBeGreaterThan(5);
+    expect(frames.filter(({ hint: height }) => height > 0)).toEqual([]);
+    expect(new Set(frames.map(({ below }) => below)).size).toBe(1);
+    await expect(page.locator(hint)).toHaveCount(0);
+  });
+});

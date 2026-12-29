@@ -34,6 +34,7 @@ The **Base conventions** apply to BOTH. **App motion** and **Public motion** lay
 - **in-page anchor navigation** (a table of contents, a "jump to" list) — scroll **smoothly** to the target, never a hard jump. Render the links as plain `<a href="#id">` (NOT a Next `<Link>`, which intercepts the click and fights the scroll) and put the shared `useSmoothScrollToHash()` hook (`apps/web/lib/hooks/`) as a delegated `onClick` on the links' container: it calls `scrollIntoView({ behavior: 'smooth', block: 'start' })`, honors reduced motion (an explicit `'instant'` jump), updates the URL hash via `replaceState`, and moves focus to the target so keyboard/screen-reader users continue from the section, not the link. Give each scroll target a `scroll-mt-*` so it lands clear of the sticky header. Reuse the hook — never hand-roll `scrollIntoView` / a global `scroll-behavior: smooth` (the latter also animates Next's scroll-to-top on every route change) per page.
 - **hover** — pair EVERY hover with a matching focus-visible (keyboard parity). `transition-colors` for color, `transition-all duration-200` for scale, `transition-[border-color,box-shadow]` for inputs. Don't signal interactivity with color alone (add scale/shape/underline). An icon inside an interactive element animates on the element's hover via `group-hover` — e.g. a small rotate, like the sidebar nav items — paired with the focus-bump (`group-focus-visible/<name>:animate-…`).
 - **a toggle that saves on its own** (its click IS the save) — flips at once and stays interactive while it saves; never `disabled` while its write is in flight. Build it on `useAutosaveToggles` (`apps/web/lib/hooks/`), which coalesces a burst into one write and rolls the control back on a failure — see web-components-pages.
+- **a segmented control** (one of a few options, always one picked) is `SegmentedPills` (square, a toolbar filter, 36px like the fields beside it) or `PillToggleGroup` (round) — never hand-built. One brand fill **slides** to the option picked (`SlidingFill`, `apps/web/components/sliding-fill.tsx`: a shared `layoutId` inside the selected option, so nothing is measured and nothing animates on first paint; `ANIMATION_SLIDE`), its label changing colour with it, and it starts **on the click**. When the value comes back through the URL, that takes `useOptimisticPick` (`apps/web/lib/hooks/`), which shows the pick until the navigation lands; `SegmentedPills` does it itself, a `PillToggleGroup` caller passes the hook's value. Options carry no z-index or transform at rest, or the fill passes over their labels. `sliding-fill.auth.spec.ts` holds the navigation and watches the fill move.
 - **active / pressed** — give pressed feedback where it reads: `active:bg-<token>` (buttons already do this) or `active:scale-95` / `animate-pulse-scale` for toggles.
 - **disabled** — `disabled:opacity-50 disabled:pointer-events-none` (button base); non-disabled buttons / `[role=button]` get `cursor-pointer` (base rule in `index.css`).
 
@@ -54,13 +55,14 @@ The **Base conventions** apply to BOTH. **App motion** and **Public motion** lay
 ### Motion stack & timing
 
 - Library: **`motion/react`** (`import { motion, AnimatePresence, LayoutGroup } from 'motion/react'`) — not framer-motion.
-- Durations from `apps/web/lib/constants/animations.ts`: `ANIMATION_FAST` 0.15 / `ANIMATION_DEFAULT` 0.25 / `ANIMATION_SLOW` 0.5. **Never hardcode a duration** — add a shared constant if you need a new one.
+- Durations from `apps/web/lib/constants/animations.ts`: `ANIMATION_FAST` 0.15 / `ANIMATION_SLIDE` 0.22 (with `EASE_SLIDE`) / `ANIMATION_DEFAULT` 0.25 / `ANIMATION_SLOW` 0.5. **Never hardcode a duration** — add a shared constant if you need a new one.
 
 ### No layout shift (hard rule)
 
 - Micro-interactions animate **transform + opacity only**.
 - Reflowing siblings → `motion`'s `layout` prop + `AnimatePresence mode="popLayout"` (+ a negative margin to absorb the gap). Height reveal → `height: 0 ↔ 'auto'` + `overflow: hidden` + `initial={false}` (so it doesn't animate on mount).
 - Toggling an icon between states → stack both in one grid cell (`col-start-1 row-start-1`) and crossfade with `scale-0/opacity-0` (password eye, sort icons) — never reflow.
+- **What the page opens with is in place from the first paint.** A hint never grows in after load and pushes the page down: `DismissableHint` / `ConceptHint` are in the server's HTML, and an inline script hides one this browser dismissed before it paints. State only the browser knows (localStorage) is read with `useSyncExternalStore`, never by starting hidden and revealing in an effect.
 - Reserve space for conditional content; use fixed icon sizes (`size-4`).
 
 ### Open / close — both directions
