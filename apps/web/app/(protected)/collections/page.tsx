@@ -9,7 +9,7 @@ import { getSettings } from '@/lib/api/settings';
 import { sumCollectionTargets } from '@/lib/collection-targets';
 import { API_MAX_PAGE_SIZE } from '@/lib/constants/api-constants';
 import { ENV_COLLECTION_WARNING_PCT, ENV_MAX_COLLECTIONS } from '@/lib/constants/collections';
-import { hasActiveListFilters, resolveListEmptyKind } from '@/lib/list-empty';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
 export async function generateMetadata() {
@@ -61,6 +61,7 @@ export default async function CollectionsPage({ searchParams }: CollectionsPageP
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <CollectionsToolbar
+        blank={isListBlank(emptyKind)}
         investments={investments}
         collectionCount={(allCollections ?? collections).length}
         maxCollections={maxCollections}

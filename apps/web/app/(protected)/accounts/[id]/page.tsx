@@ -10,7 +10,7 @@ import { ROUTES } from '@/config/routes';
 import { getAccountMovements } from '@/lib/api/account-movements';
 import { getAccount } from '@/lib/api/accounts';
 import { MOVEMENT_KINDS, type MovementKind } from '@/lib/constants/accounts';
-import { hasActiveListFilters, resolveListEmptyKind } from '@/lib/list-empty';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolvePageParam } from '@/lib/list-scope';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
@@ -68,7 +68,7 @@ export default async function AccountLedgerPage({ params, searchParams }: Accoun
         {t('ledger.back')}
       </InlineLink>
       <AccountLedgerHeader account={account} />
-      <AccountLedgerToolbar accountId={accountId} kind={kind} />
+      {!isListBlank(emptyKind) && <AccountLedgerToolbar accountId={accountId} kind={kind} />}
       <AccountLedgerTable
         accountId={accountId}
         data={movements}

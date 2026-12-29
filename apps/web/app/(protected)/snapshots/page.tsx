@@ -13,7 +13,7 @@ import { getGroups } from '@/lib/api/groups';
 import { getSettings, type SettingsData } from '@/lib/api/settings';
 import { getSnapshotGrid } from '@/lib/api/snapshots';
 import { getFormatters } from '@/lib/i18n/formatters-server';
-import { hasActiveListFilters, resolveListEmptyKind } from '@/lib/list-empty';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolveGridInterval, resolveListScope } from '@/lib/list-scope';
 import {
   ACTIVE_CURRENCY_COOKIE,
@@ -108,12 +108,14 @@ export default async function SnapshotsPage({ searchParams }: SnapshotsPageProps
       collection_ids: collectionIds?.map(String),
     }),
   });
+  // Nothing in this toolbar acts on an empty grid, prices included, so the whole row goes.
+  const blank = isListBlank(emptyKind);
 
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <DismissableCurrencyHint show={!!currency} />
-      <SnapshotsToolbar collections={collections} showScope={groups.length > 0} />
+      <DismissableCurrencyHint show={!!currency && !blank} />
+      {!blank && <SnapshotsToolbar collections={collections} showScope={groups.length > 0} />}
       {/*
        * An investment whose currency has no stored rate is EXCLUDED from the grid entirely, and the
        * API has reported which ones since Phase 3 — this page had never rendered it, so such a

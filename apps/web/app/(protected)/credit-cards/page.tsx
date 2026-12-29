@@ -7,7 +7,7 @@ import { getAccounts } from '@/lib/api/accounts';
 import { getCreditCards } from '@/lib/api/credit-cards';
 import { getLatestRates, getSupportedCurrencies } from '@/lib/api/exchange-rates';
 import { getSettings } from '@/lib/api/settings';
-import { hasActiveListFilters, resolveListEmptyKind } from '@/lib/list-empty';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 import { rateDateForPair, rateForPair } from '@/lib/utils/settlement-rate';
 
@@ -76,6 +76,7 @@ export default async function CreditCardsPage({ searchParams }: CreditCardsPageP
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <CreditCardsToolbar
+        blank={isListBlank(emptyKind)}
         preferredCurrencies={preferredCurrencies}
         supportedCurrencies={supportedCurrencies}
         accounts={accounts}

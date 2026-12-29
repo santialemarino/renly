@@ -20,6 +20,8 @@ import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigat
 import { resolveListScope } from '@/lib/list-scope';
 
 interface IncomeToolbarProps {
+  // The list holds nothing at all, so there is nothing to search or filter.
+  blank: boolean;
   // Whether the caller belongs to any group at all — the one signal that turns the scope filter on,
   // so a solo user (every public user at launch) sees no added control.
   showScope?: boolean;
@@ -33,6 +35,7 @@ interface IncomeToolbarProps {
 }
 
 export function IncomeToolbar({
+  blank,
   showScope,
   preferredCurrencies,
   supportedCurrencies,
@@ -89,6 +92,7 @@ export function IncomeToolbar({
   return (
     <EntityListToolbar
       route={ROUTES.income}
+      blank={blank}
       resetPage
       searchPlaceholder={t('toolbar.searchPlaceholder')}
       addLabel={t('toolbar.addIncome')}

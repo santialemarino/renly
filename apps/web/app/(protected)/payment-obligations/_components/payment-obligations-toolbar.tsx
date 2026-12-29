@@ -11,6 +11,8 @@ import type { Account } from '@/lib/api/accounts';
 import type { CreditCard } from '@/lib/api/credit-cards';
 
 interface PaymentObligationsToolbarProps {
+  // The list holds nothing at all, so there is nothing to search or filter.
+  blank: boolean;
   preferredCurrencies?: string[];
   supportedCurrencies?: string[];
   creditCards?: CreditCard[];
@@ -19,6 +21,7 @@ interface PaymentObligationsToolbarProps {
 }
 
 export function PaymentObligationsToolbar({
+  blank,
   preferredCurrencies,
   supportedCurrencies,
   creditCards,
@@ -31,6 +34,7 @@ export function PaymentObligationsToolbar({
   return (
     <EntityListToolbar
       route={ROUTES.paymentObligations}
+      blank={blank}
       searchPlaceholder={t('toolbar.searchPlaceholder')}
       showArchivedLabel={t('toolbar.showArchived')}
       addLabel={t('toolbar.add')}

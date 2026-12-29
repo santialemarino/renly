@@ -10,7 +10,7 @@ import { getSupportedCurrencies } from '@/lib/api/exchange-rates';
 import { getGroups } from '@/lib/api/groups';
 import { getPageSettings } from '@/lib/api/settings';
 import type { SortOrder } from '@/lib/api/types';
-import { hasActiveListFilters, resolveListEmptyKind } from '@/lib/list-empty';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolveListScope } from '@/lib/list-scope';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
@@ -90,6 +90,7 @@ export default async function AccountsPage({ searchParams }: AccountsPageProps) 
         {t('reconcileHint')}
       </ConceptHint>
       <AccountsToolbar
+        blank={isListBlank(emptyKind)}
         preferredCurrencies={preferredCurrencies}
         supportedCurrencies={supportedCurrencies}
         showScope={groups.length > 0}

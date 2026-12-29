@@ -9,7 +9,7 @@ import { getSupportedCurrencies } from '@/lib/api/exchange-rates';
 import { getInstallments, type InstallmentSortField } from '@/lib/api/installments';
 import { getPageSettings, getSettings } from '@/lib/api/settings';
 import type { SortOrder } from '@/lib/api/types';
-import { hasActiveListFilters, resolveListEmptyKind } from '@/lib/list-empty';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolveActiveCurrency } from '@/lib/stores/currency-store';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
@@ -69,6 +69,7 @@ export default async function InstallmentsPage({ searchParams }: InstallmentsPag
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <InstallmentsToolbar
+        blank={isListBlank(emptyKind)}
         preferredCurrencies={preferredCurrencies}
         supportedCurrencies={supportedCurrencies}
         creditCards={creditCards}

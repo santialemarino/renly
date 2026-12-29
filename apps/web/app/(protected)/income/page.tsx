@@ -14,7 +14,7 @@ import { getIncome } from '@/lib/api/income';
 import { getOnboardingStatus } from '@/lib/api/onboarding';
 import { getSettings } from '@/lib/api/settings';
 import { getFormatters } from '@/lib/i18n/formatters-server';
-import { hasActiveListFilters, resolveListEmptyKind } from '@/lib/list-empty';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolveListScope, resolvePageParam } from '@/lib/list-scope';
 import { resolveActiveCurrency } from '@/lib/stores/currency-store';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
@@ -97,7 +97,7 @@ export default async function IncomePage({ searchParams }: IncomePageProps) {
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <DismissableCurrencyHint show={!!currency} />
+      <DismissableCurrencyHint show={!!currency && !isListBlank(emptyKind)} />
       {/*
        * A row the API could not convert renders its ORIGINAL figure, which reads exactly like a
        * converted one — so without this the page silently mixes two scales. The API has computed
@@ -107,6 +107,7 @@ export default async function IncomePage({ searchParams }: IncomePageProps) {
         {t('skippedCurrencies', { currencies: fmt.list(data.skippedCurrencies) })}
       </WarningHint>
       <IncomeToolbar
+        blank={isListBlank(emptyKind)}
         showScope={groups.length > 0}
         preferredCurrencies={preferredCurrencies}
         supportedCurrencies={supportedCurrencies}

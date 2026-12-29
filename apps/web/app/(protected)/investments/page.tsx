@@ -10,7 +10,7 @@ import { getGroups } from '@/lib/api/groups';
 import { getInvestments } from '@/lib/api/investments';
 import { getOnboardingStatus } from '@/lib/api/onboarding';
 import { getSettings } from '@/lib/api/settings';
-import { hasActiveListFilters, resolveListEmptyKind } from '@/lib/list-empty';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolveListScope, resolvePageParam } from '@/lib/list-scope';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
@@ -95,6 +95,7 @@ export default async function InvestmentsPage({ searchParams }: InvestmentsPageP
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <InvestmentsToolbar
+        blank={isListBlank(emptyKind)}
         collections={collections}
         preferredCurrencies={preferredCurrencies}
         supportedCurrencies={supportedCurrencies}
