@@ -78,14 +78,33 @@ export function EntityListToolbar({
 }: EntityListToolbarProps) {
   const searchParams = useSearchParams();
   const { navigate } = useSearchParamsNavigation(route, { resetPage });
-  const [search, setSearch] = useState(searchParams.get('search') ?? '');
-  // Whether the debounce effect below is on its first, URL-matching run — see the note on it.
-  const isMountRun = useRef(true);
+  const urlSearch = searchParams.get('search') ?? '';
+  const [search, setSearch] = useState(urlSearch);
+  // The search the URL holds or is on its way to hold — see the note on the debounce effect below.
+  const settledSearch = useRef(urlSearch);
+  // The searches written from here that the URL has not shown yet, oldest first.
+  const sentSearches = useRef<string[]>([]);
 
   const showArchived = searchParams.get('show_archived') === 'true';
 
   /*
-   * The debounced search, and the first run is SKIPPED deliberately.
+   * The field follows a search changed from elsewhere: the empty list's "Clear filters", or the
+   * browser's back button. A search sent from here arrives in the URL too, by which time the user may
+   * have typed more, so that one never touches the field.
+   */
+  useEffect(() => {
+    const sent = sentSearches.current.lastIndexOf(urlSearch);
+    if (sent !== -1) {
+      sentSearches.current.splice(0, sent + 1);
+      return;
+    }
+    if (urlSearch === settledSearch.current) return;
+    settledSearch.current = urlSearch;
+    setSearch(urlSearch);
+  }, [urlSearch]);
+
+  /*
+   * The debounced search, SKIPPED while the field says what the URL already does.
    *
    * On mount `search` already equals what the URL says, so navigating would be a no-op — except for
    * `resetPage`, which deletes the `page` param. That made every full load of a URL beyond page one —
@@ -94,11 +113,12 @@ export function EntityListToolbar({
    * component mounted, so the effect never re-runs.
    */
   useEffect(() => {
-    if (isMountRun.current) {
-      isMountRun.current = false;
-      return;
-    }
-    const timer = setTimeout(() => navigate({ search }), DEBOUNCE_MS);
+    if (search === settledSearch.current) return;
+    const timer = setTimeout(() => {
+      settledSearch.current = search;
+      sentSearches.current.push(search);
+      navigate({ search });
+    }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
