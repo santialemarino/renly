@@ -8,7 +8,14 @@ import { LayoutGroup, motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { DateRange } from 'react-day-picker';
 
-import { Button, Calendar, Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components';
+import {
+  Button,
+  Calendar,
+  focusCalendarDay,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@repo/ui/components';
 import { cn } from '@repo/ui/lib';
 import { PillToggleGroup } from '@/components/pill-toggle-group';
 import { ANIMATION_DEFAULT } from '@/lib/constants/animations';
@@ -123,10 +130,11 @@ export function DashboardPeriodPicker({
                   : t('period.custom')}
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="end">
+            <PopoverContent className="w-auto p-0" align="end" onOpenAutoFocus={focusCalendarDay}>
               <Calendar
                 brand
                 mode="range"
+                defaultMonth={dateRange?.from}
                 selected={dateRange}
                 onSelect={setDateRange}
                 numberOfMonths={2}

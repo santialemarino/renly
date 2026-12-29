@@ -65,6 +65,7 @@ vi.mock('@repo/ui/components', () => ({
     const { open } = useContext(PopoverState);
     return open ? <div data-testid="calendar-popover">{children}</div> : null;
   },
+  focusCalendarDay: () => {},
   Calendar: ({ onSelect }: { onSelect: (date: Date | undefined) => void }) => (
     <>
       <button type="button" onClick={() => onSelect(new Date(2026, 10, 5))}>
