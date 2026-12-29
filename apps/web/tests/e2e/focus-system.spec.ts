@@ -12,7 +12,7 @@ const LANDING = '/';
 const LOGIN = '/login';
 
 /*
- * The focus system on the signed-OUT surfaces: the public layout's skip link, the default ring as the
+ * The focus system on the signed-OUT surfaces: the public layout's skip link, the default focus as the
  * auth form and the public header draw it, and the password toggle's keyboard cue. The signed-in half
  * (the protected layout, every overlay's focus return) is `focus-system.auth.spec.ts`.
  */
@@ -43,13 +43,13 @@ test.describe('focus system (signed out)', () => {
     ).toBe(true);
   });
 
-  test('the default ring clears 3:1 where the auth form and the public header draw it', async ({
+  test('the focus line clears 3:1 where the auth form and the public header draw it', async ({
     page,
   }) => {
     await page.goto(LOGIN);
     const email = page.getByTestId('login-email-input');
     await tabTo(page, email);
-    // The Input's ring is on its wrapper (`focus-within`), the element that owns the border.
+    // The Input's focus is on its wrapper (`focus-within`), the element that owns the border.
     expectRingContrast(await measureRing(email.locator('xpath=..')));
 
     await page.goto(LANDING);
@@ -58,6 +58,23 @@ test.describe('focus system (signed out)', () => {
     await tabTo(page, login);
     expect(await login.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
     expectRingContrast(await measureRing(login));
+  });
+
+  test('a text link keeps its underline after the bump', async ({ page }) => {
+    await page.goto(LOGIN);
+    const link = page.locator('a[href="/forgot-password"]');
+    const underline = () =>
+      link.evaluate((element) => getComputedStyle(element).textDecorationColor);
+    const atRest = await underline();
+    await tabTo(page, link);
+    await link.evaluate((element) =>
+      Promise.all(element.getAnimations().map((animation) => animation.finished)),
+    );
+    // Drawn in the link's own colour, where at rest it is transparent.
+    expect(await underline()).not.toBe(atRest);
+    expect(await underline()).toBe(
+      await link.evaluate((element) => getComputedStyle(element).color),
+    );
   });
 
   test('the password toggle’s keyboard cue is not its hover cue', async ({ page }) => {
