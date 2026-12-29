@@ -16,7 +16,8 @@ const VARIANTS = {
     className: 'hidden md:flex w-full relative [&_svg]:size-5 text-paragraph-medium',
   },
   bar: { variant: 'ghost', size: 'icon-lg', className: 'ml-auto [&_svg]:size-5' },
-  page: { variant: 'default', size: 'lg', className: undefined },
+  // Below `md` the top bar's button is always on screen, so the page's would be a second one.
+  page: { variant: 'default', size: 'default', className: 'hidden md:inline-flex' },
   empty: { variant: 'outline', size: 'lg', className: 'mt-1' },
 } as const;
 

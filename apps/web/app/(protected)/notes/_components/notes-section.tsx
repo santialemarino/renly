@@ -177,13 +177,16 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
       aria-label={t('title')}
       className="flex flex-col w-full max-w-3xl items-start gap-y-6 outline-none"
     >
-      <SegmentedPills
-        value={tab}
-        options={NOTES_TABS}
-        onChange={(next) => navigate({ tab: next === 'done' ? next : null, page: null })}
-        label={t('tabs.label')}
-        labelFor={(option) => t(`tabs.${option}`)}
-      />
+      <div className="flex w-full items-center justify-between gap-x-4">
+        <SegmentedPills
+          value={tab}
+          options={NOTES_TABS}
+          onChange={(next) => navigate({ tab: next === 'done' ? next : null, page: null })}
+          label={t('tabs.label')}
+          labelFor={(option) => t(`tabs.${option}`)}
+        />
+        <QuickSaveTrigger variant="page" />
+      </div>
 
       <div
         className={cn('w-full transition-opacity', isNavigating && 'opacity-60')}
