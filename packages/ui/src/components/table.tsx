@@ -15,6 +15,9 @@ import { cn } from '@repo/ui/lib';
  * adds no Tab stop — one that led nowhere would only lengthen the way through the page. The name is
  * the caller's, not a generic "table", because a page holding several (a group's hub has five) would
  * otherwise offer several regions of the same name, which is its own violation (`landmark-unique`).
+ *
+ * While the table holds an empty state (`data-table-empty`), the scroll container is also a size
+ * container, so that content can take the visible width (`100cqi`) rather than the table's.
  */
 function Table({ className, label, ...props }: React.ComponentProps<'table'> & { label: string }) {
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -41,7 +44,7 @@ function Table({ className, label, ...props }: React.ComponentProps<'table'> & {
       role={overflowing ? 'region' : undefined}
       aria-label={overflowing ? label : undefined}
       tabIndex={overflowing ? 0 : undefined}
-      className="relative w-full overflow-x-auto outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
+      className="relative w-full has-[[data-table-empty]]:@container overflow-x-auto outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
     >
       <table
         data-slot="table"

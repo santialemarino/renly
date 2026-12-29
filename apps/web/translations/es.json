@@ -11,6 +11,21 @@
       "view": "Ver",
       "detailNotice": "Datos de ejemplo — agregá los tuyos para reemplazarlos."
     },
+    "listEmpty": {
+      "filtered": {
+        "title": "Nada coincide",
+        "description": "Probá con otra palabra o quitá los filtros.",
+        "action": "Quitar filtros"
+      },
+      "archived": {
+        "title": "Nada archivado"
+      },
+      "pastEnd": {
+        "title": "No hay nada en esta página",
+        "description": "La lista termina antes de esta página.",
+        "action": "Ir a la primera página"
+      }
+    },
     "goToDashboard": "Ir al Dashboard",
     "notFound": {
       "title": "Página no disponible",
@@ -1290,7 +1305,6 @@
       "nextBillingDate": "Próximo cobro",
       "paymentMethod": "Forma de pago",
       "actions": "Opciones",
-      "empty": "No se encontraron suscripciones.",
       "emptyTitle": "Controlá tus suscripciones",
       "emptyDescription": "Agregá tus suscripciones recurrentes para ver qué se viene en tu calendario de pagos.",
       "paidFrom": "Pagado desde {account}"

@@ -11,6 +11,21 @@
       "view": "View",
       "detailNotice": "Sample data — add your own to replace it."
     },
+    "listEmpty": {
+      "filtered": {
+        "title": "Nothing matches",
+        "description": "Try another word or clear the filters.",
+        "action": "Clear filters"
+      },
+      "archived": {
+        "title": "Nothing archived"
+      },
+      "pastEnd": {
+        "title": "Nothing on this page",
+        "description": "The list ends before this page.",
+        "action": "Go to the first page"
+      }
+    },
     "goToDashboard": "Go to Dashboard",
     "notFound": {
       "title": "Page not available",
@@ -1290,7 +1305,6 @@
       "nextBillingDate": "Next billing",
       "paymentMethod": "Payment method",
       "actions": "Actions",
-      "empty": "No subscriptions found.",
       "emptyTitle": "Keep tabs on your subscriptions",
       "emptyDescription": "Add your recurring subscriptions to see what's coming up on your payments calendar.",
       "paidFrom": "Paid from {account}"
