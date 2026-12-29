@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ArrowDown, ArrowUp, EyeOff, Minus } from 'lucide-react';
+import { ArrowDown, ArrowUp, EyeOff, Minus, Rows3 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -19,17 +19,26 @@ import {
   TableRow,
 } from '@repo/ui/components';
 import { cn } from '@repo/ui/lib';
+import { DashboardEmptyState } from '@/app/(protected)/_components/dashboard-empty-state';
 import { MoneyFigure } from '@/components/money-figure';
 import { ROUTES } from '@/config/routes';
 import type { InvestmentsSummaryResponse } from '@/lib/api/metrics';
+import type { DashboardEmptyKind } from '@/lib/dashboard-empty';
 import { usePendingRouter } from '@/lib/hooks/use-pending-router';
 import { useFormatters } from '@/lib/i18n/formatters';
 
+const EMPTY_HEIGHT = 200;
+
 interface InvestorDashboardSummaryTableProps {
   summary: InvestmentsSummaryResponse;
+  // Why the summary has no investments, when it has none.
+  emptyKind: DashboardEmptyKind;
 }
 
-export function InvestorDashboardSummaryTable({ summary }: InvestorDashboardSummaryTableProps) {
+export function InvestorDashboardSummaryTable({
+  summary,
+  emptyKind,
+}: InvestorDashboardSummaryTableProps) {
   const fmt = useFormatters();
   const t = useTranslations('investorDashboard');
   const router = usePendingRouter();
@@ -151,9 +160,14 @@ export function InvestorDashboardSummaryTable({ summary }: InvestorDashboardSumm
             </TableBody>
           </Table>
         ) : (
-          <div className="flex h-[200px] items-center justify-center">
-            <p className="text-paragraph-sm text-muted-foreground">{t('noData')}</p>
-          </div>
+          <DashboardEmptyState
+            // Investments that are there but hidden are the ones with nothing in the period.
+            kind={summary.items.length > 0 ? 'period' : emptyKind}
+            minHeight={EMPTY_HEIGHT}
+            icon={Rows3}
+            title={t('investmentsTable.emptyTitle')}
+            onShowAll={hideInactive ? () => setHideInactive(false) : undefined}
+          />
         )}
       </CardContent>
     </Card>

@@ -32,6 +32,7 @@ import {
 import { getSettings } from '@/lib/api/settings';
 import { API_MAX_PAGE_SIZE } from '@/lib/constants/api-constants';
 import { FALLBACK_PRIMARY_CURRENCY } from '@/lib/constants/currency';
+import { resolveDashboardEmptyKind } from '@/lib/dashboard-empty';
 import { getFormatters } from '@/lib/i18n/formatters-server';
 import {
   ACTIVE_CURRENCY_COOKIE,
@@ -193,6 +194,17 @@ export default async function InvestorDashboardPage({ searchParams }: InvestorDa
   // Collect skipped investments (same list from any endpoint — use metrics as source).
   const skippedInvestments = metrics.skippedInvestments;
 
+  /*
+   * The summary lists every investment the page covers whatever the period, so an empty one means the
+   * period is not the cause. With rows in it, only the evolution can be empty because of the period.
+   */
+  const hasPeriod = Boolean(startDate || endDate);
+  const hasInvestments = investmentsSummary.items.length > 0;
+  const emptyKind = resolveDashboardEmptyKind({
+    isFiltered: isFiltered && !hasInvestments,
+    isUnconverted: skippedInvestments.length > 0 && !hasInvestments,
+  });
+
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <InvestorDashboardAnimatedHeader
@@ -249,8 +261,11 @@ export default async function InvestorDashboardPage({ searchParams }: InvestorDa
       >
         {t('metricsIntro')}
       </ConceptHint>
-      <InvestorDashboardMetricCards metrics={metrics} hasPeriod={Boolean(startDate || endDate)} />
-      <InvestorDashboardEvolution evolution={evolution} />
+      <InvestorDashboardMetricCards metrics={metrics} hasPeriod={hasPeriod} />
+      <InvestorDashboardEvolution
+        evolution={evolution}
+        emptyKind={hasInvestments ? resolveDashboardEmptyKind({ hasPeriod }) : emptyKind}
+      />
 
       {isSingleInvestment && investmentDetail ? (
         <InvestorDashboardDetailCard metrics={investmentDetail} />
@@ -262,8 +277,9 @@ export default async function InvestorDashboardPage({ searchParams }: InvestorDa
             forcedMode={
               isCategoryFilter ? 'collection' : isCollectionFilter ? 'category' : undefined
             }
+            emptyKind={emptyKind}
           />
-          <InvestorDashboardSummaryTable summary={investmentsSummary} />
+          <InvestorDashboardSummaryTable summary={investmentsSummary} emptyKind={emptyKind} />
         </div>
       )}
     </div>

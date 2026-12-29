@@ -1,5 +1,6 @@
 'use client';
 
+import { FileText } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
@@ -14,6 +15,7 @@ import {
   TableRow,
 } from '@repo/ui/components';
 import { cn } from '@repo/ui/lib';
+import { EmptyState } from '@/components/empty-state';
 import type { ImportPreview, ImportRowStatus } from '@/lib/api/imports';
 import { ANIMATION_DEFAULT, ANIMATION_FAST } from '@/lib/constants/animations';
 
@@ -76,44 +78,50 @@ export function PreviewStep({
         </label>
       )}
 
-      <div className="w-full overflow-x-auto">
-        <Table label={t('import.preview.title')}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t('import.preview.row')}</TableHead>
-              {fields.map((field) => (
-                <TableHead key={field.key}>{t(`import.fields.${field.key}`)}</TableHead>
-              ))}
-              <TableHead>{t('import.preview.status')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.rowNumber}>
-                <TableCell className="text-muted-foreground">{row.rowNumber}</TableCell>
+      {rows.length === 0 ? (
+        <div className="border border-dashed rounded-lg">
+          <EmptyState icon={FileText} title={t('import.preview.empty')} />
+        </div>
+      ) : (
+        <div className="w-full overflow-x-auto">
+          <Table label={t('import.preview.title')}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('import.preview.row')}</TableHead>
                 {fields.map((field) => (
-                  <TableCell key={field.key}>{row.values[field.key] ?? ''}</TableCell>
+                  <TableHead key={field.key}>{t(`import.fields.${field.key}`)}</TableHead>
                 ))}
-                <TableCell>
-                  <span className={cn('text-paragraph-xs-semibold', STATUS_STYLES[row.status])}>
-                    {t(`import.status.${row.status}`)}
-                  </span>
-                  {row.errors.length > 0 && (
-                    <span className="block text-paragraph-xs text-muted-foreground">
-                      {row.errors.join(' ')}
-                    </span>
-                  )}
-                  {row.warnings.length > 0 && (
-                    <span className="block text-paragraph-xs text-warning">
-                      {row.warnings.join(' ')}
-                    </span>
-                  )}
-                </TableCell>
+                <TableHead>{t('import.preview.status')}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.rowNumber}>
+                  <TableCell className="text-muted-foreground">{row.rowNumber}</TableCell>
+                  {fields.map((field) => (
+                    <TableCell key={field.key}>{row.values[field.key] ?? ''}</TableCell>
+                  ))}
+                  <TableCell>
+                    <span className={cn('text-paragraph-xs-semibold', STATUS_STYLES[row.status])}>
+                      {t(`import.status.${row.status}`)}
+                    </span>
+                    {row.errors.length > 0 && (
+                      <span className="block text-paragraph-xs text-muted-foreground">
+                        {row.errors.join(' ')}
+                      </span>
+                    )}
+                    {row.warnings.length > 0 && (
+                      <span className="block text-paragraph-xs text-warning">
+                        {row.warnings.join(' ')}
+                      </span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
 
       <div className="flex items-center justify-end gap-x-3">
         <Button variant="outline" onClick={onReset} disabled={confirming}>

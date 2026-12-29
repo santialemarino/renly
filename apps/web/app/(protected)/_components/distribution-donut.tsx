@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { PieChart as PieChartIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components';
+import { DashboardEmptyState } from '@/app/(protected)/_components/dashboard-empty-state';
 import { DonutLegend, DonutLegendLayout } from '@/components/donut-legend';
 import { ANIMATION_DEFAULT } from '@/lib/constants/animations';
 import {
@@ -23,6 +25,7 @@ import {
   TOOLTIP_FONT_SIZE,
   TOOLTIP_TEXT,
 } from '@/lib/constants/charts';
+import type { DashboardEmptyKind } from '@/lib/dashboard-empty';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 export interface DistributionSlice {
@@ -40,7 +43,9 @@ interface DistributionDonutProps {
   // Names the data set on screen. A change remounts the chart (Recharts replays its draw) and fades
   // the legend, so a mode switch reads as a new set rather than slices morphing into others.
   dataKey: string;
-  emptyLabel: string;
+  // What the card says with no slices, and why there are none.
+  emptyTitle: string;
+  emptyKind: DashboardEmptyKind;
   // The header's control, e.g. the mode toggle.
   toggle?: ReactNode;
   // Below the chart and legend, inside the animated height, e.g. a key to the legend's colours.
@@ -56,7 +61,8 @@ export function DistributionDonut({
   title,
   slices,
   dataKey,
-  emptyLabel,
+  emptyTitle,
+  emptyKind,
   toggle,
   footer,
 }: DistributionDonutProps) {
@@ -68,7 +74,7 @@ export function DistributionDonut({
   const hasData = slices.length > 0;
 
   // Measure legend height for smooth bottom-edge animation. The legend only exists while there is
-  // data, so the measuring follows `hasData`: a card that opens on its empty label and then switches
+  // data, so the measuring follows `hasData`: a card that opens on its empty state and then switches
   // to a set with data must measure the legend that just mounted, or it stays at height 0.
   useEffect(() => {
     const el = legendRef.current;
@@ -170,9 +176,12 @@ export function DistributionDonut({
             </div>
           </div>
         ) : (
-          <div style={{ height: DONUT_HEIGHT }} className="flex items-center justify-center">
-            <p className="text-paragraph-sm text-muted-foreground">{emptyLabel}</p>
-          </div>
+          <DashboardEmptyState
+            kind={emptyKind}
+            minHeight={DONUT_HEIGHT}
+            icon={PieChartIcon}
+            title={emptyTitle}
+          />
         )}
       </CardContent>
     </Card>

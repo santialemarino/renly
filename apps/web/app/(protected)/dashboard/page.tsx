@@ -27,6 +27,7 @@ import {
   ENV_SAVINGS_RATE_HEALTHY_PCT,
   ENV_SAVINGS_RATE_MODERATE_PCT,
 } from '@/lib/constants/health-thresholds';
+import { resolveDashboardEmptyKind } from '@/lib/dashboard-empty';
 import { getFormatters } from '@/lib/i18n/formatters-server';
 import { hasNoCoreData } from '@/lib/onboarding';
 import {
@@ -138,6 +139,20 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
     ]),
   ].sort();
 
+  /*
+   * The empty chart cannot say itself that a rate is missing: with no months to draw it reports no skipped
+   * currency, so the page's own list stands in. A period is the likelier cause when there is one. The
+   * composition is today's and takes no period.
+   */
+  const hasPeriod = Boolean(startDate || endDate);
+  const evolutionEmptyKind = resolveDashboardEmptyKind({
+    hasPeriod,
+    isUnconverted: !hasPeriod && skippedCurrencies.length > 0,
+  });
+  const compositionEmptyKind = resolveDashboardEmptyKind({
+    isUnconverted: composition.skippedCurrencies.length > 0,
+  });
+
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <div className="flex flex-col gap-y-4 sm:flex-row sm:items-start sm:justify-between">
@@ -186,8 +201,12 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
       <DashboardMetricCards overview={overview} />
 
       <div className="flex flex-col gap-6 lg:flex-row">
-        <DashboardEvolutionChart evolution={evolution} hasShared={overview.hasShared} />
-        <DashboardComposition composition={composition.items} />
+        <DashboardEvolutionChart
+          evolution={evolution}
+          hasShared={overview.hasShared}
+          emptyKind={evolutionEmptyKind}
+        />
+        <DashboardComposition composition={composition.items} emptyKind={compositionEmptyKind} />
       </div>
 
       <DashboardFooter

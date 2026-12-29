@@ -7,6 +7,7 @@ import {
   ArchiveRestore,
   ChevronRight,
   CreditCard as CreditCardIcon,
+  HandCoins,
   Pencil,
   Plus,
   Trash2,
@@ -35,6 +36,7 @@ import {
   fetchSettlements,
   unarchiveCreditCard,
 } from '@/app/(protected)/credit-cards/credit-card-actions';
+import { EmptyState } from '@/components/empty-state';
 import { MoneyFigure } from '@/components/money-figure';
 import { PagedListLoadError } from '@/components/paged-list-load-error';
 import { RowActionButton } from '@/components/row-action-button';
@@ -167,16 +169,15 @@ function SettlementsSection({
                     ) : failed ? (
                       <PagedListLoadError key="error" onRetry={retry} />
                     ) : total === 0 ? (
-                      <motion.p
+                      <motion.div
                         key="empty"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: ANIMATION_FAST }}
-                        className="text-paragraph-sm text-muted-foreground"
                       >
-                        {t('settlements.empty')}
-                      </motion.p>
+                        <EmptyState size="inline" icon={HandCoins} title={t('settlements.empty')} />
+                      </motion.div>
                     ) : (
                       <motion.div
                         key="table"

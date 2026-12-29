@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { LineChart } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
   Area,
@@ -11,7 +13,9 @@ import {
   YAxis,
 } from 'recharts';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components';
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components';
+import { DashboardEmptyState } from '@/app/(protected)/_components/dashboard-empty-state';
+import { ROUTES } from '@/config/routes';
 import type { PortfolioEvolution } from '@/lib/api/metrics';
 import {
   AREA_CURVE_TYPE,
@@ -41,13 +45,19 @@ import {
   TOOLTIP_TEXT,
   Y_AXIS_WIDTH,
 } from '@/lib/constants/charts';
+import type { DashboardEmptyKind } from '@/lib/dashboard-empty';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 interface InvestorDashboardEvolutionProps {
   evolution: PortfolioEvolution;
+  // Why there are no points, when there are none.
+  emptyKind: DashboardEmptyKind;
 }
 
-export function InvestorDashboardEvolution({ evolution }: InvestorDashboardEvolutionProps) {
+export function InvestorDashboardEvolution({
+  evolution,
+  emptyKind,
+}: InvestorDashboardEvolutionProps) {
   const fmt = useFormatters();
   const t = useTranslations('investorDashboard');
 
@@ -124,9 +134,18 @@ export function InvestorDashboardEvolution({ evolution }: InvestorDashboardEvolu
             </ResponsiveContainer>
           </div>
         ) : (
-          <div style={{ height: CHART_HEIGHT }} className="flex items-center justify-center">
-            <p className="text-paragraph-sm text-muted-foreground">{t('noData')}</p>
-          </div>
+          <DashboardEmptyState
+            kind={emptyKind}
+            minHeight={CHART_HEIGHT}
+            icon={LineChart}
+            title={t('chart.emptyTitle')}
+            description={t('chart.emptyDescription')}
+            action={
+              <Button asChild variant="outline">
+                <Link href={ROUTES.investments}>{t('chart.emptyAction')}</Link>
+              </Button>
+            }
+          />
         )}
       </CardContent>
     </Card>

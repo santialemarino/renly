@@ -11,10 +11,17 @@ import en from '../../translations/en.json';
 
 /*
  * The card animates its height to its legend's, measured by a ResizeObserver on the legend. The legend
- * only exists while there is data, so a card that first renders its empty label (a user with income
+ * only exists while there is data, so a card that first renders its empty state (a user with income
  * but no expenses, on the expense mode) and then switches to a set with data must start measuring the
  * legend that just mounted — measuring once on mount left that card at height 0 with its body hidden.
  */
+
+// The empty state reads the URL, for its "Show all".
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/finance-dashboard',
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 type Observed = { element: Element; fire: (height: number) => void };
 let observed: Observed[] = [];
@@ -47,7 +54,8 @@ function card(slices: DistributionSlice[], dataKey: string): ReactNode {
         title="Distribution"
         slices={slices}
         dataKey={dataKey}
-        emptyLabel="Nothing yet"
+        emptyTitle="Nothing yet"
+        emptyKind="none"
       />
     </NextIntlClientProvider>
   );
@@ -63,7 +71,7 @@ afterEach(() => {
 });
 
 describe('DistributionDonut', () => {
-  it('grows to the legend when data arrives after the empty label', () => {
+  it('grows to the legend when data arrives after the empty state', () => {
     const view = render(card([], 'expense'));
     expect(view.getByText('Nothing yet')).toBeTruthy();
 

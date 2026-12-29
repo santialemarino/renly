@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Lock, Trash2 } from 'lucide-react';
+import { Lock, Scale, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
@@ -16,6 +16,7 @@ import {
 } from '@repo/ui/components';
 import { AccountReconciliationDeleteDialog } from '@/app/(protected)/accounts/_components/account-reconciliation-delete-dialog';
 import { fetchAccountReconciliations } from '@/app/(protected)/accounts/account-actions';
+import { EmptyState } from '@/components/empty-state';
 import { MoneyFigure } from '@/components/money-figure';
 import { PagedListLoadError } from '@/components/paged-list-load-error';
 import { RowActionButton } from '@/components/row-action-button';
@@ -145,16 +146,16 @@ export function AccountReconciliationsSection({
                     ) : failed ? (
                       <PagedListLoadError key="error" onRetry={retry} className="mt-3" />
                     ) : total === 0 ? (
-                      <motion.p
+                      <motion.div
                         key="empty"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: ANIMATION_FAST }}
-                        className="mt-3 text-paragraph-sm text-muted-foreground"
+                        className="mt-3"
                       >
-                        {t('empty')}
-                      </motion.p>
+                        <EmptyState size="inline" icon={Scale} title={t('empty')} />
+                      </motion.div>
                     ) : (
                       <motion.div
                         key="table"

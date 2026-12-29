@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Bell } from 'lucide-react';
+import { Bell, BellRing } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -22,6 +22,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '@/app/(protected)/notifications/actions';
+import { EmptyState } from '@/components/empty-state';
 import { NotificationRow } from '@/components/notification-row';
 import { ROUTES } from '@/config/routes';
 import type { AppNotification } from '@/lib/api/notifications';
@@ -312,9 +313,7 @@ function NotificationPanel({
       <Separator />
 
       {rows.length === 0 ? (
-        <p className="px-1 py-6 text-center text-paragraph-xs text-muted-foreground">
-          {t('bell.emptyDescription')}
-        </p>
+        <EmptyState size="inline" icon={BellRing} title={t('bell.emptyDescription')} />
       ) : (
         // `min-h-0` lets the list, rather than the panel, give way when the rows outgrow the room.
         <ul

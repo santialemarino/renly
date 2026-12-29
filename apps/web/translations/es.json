@@ -26,6 +26,22 @@
         "action": "Ir a la primera página"
       }
     },
+    "dashboardEmpty": {
+      "period": {
+        "title": "No hay nada en este período",
+        "description": "Probá con uno más largo.",
+        "action": "Ver todo"
+      },
+      "filtered": {
+        "title": "Nada coincide",
+        "description": "Mirá toda la cartera para ver el resto.",
+        "action": "Ver todo"
+      },
+      "unconverted": {
+        "title": "No hay nada para mostrar en esta moneda",
+        "description": "Todavía no hay cotización para convertir tu dinero."
+      }
+    },
     "goToDashboard": "Ir al Dashboard",
     "notFound": {
       "title": "Página no disponible",
@@ -129,7 +145,7 @@
         "archived": "{name} (archivada)"
       },
       "noCards": {
-        "message": "Todavía no tenés ninguna tarjeta de crédito.",
+        "message": "Todavía no tenés ninguna tarjeta de crédito",
         "addCard": "Agregar tarjeta"
       }
     },
@@ -539,13 +555,18 @@
       "legend": {
         "total": "Patrimonio neto",
         "yours": "Tuyo"
-      }
+      },
+      "emptyTitle": "Acá vas a ver tu patrimonio",
+      "emptyDescription": "Agregá una cuenta, un ingreso o una inversión para empezar.",
+      "emptyAction": "Agregar cuenta"
     },
     "composition": {
       "title": "Composición",
       "liabilities": "Pasivos",
       "cash": "Efectivo y banco",
-      "receivable": "Te deben"
+      "receivable": "Te deben",
+      "emptyTitle": "Todavía no hay nada para dividir",
+      "emptyDescription": "Vas a ver de qué se compone tu dinero."
     },
     "health": {
       "savingsRate": "Tasa de Ahorro",
@@ -569,7 +590,6 @@
     },
     "currencyFallback": "El dashboard requiere una moneda común. <bold>Mostrando valores en {currency}.</bold>",
     "loadError": "No se pudo cargar el dashboard. Intentalo de nuevo más tarde.",
-    "noData": "No hay datos disponibles. Agregá entradas financieras o snapshots de inversión para ver tu resumen.",
     "skippedCurrencies": "No hay cotización guardada para {currencies}, así que lo que esté en esas monedas queda fuera de las cifras de abajo.",
     "shared": {
       "yours": "Tuyo",
@@ -603,16 +623,20 @@
     "monthlyChart": {
       "title": "Ingresos vs Gastos",
       "tooltipIncome": "Ingresos",
-      "tooltipExpenses": "Gastos"
+      "tooltipExpenses": "Gastos",
+      "emptyTitle": "Todavía no hay ingresos ni gastos",
+      "emptyDescription": "Agregá uno y acá aparece cada mes.",
+      "emptyAction": "Agregar gasto"
     },
     "currencyFallback": "El dashboard requiere una moneda común. <bold>Mostrando valores en {currency}.</bold>",
     "skippedCurrencies": "No hay cotización guardada para {currencies}, así que esos montos quedan fuera de los totales de abajo.",
     "loadError": "No se pudo cargar el dashboard financiero. Inténtalo de nuevo más tarde.",
-    "noData": "No hay datos disponibles. Agrega ingresos o gastos para ver tu resumen financiero.",
     "distribution": {
       "title": "Distribución",
       "byExpense": "Gastos",
-      "byIncome": "Ingresos"
+      "byIncome": "Ingresos",
+      "emptyExpense": "Todavía no hay gastos para dividir",
+      "emptyIncome": "Todavía no hay ingresos para dividir"
     }
   },
   "income": {
@@ -925,7 +949,7 @@
       "title": "Pagos",
       "add": "Agregar pago",
       "addTitle": "Agregar pago",
-      "empty": "No hay pagos aún.",
+      "empty": "Todavía no hay pagos de esta tarjeta",
       "loading": "Cargando pagos...",
       "createSuccess": "Pago registrado.",
       "createError": "No se pudo registrar el pago.",
@@ -972,7 +996,7 @@
       "bucketLabel": "Saldo {currency}",
       "lastReconciled": "Última conciliación: {period}",
       "notYetReconciled": "Sin conciliar.",
-      "empty": "No hay resúmenes recientes para conciliar.",
+      "empty": "No hay resúmenes para revisar por ahora",
       "loading": "Cargando resúmenes...",
       "statusReconciled": "Conciliado",
       "statusNotReconciled": "Sin conciliar",
@@ -1119,7 +1143,7 @@
       "sharedSubtitle": "Ingresá el saldo que la cuenta muestra de verdad. Renly registra un ajuste y lo reparte entre los dueños del fondo según sus partes.",
       "reconcileButton": "Conciliar",
       "loading": "Cargando conciliaciones...",
-      "empty": "Todavía no conciliaste esta cuenta.",
+      "empty": "Todavía no conciliaste esta cuenta",
       "table": {
         "date": "Fecha",
         "realBalance": "Saldo real",
@@ -1177,7 +1201,7 @@
       "subtitle": "Dinero movido entre esta cuenta y las demás.",
       "transferButton": "Nueva transferencia",
       "loading": "Cargando transferencias...",
-      "empty": "Todavía no hay transferencias.",
+      "empty": "Todavía no hay transferencias",
       "table": {
         "date": "Fecha",
         "direction": "Movimiento",
@@ -1496,7 +1520,8 @@
     "title": "Calendario de pagos",
     "subtitle": "Todos tus próximos pagos en una sola vista — suscripciones, cuotas, obligaciones y vencimientos de tarjetas.",
     "skippedCurrencies": "No hay cotización guardada para {currencies}, así que esos montos se muestran como se registraron.",
-    "empty": "Nada para pagar en {month}.",
+    "empty": "Nada para pagar en {month}",
+    "emptyDescription": "Acá aparecen las suscripciones, cuotas y cuentas cuando vencen.",
     "noBuckets": "No hay tarjetas activas.",
     "monthLabel": "{month} {year}",
     "navigation": {
@@ -1656,12 +1681,14 @@
     },
     "chart": {
       "title": "Evolución del Portfolio",
-      "tooltipValue": "Valor"
+      "tooltipValue": "Valor",
+      "emptyTitle": "Acá vas a ver el valor de tu cartera",
+      "emptyDescription": "Agregá una inversión y registrá un snapshot.",
+      "emptyAction": "Ir a inversiones"
     },
     "currencyFallback": "El dashboard requiere una moneda común. <bold>Mostrando valores en {currency}.</bold>",
     "skippedInvestments": "Algunas inversiones fueron excluidas porque su moneda no puede convertirse: {names}.",
     "loadError": "No se pudieron cargar los datos del dashboard. Esto puede deberse a tipos de cambio faltantes o un problema temporal del servidor. Intentá de nuevo más tarde.",
-    "noData": "No hay datos disponibles aún. Agregá snapshots para ver la evolución de tu portfolio.",
     "distribution": {
       "title": "Distribución",
       "byCategory": "Por categoría",
@@ -1669,7 +1696,8 @@
       "unassigned": "Sin colección",
       "overAllocated": "Sobre el objetivo",
       "underAllocated": "Bajo el objetivo",
-      "overlapNote": "Una inversión puede estar en más de una colección."
+      "overlapNote": "Una inversión puede estar en más de una colección.",
+      "emptyTitle": "Todavía no hay nada para dividir"
     },
     "investmentsTable": {
       "title": "Inversiones",
@@ -1678,7 +1706,8 @@
       "invested": "Invertido",
       "gain": "Ganancia",
       "monthChange": "Este mes",
-      "hideInactive": "Ocultar inactivas"
+      "hideInactive": "Ocultar inactivas",
+      "emptyTitle": "Todavía no hay inversiones"
     },
     "toolbar": {
       "searchPlaceholder": "Buscar inversiones...",
@@ -3349,7 +3378,7 @@
       "heading": "Notificaciones",
       "markAll": "Marcar todo como leído",
       "seeAll": "Ver todas",
-      "emptyDescription": "Acá aparece lo que pasa en tus grupos."
+      "emptyDescription": "Acá aparece lo que pasa en tus grupos"
     },
     "feed": {
       "empty": "Todavía no hay nada",
@@ -3605,7 +3634,8 @@
       "unnamed": "Clave sin nombre",
       "created": "Creada {date}",
       "lastUsed": "Último uso {date}",
-      "empty": "No hay claves API. Crea una para usar con Atajos de iOS o automatizaciones.",
+      "empty": "Todavía no hay claves API",
+      "emptyDescription": "Creá una para usar con Atajos de iOS o automatizaciones.",
       "createSuccess": "Clave API creada.",
       "createError": "No se pudo crear la clave API.",
       "revokeSuccess": "Clave API revocada.",
@@ -3897,7 +3927,8 @@
         "status": "Estado",
         "back": "Elegir otro archivo",
         "importing": "Importando…",
-        "confirm": "{entity, select, investments {{count, plural, one {Importar # inversión} other {Importar # inversiones}}} expenses {{count, plural, one {Importar # gasto} other {Importar # gastos}}} income {{count, plural, one {Importar # ingreso} other {Importar # ingresos}}} snapshots {{count, plural, one {Importar # snapshot} other {Importar # snapshots}}} transactions {{count, plural, one {Importar # transacción} other {Importar # transacciones}}} other {{count, plural, one {Importar # registro} other {Importar # registros}}}}"
+        "confirm": "{entity, select, investments {{count, plural, one {Importar # inversión} other {Importar # inversiones}}} expenses {{count, plural, one {Importar # gasto} other {Importar # gastos}}} income {{count, plural, one {Importar # ingreso} other {Importar # ingresos}}} snapshots {{count, plural, one {Importar # snapshot} other {Importar # snapshots}}} transactions {{count, plural, one {Importar # transacción} other {Importar # transacciones}}} other {{count, plural, one {Importar # registro} other {Importar # registros}}}}",
+        "empty": "Este archivo no tiene filas"
       },
       "status": {
         "valid": "Lista",
@@ -4066,7 +4097,8 @@
       "date": "Enviado",
       "total": "{total, plural, one {# mensaje} other {# mensajes}}"
     },
-    "empty": "Todavía no hay comentarios."
+    "empty": "Todavía no hay comentarios",
+    "emptyDescription": "Acá aparece lo que la gente manda desde la app."
   },
   "feedback": {
     "title": "Enviar comentarios",
@@ -4380,7 +4412,8 @@
       "sent": "Enviada",
       "accepted": "Aceptada",
       "actions": "Opciones",
-      "empty": "Todavía no hay invitaciones. Invitá a alguien arriba para empezar.",
+      "empty": "Todavía no hay invitaciones",
+      "emptyDescription": "Invitá a alguien arriba para empezar.",
       "never": "—",
       "total": "{total, plural, one {# invitación} other {# invitaciones}}"
     },

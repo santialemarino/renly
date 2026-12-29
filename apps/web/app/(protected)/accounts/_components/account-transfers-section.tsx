@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Trash2 } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -17,6 +17,7 @@ import {
 } from '@repo/ui/components';
 import { deleteTransfer, fetchAccountTransfers } from '@/app/(protected)/accounts/account-actions';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { EmptyState } from '@/components/empty-state';
 import { PagedListLoadError } from '@/components/paged-list-load-error';
 import { RowActionButton } from '@/components/row-action-button';
 import { SignedAmountCell } from '@/components/signed-amount-cell';
@@ -136,16 +137,16 @@ export function AccountTransfersSection({
                     ) : failed ? (
                       <PagedListLoadError key="error" onRetry={retry} className="mt-3" />
                     ) : total === 0 ? (
-                      <motion.p
+                      <motion.div
                         key="empty"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: ANIMATION_FAST }}
-                        className="mt-3 text-paragraph-sm text-muted-foreground"
+                        className="mt-3"
                       >
-                        {t('empty')}
-                      </motion.p>
+                        <EmptyState size="inline" icon={ArrowLeftRight} title={t('empty')} />
+                      </motion.div>
                     ) : (
                       <motion.div
                         key="table"

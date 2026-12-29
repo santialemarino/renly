@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Ban, Send } from 'lucide-react';
+import { Ban, Send, UserPlus } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
@@ -21,6 +21,7 @@ import {
 } from '@repo/ui/components';
 import { createInvite, resendInvite, revokeInvite } from '@/app/(protected)/admin/admin-actions';
 import { inviteFormSchema, type InviteFormData } from '@/app/(protected)/admin/form-schema';
+import { EmptyState } from '@/components/empty-state';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/form';
 import { TablePagination } from '@/components/table-pagination';
 import { ROUTES } from '@/config/routes';
@@ -305,8 +306,12 @@ export function AdminInvites({ initialInvites, total, page, pageSize }: AdminInv
           </Table>
         </div>
       ) : (
-        <div className="flex items-center justify-center p-6 border border-dashed rounded-lg">
-          <p className="text-paragraph-sm text-muted-foreground">{t('table.empty')}</p>
+        <div className="border border-dashed rounded-lg">
+          <EmptyState
+            icon={UserPlus}
+            title={t('table.empty')}
+            description={t('table.emptyDescription')}
+          />
         </div>
       )}
       {total > 0 && (

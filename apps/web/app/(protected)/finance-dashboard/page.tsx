@@ -18,6 +18,7 @@ import {
 } from '@/lib/api/finance-metrics';
 import { getSettings } from '@/lib/api/settings';
 import { FALLBACK_PRIMARY_CURRENCY } from '@/lib/constants/currency';
+import { resolveDashboardEmptyKind } from '@/lib/dashboard-empty';
 import { getFormatters } from '@/lib/i18n/formatters-server';
 import {
   ACTIVE_CURRENCY_COOKIE,
@@ -122,6 +123,7 @@ export default async function FinanceDashboardPage({ searchParams }: FinanceDash
       ...incomeBreakdown.skippedCurrencies,
     ]),
   ].sort();
+  const hasPeriod = Boolean(startDate || endDate);
 
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
@@ -148,10 +150,17 @@ export default async function FinanceDashboardPage({ searchParams }: FinanceDash
       </WarningHint>
 
       <FinanceDashboardMetricCards overview={overview} />
-      <FinanceDashboardMonthlyChart monthly={monthly} />
+      <FinanceDashboardMonthlyChart
+        monthly={monthly}
+        emptyKind={resolveDashboardEmptyKind({
+          hasPeriod,
+          isUnconverted: monthly.skippedCurrencies.length > 0,
+        })}
+      />
       <FinanceDashboardDistribution
         expenseBreakdown={expenseBreakdown}
         incomeBreakdown={incomeBreakdown}
+        hasPeriod={hasPeriod}
       />
     </div>
   );

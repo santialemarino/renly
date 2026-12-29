@@ -1,8 +1,10 @@
+import { CalendarClock } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { Badge } from '@repo/ui/components';
 import { cn } from '@repo/ui/lib';
 import { LinkedExpenseEditTrigger } from '@/app/(protected)/payments-calendar/_components/linked-expense-edit-trigger';
+import { EmptyState } from '@/components/empty-state';
 import { MoneyFigure } from '@/components/money-figure';
 import { TruncatingTooltip } from '@/components/truncating-tooltip';
 import type { Account } from '@/lib/api/accounts';
@@ -60,8 +62,12 @@ export async function PaymentsCalendarList({
   if (items.length === 0) {
     const monthName = fmt.monthLong(year, month);
     return (
-      <div className="rounded-lg border border-border py-10 text-center text-muted-foreground">
-        {t('empty', { month: monthName.charAt(0).toUpperCase() + monthName.slice(1) })}
+      <div className="border border-border rounded-lg">
+        <EmptyState
+          icon={CalendarClock}
+          title={t('empty', { month: monthName.charAt(0).toUpperCase() + monthName.slice(1) })}
+          description={t('emptyDescription')}
+        />
       </div>
     );
   }
