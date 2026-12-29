@@ -4,8 +4,9 @@
  * One slot per user in localStorage, shared by every tab: the text, and the last attempt to save it that
  * nobody confirmed. An attempt's id belongs to one exact text and is made when that text is sent. The same
  * text sent again, even after a reload or from another tab, goes under the same id, so it is stored once.
- * Any other text gets a new id, and so does the same one typed again after the box was emptied: the API never changes a note it already has, so an attempt that arrived
- * without our knowing, or arrives late, costs an extra note at worst and never a text.
+ * Any other text gets a new id, and so does the same one typed again after the box was emptied: the API
+ * never changes a note it already has, so an attempt that arrived without our knowing, or arrives late,
+ * costs an extra note at worst and never a text.
  */
 
 export interface NoteAttempt {

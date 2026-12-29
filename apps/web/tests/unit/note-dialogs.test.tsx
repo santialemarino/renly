@@ -165,6 +165,32 @@ describe('the edit dialog', () => {
     expect(save.mock.calls).toEqual([[7, { body: 'milk and eggs' }]]);
   });
 
+  it('stays locked, and saves once, when it is submitted again while saving', async () => {
+    let answer: (result: NoteWriteResult) => void = () => {};
+    save.mockReturnValueOnce(new Promise((done) => (answer = done)));
+    await openEdit();
+    type('milk and eggs');
+    for (let press = 0; press < 2; press += 1) {
+      await act(async () => void fireEvent.keyDown(field(), { key: 'Enter', metaKey: true }));
+      expect(field()).toHaveAttribute('readonly');
+      expect(screen.getByTestId('note-edit-save')).toBeDisabled();
+    }
+    expect(save).toHaveBeenCalledTimes(1);
+    await click(screen.getByTestId('note-edit-cancel'));
+    expect(question()).toBeNull();
+    await act(async () => answer('ok'));
+    expect(editing()).toBe(false);
+  });
+
+  it('opened again before the list is read, it holds the text just saved', async () => {
+    await openEdit();
+    type('milk and eggs');
+    await click(screen.getByTestId('note-edit-save'));
+    expect(editing()).toBe(false);
+    await click(screen.getByTestId('open'));
+    expect(field()).toHaveValue('milk and eggs');
+  });
+
   // Saves a changed text and closes the dialog before the answer.
   async function closeWhileSaving() {
     let answer: (result: NoteWriteResult) => void = () => {};

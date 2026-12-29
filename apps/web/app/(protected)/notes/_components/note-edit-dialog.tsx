@@ -34,11 +34,15 @@ interface NoteEditDialogProps {
 export function NoteEditDialog({ open, onOpenChange, note, save }: NoteEditDialogProps) {
   const t = useTranslations('notes.edit');
   const form = useNoteForm(note.body);
-  const { isDirty, isSubmitting } = form.formState;
+  const { isDirty } = form.formState;
+  // Not the form's own `isSubmitting`, which a second submit turns off while the first is still saving.
+  const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
   const inFlight = useRef(false);
   // Whether the form holds a text that was sent and isn't saved, which opening must not replace.
   const unsaved = useRef(false);
+  // The text last saved over `note`, until the list is read again and brings a newer one.
+  const saved = useRef<{ over: Note; body: string } | null>(null);
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -50,7 +54,8 @@ export function NoteEditDialog({ open, onOpenChange, note, save }: NoteEditDialo
 
   // Before the field mounts, so its cursor goes to the end of this text.
   useLayoutEffect(() => {
-    if (open && !unsaved.current) form.reset({ body: note.body });
+    if (!open || unsaved.current) return;
+    form.reset({ body: saved.current?.over === note ? saved.current.body : note.body });
   }, [open, note, form]);
 
   function close() {
@@ -61,7 +66,7 @@ export function NoteEditDialog({ open, onOpenChange, note, save }: NoteEditDialo
 
   function handleOpenChange(next: boolean) {
     if (next) onOpenChange(true);
-    else if (isDirty && !isSubmitting) setAsking(true);
+    else if (isDirty && !saving) setAsking(true);
     else close();
   }
 
@@ -69,9 +74,12 @@ export function NoteEditDialog({ open, onOpenChange, note, save }: NoteEditDialo
     if (inFlight.current) return;
     inFlight.current = true;
     unsaved.current = true;
+    setSaving(true);
     const result = await save(note.id, values);
     inFlight.current = false;
+    setSaving(false);
     if (result === 'ok') {
+      saved.current = { over: note, body: values.body };
       toast.success(t('success'));
       close();
       return;
@@ -100,7 +108,7 @@ export function NoteEditDialog({ open, onOpenChange, note, save }: NoteEditDialo
 
           <Form {...form}>
             <form id={formId} noValidate onSubmit={form.handleSubmit(onSubmit)}>
-              <NoteBodyField saving={isSubmitting} testId="note-edit-body" />
+              <NoteBodyField saving={saving} testId="note-edit-body" />
             </form>
           </Form>
 
@@ -116,10 +124,10 @@ export function NoteEditDialog({ open, onOpenChange, note, save }: NoteEditDialo
               brand
               type="submit"
               form={formId}
-              disabled={isSubmitting}
+              disabled={saving}
               data-testid="note-edit-save"
             >
-              {isSubmitting ? t('cta.loading') : t('cta.label')}
+              {saving ? t('cta.loading') : t('cta.label')}
             </Button>
           </DialogFooter>
         </DialogContent>
