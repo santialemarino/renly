@@ -3211,12 +3211,15 @@
     },
     "title": "Notas",
     "subtitle": "Todo lo que anotaste.",
+    "field": {
+      "label": "Nota",
+      "placeholder": "Ingresá la nota"
+    },
     "new": {
       "title": "Nueva nota",
-      "label": "Nota",
-      "placeholder": "Anotá lo que quieras",
       "kept": "Queda en este dispositivo hasta que la guardes.",
       "notKept": "Este navegador no puede conservar tu texto. Guardalo antes de cerrar la página.",
+      "cancel": "Cancelar",
       "cta": {
         "label": "Guardar",
         "loading": "Guardando..."
@@ -3262,8 +3265,6 @@
     "gone": "Esa nota ya no existe.",
     "edit": {
       "title": "Editar nota",
-      "label": "Nota",
-      "placeholder": "Ingresá la nota",
       "cancel": "Cancelar",
       "cta": {
         "label": "Guardar",
@@ -3271,7 +3272,14 @@
       },
       "success": "Nota actualizada.",
       "error": "No se pudo guardar la nota. Tu texto sigue acá: probá de nuevo.",
-      "gone": "Esa nota ya no existe y no se puede guardar. Copiá tu texto antes de cerrar."
+      "gone": "Esa nota ya no existe y no se puede guardar. Copiá tu texto antes de cerrar.",
+      "leftError": "No se pudieron guardar tus cambios en la nota.",
+      "discard": {
+        "title": "Descartar cambios",
+        "description": "Tus cambios en esta nota no se guardaron. ¿Estás seguro de que querés descartarlos?",
+        "cancel": "Seguir editando",
+        "confirm": "Descartar"
+      }
     },
     "delete": {
       "title": "Eliminar nota",

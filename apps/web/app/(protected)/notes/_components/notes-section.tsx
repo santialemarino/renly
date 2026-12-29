@@ -65,8 +65,8 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
   // The notes taken off this tab that the server's list still holds.
   const [left, setLeft] = useState<{ tab: NotesTab; ids: number[] }>({ tab, ids: [] });
   const [shownNotes, setShownNotes] = useState(notes);
-  const [editing, setEditing] = useState<Note>();
-  const [editOpen, setEditOpen] = useState(false);
+  // The notes edited so far, each with its own dialog: one closed while it saves may have to come back.
+  const [edits, setEdits] = useState<{ note: Note; open: boolean }[]>([]);
   const [deleting, setDeleting] = useState<Note | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -145,6 +145,10 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
     refresh();
   }
 
+  function setEditOpen(note: Note, open: boolean) {
+    setEdits((current) => [...current.filter((edit) => edit.note.id !== note.id), { note, open }]);
+  }
+
   async function handleDelete() {
     if (!deleting) return;
     const { id } = deleting;
@@ -219,10 +223,7 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
                                   <NoteCard
                                     note={note}
                                     onMove={() => void handleMove(note)}
-                                    onEdit={() => {
-                                      setEditing(note);
-                                      setEditOpen(true);
-                                    }}
+                                    onEdit={() => setEditOpen(note, true)}
                                     onDelete={() => setDeleting(note)}
                                   />
                                 </div>
@@ -246,16 +247,19 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
         </AnimatePresence>
       </div>
 
-      <NoteEditDialog
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        note={editing}
-        save={async (id, values) => {
-          const result = await write(() => updateNote(id, values));
-          refresh();
-          return result;
-        }}
-      />
+      {edits.map(({ note, open }) => (
+        <NoteEditDialog
+          key={note.id}
+          open={open}
+          onOpenChange={(next) => setEditOpen(note, next)}
+          note={note}
+          save={async (id, values) => {
+            const result = await write(() => updateNote(id, values));
+            refresh();
+            return result;
+          }}
+        />
+      ))}
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => {

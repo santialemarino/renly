@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { flushSync } from 'react-dom';
@@ -10,16 +10,14 @@ import {
   Button,
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  Textarea,
 } from '@repo/ui/components';
-import { cn } from '@repo/ui/lib';
 import { QUICK_SAVE_KEY, QuickSaveContext } from '@/app/(protected)/_components/quick-save-context';
-import { buildNoteFormSchema } from '@/app/(protected)/notes/notes-form-schema';
+import { NoteBodyField, useNoteForm } from '@/app/(protected)/notes/_components/note-body-field';
+import { Form } from '@/components/form';
 import { ROUTES } from '@/config/routes';
-import { NOTE_BODY_MAX } from '@/lib/constants/api-constants';
-import { useFormatters } from '@/lib/i18n/formatters';
 import { createNoteDraftStore, type NoteAttempt } from '@/lib/note-draft';
 import { isPageShortcut } from '@/lib/utils/keyboard';
 
@@ -76,93 +74,69 @@ interface QuickSaveFormProps {
   problem: 'signedOut' | 'failed' | null;
   onChange: (body: string) => void;
   onSave: () => void;
+  onCancel: () => void;
 }
 
-function QuickSaveForm({ body, kept, saving, problem, onChange, onSave }: QuickSaveFormProps) {
-  const fmt = useFormatters();
+function QuickSaveForm({
+  body,
+  kept,
+  saving,
+  problem,
+  onChange,
+  onSave,
+  onCancel,
+}: QuickSaveFormProps) {
   const t = useTranslations('notes.new');
-  const tCommon = useTranslations('common.form.errors');
-  const noteId = useId();
-  const field = useRef<HTMLTextAreaElement>(null);
-  // Whether Save was pressed on a blank box. Text that is too long is said at once.
-  const [refused, setRefused] = useState(false);
+  const form = useNoteForm(body);
   useVisibleArea();
 
-  // Here and not in the dialog's own focus step, which comes too late for the phone's keyboard (see the
-  // provider). At the end of a text that was already there.
+  // The draft can change under the form, as another tab writes or saves it. Before paint, so the old text never shows.
   useLayoutEffect(() => {
-    const { current } = field;
-    current?.focus();
-    current?.setSelectionRange(current.value.length, current.value.length);
-  }, []);
+    if (form.getValues('body') === body) return;
+    form.setValue('body', body);
+    form.clearErrors('body');
+  }, [body, form]);
 
   // Save loses focus while it is disabled; after a failure the text has it back.
   useEffect(() => {
-    if (problem && document.activeElement === document.body) field.current?.focus();
-  }, [problem]);
+    if (problem && document.activeElement === document.body) form.setFocus('body');
+  }, [problem, form]);
 
-  const schema = buildNoteFormSchema(
-    tCommon('required'),
-    tCommon('tooLong', { max: fmt.value(NOTE_BODY_MAX) }),
-  );
-  const invalid = schema.safeParse({ body }).error?.issues[0]?.message;
-  const fieldError = body.trim() || refused ? invalid : undefined;
   const signedOut = kept ? t('signedOut') : t('signedOutNotKept');
-  const error = fieldError ?? (problem && (problem === 'signedOut' ? signedOut : t('error')));
-
-  function submit() {
-    setRefused(!!invalid);
-    if (invalid) field.current?.focus();
-    else onSave();
-  }
 
   return (
-    <form
-      id="quick-save-form"
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
-      onKeyDown={(event) => {
-        if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
-        event.preventDefault();
-        if (!event.repeat) submit();
-      }}
-      className="flex flex-col min-h-0 gap-y-3"
-    >
-      {/* 16px text: Safari on a phone zooms the page into a field with less. */}
-      <Textarea
-        ref={field}
-        value={body}
-        onChange={(event) => {
-          setRefused(false);
-          onChange(event.target.value);
-        }}
-        readOnly={saving}
-        placeholder={t('placeholder')}
-        aria-label={t('label')}
-        aria-required
-        aria-invalid={!!fieldError}
-        aria-describedby={noteId}
-        data-testid="quick-save-body"
-        className="h-52 min-h-20 shrink p-3 text-paragraph resize-none wrap-anywhere"
-      />
-      <div className="flex shrink-0 min-h-9 items-center justify-between gap-x-4">
-        <p
-          key={error ? 'error' : 'hint'}
-          id={noteId}
-          role={error ? 'alert' : undefined}
-          data-testid={error ? 'quick-save-error' : 'quick-save-hint'}
-          className={cn('text-paragraph-xs', error ? 'text-destructive' : 'text-muted-foreground')}
+    <>
+      <Form {...form}>
+        <form
+          id="quick-save-form"
+          noValidate
+          onSubmit={form.handleSubmit(() => onSave())}
+          className="flex flex-col min-h-0"
         >
-          {error || (body.trim() && (kept ? t('kept') : t('notKept')))}
-        </p>
-        <Button brand size="lg" type="submit" disabled={saving} data-testid="quick-save-submit">
+          <NoteBodyField
+            saving={saving}
+            onTextChange={onChange}
+            hint={body.trim() && (kept ? t('kept') : t('notKept'))}
+            problem={problem && (problem === 'signedOut' ? signedOut : t('error'))}
+            testId="quick-save-body"
+          />
+        </form>
+      </Form>
+      <DialogFooter>
+        <Button variant="outline" onClick={onCancel} data-testid="quick-save-cancel">
+          {t('cancel')}
+        </Button>
+        <Button
+          brand
+          type="submit"
+          form="quick-save-form"
+          disabled={saving}
+          data-testid="quick-save-submit"
+        >
           {saving ? t('cta.loading') : t('cta.label')}
         </Button>
-      </div>
-    </form>
+      </DialogFooter>
+    </>
   );
 }
 
@@ -239,9 +213,9 @@ function QuickSaveBox({ userId, open, onOpenChange }: QuickSaveBoxProps) {
       <DialogContent
         aria-describedby={undefined}
         data-testid="quick-save"
-        className="flex flex-col max-h-[calc(var(--visible-height,100dvh)-2rem)] top-[calc(var(--visible-top,0px)+1rem)] sm:top-[calc(var(--visible-top,0px)+var(--visible-height,100dvh)/2)] translate-y-0 sm:translate-y-[-50%] py-4 sm:py-6"
+        className="flex flex-col max-h-[calc(var(--visible-height,100dvh)-2rem)] top-[calc(var(--visible-top,0px)+1rem)] sm:top-[calc(var(--visible-top,0px)+var(--visible-height,100dvh)/2)] translate-y-0 sm:translate-y-[-50%]"
       >
-        <DialogHeader className="pb-0">
+        <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
         </DialogHeader>
         <QuickSaveForm
@@ -254,6 +228,7 @@ function QuickSaveBox({ userId, open, onOpenChange }: QuickSaveBoxProps) {
             store.write(body);
           }}
           onSave={() => void save()}
+          onCancel={() => onOpenChange(false)}
         />
       </DialogContent>
     </Dialog>
