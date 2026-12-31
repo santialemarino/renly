@@ -20,11 +20,12 @@ import {
 } from '@/app/(protected)/tasks/tasks-actions';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { FadeSwap } from '@/components/fade-swap';
 import { SegmentedPills } from '@/components/segmented-pills';
 import { TablePagination } from '@/components/table-pagination';
 import { ROUTES } from '@/config/routes';
 import type { Task } from '@/lib/api/tasks';
-import { ANIMATION_FAST, DIALOG_EXIT_MS, LIST_COLLAPSE } from '@/lib/constants/animations';
+import { DIALOG_EXIT_MS, LIST_COLLAPSE } from '@/lib/constants/animations';
 import { useLeavingRows } from '@/lib/hooks/use-leaving-rows';
 import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigation';
 import { useToday } from '@/lib/hooks/use-today';
@@ -245,69 +246,61 @@ export function TasksSection({
         className={cn('w-full transition-opacity', isNavigating && 'opacity-60')}
         aria-busy={isNavigating}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={visibleTotal === 0 ? `empty-${tab}` : 'tasks'}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: ANIMATION_FAST }}
-          >
-            {visibleTotal === 0 ? (
-              <EmptyState
-                icon={tab === 'done' ? CheckCheck : ListTodo}
-                title={t(`empty.${tab}.title`)}
-                description={t(`empty.${tab}.description`)}
-                className="bg-muted/30 rounded-1.5xl"
+        <FadeSwap view={visibleTotal === 0 ? `empty-${tab}` : 'tasks'}>
+          {visibleTotal === 0 ? (
+            <EmptyState
+              icon={tab === 'done' ? CheckCheck : ListTodo}
+              title={t(`empty.${tab}.title`)}
+              description={t(`empty.${tab}.description`)}
+              className="bg-muted/30 rounded-1.5xl"
+            />
+          ) : (
+            <>
+              {/* Another tab or page swaps in at once; only a task coming, going or moving moves. */}
+              <div key={`${tab}-${page}`}>
+                <AnimatePresence initial={false}>
+                  {sections.map((section) => (
+                    <motion.div key={section.key} data-task-day={section.key} {...LIST_COLLAPSE}>
+                      <h3 className="pb-2 text-paragraph-sm-medium text-muted-foreground first-letter:uppercase">
+                        {sectionTitle(section)}
+                      </h3>
+                      <ul aria-label={sectionTitle(section)} className="pb-4">
+                        <AnimatePresence initial={false}>
+                          {section.tasks.map((task) => (
+                            <motion.li key={task.id} {...LIST_COLLAPSE}>
+                              <div className="pb-2">
+                                <TaskRow
+                                  task={task}
+                                  day={dayOf(task, section)}
+                                  onTick={() => handleTick(task)}
+                                  onMoveToToday={
+                                    section.name === 'earlier'
+                                      ? () => void handleMoveToToday(task)
+                                      : undefined
+                                  }
+                                  onEdit={
+                                    tab === 'todo' ? () => setEditOpen(task, true) : undefined
+                                  }
+                                  onDelete={() => setDeleting(task)}
+                                />
+                              </div>
+                            </motion.li>
+                          ))}
+                        </AnimatePresence>
+                      </ul>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
+              <TablePagination
+                page={page}
+                totalPages={totalPages(visibleTotal, pageSize)}
+                totalLabel={t('count', { count: visibleTotal })}
+                onPageChange={(next) => navigate({ page: next === 1 ? null : String(next) })}
               />
-            ) : (
-              <>
-                {/* Another tab or page swaps in at once; only a task coming, going or moving moves. */}
-                <div key={`${tab}-${page}`}>
-                  <AnimatePresence initial={false}>
-                    {sections.map((section) => (
-                      <motion.div key={section.key} data-task-day={section.key} {...LIST_COLLAPSE}>
-                        <h3 className="pb-2 text-paragraph-sm-medium text-muted-foreground first-letter:uppercase">
-                          {sectionTitle(section)}
-                        </h3>
-                        <ul aria-label={sectionTitle(section)} className="pb-4">
-                          <AnimatePresence initial={false}>
-                            {section.tasks.map((task) => (
-                              <motion.li key={task.id} {...LIST_COLLAPSE}>
-                                <div className="pb-2">
-                                  <TaskRow
-                                    task={task}
-                                    day={dayOf(task, section)}
-                                    onTick={() => handleTick(task)}
-                                    onMoveToToday={
-                                      section.name === 'earlier'
-                                        ? () => void handleMoveToToday(task)
-                                        : undefined
-                                    }
-                                    onEdit={
-                                      tab === 'todo' ? () => setEditOpen(task, true) : undefined
-                                    }
-                                    onDelete={() => setDeleting(task)}
-                                  />
-                                </div>
-                              </motion.li>
-                            ))}
-                          </AnimatePresence>
-                        </ul>
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
-                </div>
-                <TablePagination
-                  page={page}
-                  totalPages={totalPages(visibleTotal, pageSize)}
-                  totalLabel={t('count', { count: visibleTotal })}
-                  onPageChange={(next) => navigate({ page: next === 1 ? null : String(next) })}
-                />
-              </>
-            )}
-          </motion.div>
-        </AnimatePresence>
+            </>
+          )}
+        </FadeSwap>
       </div>
 
       <TaskDialog

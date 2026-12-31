@@ -18,11 +18,12 @@ import {
 } from '@/app/(protected)/notes/notes-actions';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EmptyState } from '@/components/empty-state';
+import { FadeSwap } from '@/components/fade-swap';
 import { SegmentedPills } from '@/components/segmented-pills';
 import { TablePagination } from '@/components/table-pagination';
 import { ROUTES } from '@/config/routes';
 import type { Note } from '@/lib/api/notes';
-import { ANIMATION_FAST, DIALOG_EXIT_MS, LIST_COLLAPSE } from '@/lib/constants/animations';
+import { DIALOG_EXIT_MS, LIST_COLLAPSE } from '@/lib/constants/animations';
 import { useLeavingRows } from '@/lib/hooks/use-leaving-rows';
 import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigation';
 import { useFormatters } from '@/lib/i18n/formatters';
@@ -124,62 +125,54 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
         className={cn('w-full transition-opacity', isNavigating && 'opacity-60')}
         aria-busy={isNavigating}
       >
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={visibleTotal === 0 ? `empty-${tab}` : 'notes'}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: ANIMATION_FAST }}
-          >
-            {visibleTotal === 0 ? (
-              <EmptyState
-                icon={tab === 'done' ? CheckCheck : StickyNote}
-                title={t(`empty.${tab}.title`)}
-                description={t(`empty.${tab}.description`)}
-                action={tab === 'list' && <QuickSaveTrigger variant="empty" />}
-                className="bg-muted/30 rounded-1.5xl"
+        <FadeSwap view={visibleTotal === 0 ? `empty-${tab}` : 'notes'}>
+          {visibleTotal === 0 ? (
+            <EmptyState
+              icon={tab === 'done' ? CheckCheck : StickyNote}
+              title={t(`empty.${tab}.title`)}
+              description={t(`empty.${tab}.description`)}
+              action={tab === 'list' && <QuickSaveTrigger variant="empty" />}
+              className="bg-muted/30 rounded-1.5xl"
+            />
+          ) : (
+            <>
+              {/* Another tab or page swaps in at once; only a note coming or going moves. */}
+              <div key={`${tab}-${page}`}>
+                <AnimatePresence initial={false}>
+                  {days.map((day) => (
+                    <motion.div key={day.label} {...LIST_COLLAPSE}>
+                      <h3 className="pb-2 text-paragraph-sm-medium text-muted-foreground">
+                        {day.label}
+                      </h3>
+                      <ul aria-label={day.label} className="pb-4">
+                        <AnimatePresence initial={false}>
+                          {day.notes.map((note) => (
+                            <motion.li key={note.id} {...LIST_COLLAPSE}>
+                              <div className="pb-2">
+                                <NoteCard
+                                  note={note}
+                                  onMove={() => void handleMove(note)}
+                                  onEdit={() => setEditOpen(note, true)}
+                                  onDelete={() => setDeleting(note)}
+                                />
+                              </div>
+                            </motion.li>
+                          ))}
+                        </AnimatePresence>
+                      </ul>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </div>
+              <TablePagination
+                page={page}
+                totalPages={totalPages(visibleTotal, pageSize)}
+                totalLabel={t('count', { count: visibleTotal })}
+                onPageChange={(next) => navigate({ page: next === 1 ? null : String(next) })}
               />
-            ) : (
-              <>
-                {/* Another tab or page swaps in at once; only a note coming or going moves. */}
-                <div key={`${tab}-${page}`}>
-                  <AnimatePresence initial={false}>
-                    {days.map((day) => (
-                      <motion.div key={day.label} {...LIST_COLLAPSE}>
-                        <h3 className="pb-2 text-paragraph-sm-medium text-muted-foreground">
-                          {day.label}
-                        </h3>
-                        <ul aria-label={day.label} className="pb-4">
-                          <AnimatePresence initial={false}>
-                            {day.notes.map((note) => (
-                              <motion.li key={note.id} {...LIST_COLLAPSE}>
-                                <div className="pb-2">
-                                  <NoteCard
-                                    note={note}
-                                    onMove={() => void handleMove(note)}
-                                    onEdit={() => setEditOpen(note, true)}
-                                    onDelete={() => setDeleting(note)}
-                                  />
-                                </div>
-                              </motion.li>
-                            ))}
-                          </AnimatePresence>
-                        </ul>
-                      </motion.div>
-                    ))}
-                  </AnimatePresence>
-                </div>
-                <TablePagination
-                  page={page}
-                  totalPages={totalPages(visibleTotal, pageSize)}
-                  totalLabel={t('count', { count: visibleTotal })}
-                  onPageChange={(next) => navigate({ page: next === 1 ? null : String(next) })}
-                />
-              </>
-            )}
-          </motion.div>
-        </AnimatePresence>
+            </>
+          )}
+        </FadeSwap>
       </div>
 
       {edits.map(({ note, open }) => (
