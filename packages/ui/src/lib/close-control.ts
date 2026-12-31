@@ -50,6 +50,7 @@ export const CLOSE_CONTROL: Record<CloseControlKind, { button: string; icon: str
 // The line a field draws while the ✕ over it has keyboard focus (the `field` kind's).
 export const FIELD_CLEAR_RING = 'has-[[data-close-kind=field]:focus-visible]:focus-line';
 
-// The line a chip draws on its border while its ✕ has keyboard focus (the `chip` kind's).
+// The line a chip draws on its border while its ✕ has keyboard focus (the `chip` kind's). High contrast
+// mode drops the glow and paints every border alike, so there it is an outline.
 export const CHIP_REMOVE_RING =
-  'has-[[data-close-kind=chip]:focus-visible]:border-ring has-[[data-close-kind=chip]:focus-visible]:ring-3 has-[[data-close-kind=chip]:focus-visible]:ring-ring-glow';
+  'forced-colors:has-[[data-close-kind=chip]:focus-visible]:outline-2 forced-colors:has-[[data-close-kind=chip]:focus-visible]:outline-solid has-[[data-close-kind=chip]:focus-visible]:border-ring has-[[data-close-kind=chip]:focus-visible]:ring-3 has-[[data-close-kind=chip]:focus-visible]:ring-ring-glow';

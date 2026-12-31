@@ -48,7 +48,8 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  await api.delete(`/expenses/${expenseId}`);
+  const deleted = await api.delete(`/expenses/${expenseId}`);
+  expect(deleted.ok(), `removing the expense failed with ${deleted.status()}`).toBe(true);
   await api.dispose();
 });
 
@@ -517,6 +518,13 @@ test.describe('every kind of ✕ shows a line and a bump on keyboard focus (sign
         return [chip.left - edge.left, chip.top - edge.top, edge.bottom - chip.bottom];
       });
       clip.forEach((room) => expect(room).toBeGreaterThanOrEqual(3));
+      // High contrast mode drops the glow; an outline stays.
+      await page.emulateMedia({ forcedColors: 'active' });
+      expect(
+        await remove
+          .locator('xpath=..')
+          .evaluate((element) => getComputedStyle(element).outlineStyle),
+      ).toBe('solid');
     } finally {
       await api.delete(`/investments/${id}`);
     }
