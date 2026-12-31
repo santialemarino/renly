@@ -157,7 +157,8 @@ describe('the focus line is solid and thin', () => {
  * draws a mark on focus, or when only script can focus it (`tabIndex={-1}`).
  */
 describe('nothing drops the browser outline without a mark of its own', () => {
-  const MARK = /focus-visible(?:\/[\w-]+)?:(?:focus-line|ring-(?!0(?![\w.]))|decoration-)/;
+  const MARK =
+    /focus-visible(?:\/[\w-]+)?:(?:focus-line|border-ring(?![\w-])|ring-(?!0(?![\w.]))|decoration-)/;
   const SCRIPT_FOCUS = 'tabIndex={-1}';
   // Tags whose mark is drawn elsewhere, by file.
   const DRAWN_ELSEWHERE: Record<string, string> = {

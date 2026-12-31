@@ -31,7 +31,8 @@ export const RING_SURFACE_TOKENS = [
 
 export interface RingReport {
   line: string;
-  glow: string;
+  // None where the line stands alone (a segmented control's option).
+  glow: string | null;
   contrasts: { surface: string; ratio: number }[];
 }
 
@@ -41,14 +42,17 @@ export interface RingReport {
  * a number, when the line or the glow is missing or a colour will not parse — a silent fallback there
  * would measure black and pass.
  */
-export async function measureRing(target: Locator): Promise<RingReport> {
+export async function measureRing(
+  target: Locator,
+  { glow: wantsGlow = true } = {},
+): Promise<RingReport> {
   // The ring transitions in (`transition-[border-color,box-shadow]`); measured mid-way it is a
   // fraction of its alpha, so wait for the element's running transitions to settle first.
   await target.evaluate((element) =>
     Promise.all(element.getAnimations().map((animation) => animation.finished)),
   );
   return target.evaluate(
-    (element, tokens) => {
+    (element, { tokens, wantsGlow }) => {
       const SENTINEL = '#010203';
       const canvas = document.createElement('canvas');
       canvas.width = 1;
@@ -118,7 +122,7 @@ export async function measureRing(target: Locator): Promise<RingReport> {
       const style = getComputedStyle(element);
       const spread = ({ lengths }: { lengths: number[] }) => lengths[3] ?? 0;
       const glow = marks.find((mark) => spread(mark) > 1);
-      if (!glow) throw new Error(`no glow on the focused element: ${style.boxShadow}`);
+      if (!glow && wantsGlow) throw new Error(`no glow on the focused element: ${style.boxShadow}`);
       const thin = marks.find((mark) => spread(mark) === 1);
       const bordered = style.borderTopStyle !== 'none' && parseFloat(style.borderTopWidth) > 0;
       const line = thin?.colour ?? (bordered ? style.borderTopColor : null);
@@ -139,14 +143,14 @@ export async function measureRing(target: Locator): Promise<RingReport> {
 
       return {
         line,
-        glow: glow.colour,
+        glow: glow?.colour ?? null,
         contrasts: surfaces.map(([surface, layers]) => ({
           surface,
           ratio: Number(contrast(paint(layers), paint([...layers, line])).toFixed(2)),
         })),
       };
     },
-    RING_SURFACE_TOKENS as readonly string[],
+    { tokens: RING_SURFACE_TOKENS as readonly string[], wantsGlow },
   );
 }
 
@@ -172,6 +176,24 @@ export async function expectVisibleFocus(page: Page, target: Locator, on: Locato
   await target.focus();
   expect(await target.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
   expectRingContrast(await measureRing(on));
+}
+
+/*
+ * The same for an option of a segmented control, whose focus is a line on its own border and nothing
+ * else, so nothing reaches the option beside it.
+ */
+export async function expectVisibleFocusLine(page: Page, target: Locator) {
+  const border = () => target.evaluate((element) => getComputedStyle(element).borderTopColor);
+  await target.scrollIntoViewIfNeeded();
+  await target.hover();
+  expect(await border(), 'no focus line while hovered').toBe('rgba(0, 0, 0, 0)');
+  await page.mouse.move(0, 0);
+  await page.keyboard.press('Shift');
+  await target.focus();
+  expect(await target.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+  const report = await measureRing(target, { glow: false });
+  expectRingContrast(report);
+  expect(report.glow).toBeNull();
 }
 
 // Presses Tab until `target` holds focus, so the focus is a KEYBOARD one (:focus-visible applies).

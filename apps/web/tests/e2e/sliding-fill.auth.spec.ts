@@ -9,7 +9,7 @@ import {
 
 import { API_BASE, apiToken } from './helpers/api';
 import { testMarker } from './helpers/factories';
-import { expectVisibleFocus } from './helpers/focus';
+import { expectVisibleFocusLine, tabTo } from './helpers/focus';
 import { waitForHydration } from './helpers/hydration';
 
 /*
@@ -91,7 +91,7 @@ const strictlyBetween = (values: number[], a: number, b: number) =>
   values.filter((left) => left > Math.min(a, b) + 1 && left < Math.max(a, b) - 1);
 
 // The snapshots interval; the scope filter sits before it for an account that is in a group.
-const INTERVAL_PILLS = 'main [role="group"]:has(button[aria-pressed]) >> nth=-1';
+const INTERVAL_PILLS = 'main [data-slot="toggle-group"] >> nth=-1';
 
 test.describe('the sliding fill (signed in)', () => {
   test.beforeEach(async ({ page }) => {
@@ -119,7 +119,7 @@ test.describe('the sliding fill (signed in)', () => {
       await expect(fill).toHaveCount(1);
       const start = await box(fill);
       // An option that is not the one selected.
-      const target = group.locator('[aria-pressed="false"], [data-state="off"]').first();
+      const target = group.locator('[data-state="off"]').first();
       const goal = await box(target);
       const picked = options.filter({ hasText: (await target.innerText()).trim() }).first();
       expect(Math.abs(goal.x - start.x)).toBeGreaterThan(10);
@@ -177,35 +177,87 @@ test.describe('the sliding fill (signed in)', () => {
     expect(fill.width).toBeCloseTo(option.width, 0);
   });
 
-  for (const [name, route, selector] of URL_CONTROLS) {
-    test(`${name}: nothing on the track touches, focused or not`, async ({ page }) => {
+  for (const [name, route, selector, param] of URL_CONTROLS) {
+    test(`${name}: options never touch, and focus paints nothing outside one`, async ({ page }) => {
       await page.goto(route);
       const group = page.locator(selector).first();
-      const options = group.locator('button');
+      const options = group.getByRole('radio');
       await waitForHydration(options.first());
-      const [track, fill] = [await box(group), await box(fillIn(group))];
-      expect(track.height).toBe(36);
-      expect(fill.y - track.y).toBeGreaterThanOrEqual(2);
-      expect(track.y + track.height - fill.y - fill.height).toBeGreaterThanOrEqual(2);
       const boxes = await Promise.all((await options.all()).map(box));
       expect(boxes.length).toBeGreaterThan(1);
       boxes.slice(1).forEach((option, index) => {
         const before = boxes[index]!;
         expect(option.x - before.x - before.width).toBeGreaterThan(1.9);
       });
-      // The focused option's line and glow are inside it.
-      const other = group.locator('[aria-pressed="false"], [data-state="off"]').first();
-      await expectVisibleFocus(page, other);
-      const marks = await other.evaluate((element) => {
-        const { boxShadow } = getComputedStyle(element);
-        return boxShadow.split(/,(?![^(]*\))/).filter((mark) => /[1-9][\d.]*px/.test(mark));
-      });
-      expect(marks.length).toBe(2);
-      expect(marks.filter((mark) => !mark.includes('inset'))).toEqual([]);
+
+      await page.keyboard.press('Shift');
+      for (const option of await options.all()) {
+        await option.focus();
+        expect(await option.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+        await option.evaluate((element) =>
+          Promise.all(
+            element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+          ),
+        );
+        const { inside, outside } = await option.evaluate((element) => {
+          const marks = { inside: 0, outside: 0 };
+          for (const node of [element, ...element.querySelectorAll('*')]) {
+            const { boxShadow, outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(node);
+            boxShadow
+              .split(/,(?![^(]*\))/)
+              .filter((shadow) => /[1-9][\d.]*px/.test(shadow))
+              .forEach((shadow) => (marks[shadow.includes('inset') ? 'inside' : 'outside'] += 1));
+            if (outlineStyle === 'none') continue;
+            const reach = parseFloat(outlineWidth) + parseFloat(outlineOffset);
+            marks[reach <= 0 ? 'inside' : 'outside'] += 1;
+          }
+          const { borderTopColor, borderTopWidth } = getComputedStyle(element);
+          if (parseFloat(borderTopWidth) > 0 && borderTopColor !== 'rgba(0, 0, 0, 0)')
+            marks.inside += 1;
+          return marks;
+        });
+        expect(inside).toBeGreaterThan(0);
+        expect(outside).toBe(0);
+      }
+      await expectVisibleFocusLine(page, group.locator('[data-state="off"]').first());
+    });
+
+    test(`${name}: one Tab stop, arrows move and Enter picks`, async ({ page }) => {
+      await page.goto(route);
+      const group = page.locator(selector).first();
+      const options = group.getByRole('radio');
+      await waitForHydration(options.first());
+      const picked = group.getByRole('radio', { checked: true });
+      const start = (await picked.innerText()).trim();
+      const last = (await options.count()) - 1;
+
+      await tabTo(page, picked);
+      await page.keyboard.press('Tab');
+      await expect(group.locator(':focus')).toHaveCount(0);
+      await page.keyboard.press('Shift+Tab');
+      await expect(picked).toBeFocused();
+
+      // Home and the arrows move the focus alone.
+      await page.keyboard.press('Home');
+      await expect(options.first()).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(options.nth(1)).toBeFocused();
+      await page.keyboard.press('ArrowLeft');
+      await expect(options.first()).toBeFocused();
+      await expect(picked).toHaveText(start);
+      expect(new URL(page.url()).searchParams.has(param)).toBe(false);
+
+      // The far end from the one picked, so Enter always changes it.
+      const target = (await options.first().innerText()).trim() === start ? last : 0;
+      await page.keyboard.press(target === 0 ? 'Home' : 'End');
+      await page.keyboard.press('Enter');
+      await expect(options.nth(target)).toBeChecked();
+      await expect(options.nth(target)).toBeFocused();
+      await expect(page).toHaveURL(new RegExp(`${param}=`));
     });
   }
 
-  test('looks the same in both controls', async ({ page }) => {
+  test('looks the same in both controls but for the corners', async ({ page }) => {
     const looks = [];
     for (const [, route, selector] of URL_CONTROLS) {
       await page.goto(route);
@@ -220,14 +272,13 @@ test.describe('the sliding fill (signed in)', () => {
           const text = ['color', 'font-size', 'font-weight', 'line-height'];
           return [
             ...pick(element, ['height', 'padding', 'column-gap', 'background-color', 'border']),
-            ...pick(element, ['border-radius', 'box-shadow']),
-            ...pick(element.querySelector('[aria-pressed="false"], [data-state="off"]'), [
+            ...pick(element, ['box-shadow']),
+            ...pick(element.querySelector('[data-state="off"]'), [
               ...text,
               'height',
               'background-color',
-              'border-radius',
             ]),
-            ...pick(element.querySelector('[aria-pressed="true"], [data-state="on"]'), text),
+            ...pick(element.querySelector('[data-state="on"]'), text),
           ];
         }),
       );

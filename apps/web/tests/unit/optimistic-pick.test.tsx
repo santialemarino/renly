@@ -63,7 +63,7 @@ function Shell() {
   );
 }
 
-const pressed = () => screen.getByRole('button', { pressed: true }).textContent;
+const pressed = () => screen.getByRole('radio', { checked: true }).textContent;
 
 describe('a segmented filter while its page loads', () => {
   beforeEach(() => {
@@ -76,7 +76,7 @@ describe('a segmented filter while its page loads', () => {
     render(<Shell />);
     expect(pressed()).toBe('monthly');
 
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'weekly' })));
+    await act(async () => fireEvent.click(screen.getByRole('radio', { name: 'weekly' })));
     expect(pressed()).toBe('weekly');
     expect(screen.queryByTestId('navigation-pending-bar')).toBeNull();
 
