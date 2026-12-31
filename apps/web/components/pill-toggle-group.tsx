@@ -96,7 +96,9 @@ export function PillToggleGroup({
           key={itemValue}
           value={itemValue}
           onFocus={({ currentTarget, relatedTarget }) => {
-            const stayed = !!currentTarget.parentElement?.contains(relatedTarget);
+            // Tab goes through the group itself on its way in, so only another option counts.
+            const group = currentTarget.parentElement;
+            const stayed = relatedTarget !== group && !!group?.contains(relatedTarget);
             setMarked(({ visit }) => ({ option: itemValue, visit: stayed ? visit : visit + 1 }));
           }}
           style={{ transitionDuration: `${ANIMATION_SLIDE}s` }}

@@ -149,7 +149,7 @@ test.describe('with Your day', () => {
     });
   }
   const pill = (page: Page, index: 0 | 1) =>
-    page.locator('main [role="group"]').getByRole('button').nth(index);
+    page.locator('main [role="group"]').getByRole('radio').nth(index);
 
   async function openNotes(page: Page, path = NOTES) {
     await page.goto(path);
