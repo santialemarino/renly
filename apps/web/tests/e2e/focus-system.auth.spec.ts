@@ -560,7 +560,11 @@ test.describe('keyboard focus shows on the quiet controls (signed in)', () => {
     await page.goto('/localization');
     const options = page.locator('main [data-slot="toggle-group-item"]');
     await waitForHydration(options.first());
-    await expectVisibleFocus(page, options.and(page.locator('[data-state="off"]')).first());
+    await expectVisibleFocus(
+      page,
+      options.and(page.locator('[data-state="off"]')).first(),
+      page.locator('main [data-slot="toggle-group"]').first(),
+    );
   });
 
   test('the dashboard’s link cards', async ({ page }) => {

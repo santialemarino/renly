@@ -162,6 +162,7 @@ describe('nothing drops the browser outline without a mark of its own', () => {
   // Tags whose mark is drawn elsewhere, by file.
   const DRAWN_ELSEWHERE: Record<string, string> = {
     'link-card.tsx': 'the card inside the link draws it',
+    'pill-toggle-group.tsx': 'the control around the options draws it',
     'form-combobox.tsx': 'the open list marks its highlighted option',
   };
 

@@ -7,6 +7,11 @@ export const ANIMATION_FAST = 0.15;
 // Standard transitions: layout shifts, form errors, warnings, section transitions.
 export const ANIMATION_DEFAULT = 0.25;
 
+// The brand fill of a segmented control sliding to the option picked, and that option's label changing
+// colour with it. Quick off the mark, so the click feels answered.
+export const ANIMATION_SLIDE = 0.22;
+export const EASE_SLIDE = [0.3, 0.7, 0.2, 1] as const;
+
 // Page-level entrances: full-page fade-ins, not-found page.
 export const ANIMATION_SLOW = 0.5;
 

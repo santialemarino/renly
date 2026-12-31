@@ -197,7 +197,7 @@ describe('NavigationPendingProvider', () => {
     render(<Shell />);
     shownDestinations.length = 0;
     act(() => screen.getByText('push').click());
-    expect(router.push).toHaveBeenCalledWith('/shared/1', undefined);
+    expect(router.push).toHaveBeenCalledWith('/shared/1', {});
     // It was shown as the destination while it ran.
     expect(shownDestinations).toContain('/shared/1');
     // The stand-in router never commits, so the push's transition ends in place: settled, not stuck.
