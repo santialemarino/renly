@@ -250,6 +250,7 @@ test.describe('the sliding fill (signed in)', () => {
       // The far end from the one picked, so Enter always changes it.
       const target = (await options.first().innerText()).trim() === start ? last : 0;
       await page.keyboard.press(target === 0 ? 'Home' : 'End');
+      await expect(options.nth(target)).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(options.nth(target)).toBeChecked();
       await expect(options.nth(target)).toBeFocused();

@@ -37,7 +37,7 @@ export function SlidingFill({ group, value, radius }: SlidingFillProps) {
       transition={{ duration: ANIMATION_SLIDE, ease: EASE_SLIDE }}
       style={{ borderRadius: radius }}
       data-testid="sliding-fill"
-      className="absolute -inset-px z-1 bg-brand transition-colors duration-200 group-hover/option:bg-brand-hover group-focus-visible/option:outline-2 group-focus-visible/option:-outline-offset-4 group-focus-visible/option:outline-brand-foreground"
+      className="absolute -inset-px z-1 bg-brand transition-colors duration-200 group-hover/option:bg-brand-hover group-focus-visible/option:outline-[1.5px] group-focus-visible/option:-outline-offset-[3.5px] group-focus-visible/option:outline-brand-foreground"
     />
   );
 }
