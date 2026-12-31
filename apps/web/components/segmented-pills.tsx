@@ -15,7 +15,8 @@ const PILL_RADIUS = 6;
 interface SegmentedPillsProps<T extends string> {
   value: T;
   options: readonly T[];
-  onChange: (value: T) => void;
+  // Starts the navigation that brings the value back, passing `showPick` on as its `optimistic` step.
+  onChange: (value: T, showPick: () => void) => void;
   // Accessible name for the group, since the individual pills only carry their own words.
   label: string;
   labelFor: (option: T) => string;
@@ -67,8 +68,9 @@ export function SegmentedPills<T extends string>({
             style={{ transitionDuration: `${ANIMATION_SLIDE}s` }}
             className={cn(
               'group/pill relative h-full px-2.5 border-0 bg-transparent shadow-none active:animate-pulse-scale text-paragraph-sm',
-              // Selected, the fill is the pill's colour, and focus keeps the brand button's ring.
-              active ? 'hover:bg-transparent' : 'focus-visible:focus-line',
+              // Selected, the fill is the pill's colour, and focus keeps the brand button's ring. The
+              // focused one sits above the fill of the pill beside it, which touches it.
+              active ? 'hover:bg-transparent' : 'focus-visible:z-2 focus-visible:focus-line',
             )}
           >
             {active && (

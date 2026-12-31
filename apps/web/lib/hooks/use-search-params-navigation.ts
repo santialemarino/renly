@@ -28,7 +28,8 @@ export function useSearchParamsNavigation(
   const searchParamsRef = useRef(searchParams);
   searchParamsRef.current = searchParams;
 
-  function navigate(overrides: NavigateOverrides) {
+  // `optimistic` is `usePendingRouter`'s: what a picker shows until the navigation lands.
+  function navigate(overrides: NavigateOverrides, optimistic?: () => void) {
     const params = new URLSearchParams(searchParamsRef.current.toString());
     if (options.resetPage) params.delete('page');
     Object.entries(overrides).forEach(([key, val]) => {
@@ -41,7 +42,7 @@ export function useSearchParamsNavigation(
         params.set(key, val);
       }
     });
-    router.push(`${route}?${params.toString()}`);
+    router.push(`${route}?${params.toString()}`, { optimistic });
   }
 
   return { navigate, isPending: router.isPending };

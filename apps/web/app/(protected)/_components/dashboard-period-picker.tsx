@@ -68,21 +68,21 @@ export function DashboardPeriodPicker({
       : undefined,
   );
 
-  function navigate(params: Record<string, string | null>) {
+  function navigate(params: Record<string, string | null>, optimistic?: () => void) {
     const qs = new URLSearchParams(searchParams.toString());
     Object.entries(params).forEach(([key, val]) => {
       if (val === null) qs.delete(key);
       else qs.set(key, val);
     });
-    router.push(`${routePath}?${qs.toString()}`, { scroll: false });
+    router.push(`${routePath}?${qs.toString()}`, { scroll: false, optimistic });
   }
 
-  function handlePresetChange(value: string | null) {
+  function handlePresetChange(value: string | null, showPick: () => void) {
     if (!value) return;
     if (value === 'all') {
-      navigate({ period: null, start_date: null, end_date: null });
+      navigate({ period: null, start_date: null, end_date: null }, showPick);
     } else {
-      navigate({ period: value, start_date: null, end_date: null });
+      navigate({ period: value, start_date: null, end_date: null }, showPick);
     }
   }
 

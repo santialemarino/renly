@@ -122,8 +122,9 @@ export function NavigationPendingProvider({ children }: NavigationPendingProvide
 
 /*
  * The thin bar across the top of the main column while a navigation runs past the delay. Brand-coloured.
- * It sweeps across; under reduced motion it is a still, full-width line (`.navigation-progress-fill` in `globals.css`). Zero height and sticky, so it rides the top of the viewport
- * over the column without taking room from it.
+ * It sweeps across; under reduced motion it is a still, full-width line (`.navigation-progress-fill` in
+ * `globals.css`). Zero height and sticky, so it rides the top of the viewport over the column without
+ * taking room from it.
  */
 export function NavigationProgressBar() {
   const { showProgress } = useNavigationPending();

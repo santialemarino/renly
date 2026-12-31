@@ -10,7 +10,7 @@ const SCOPES: readonly ListScope[] = ['all', 'private', 'shared'];
 
 interface ScopePillProps {
   value: ListScope;
-  onChange: (scope: ListScope) => void;
+  onChange: (scope: ListScope, showPick: () => void) => void;
 }
 
 /*
