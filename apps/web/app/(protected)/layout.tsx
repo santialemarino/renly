@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 import { SidebarInset, SidebarProvider } from '@repo/ui/components';
+import { EnabledModulesContext } from '@/app/(protected)/_components/enabled-modules';
 import { LanguageAutoSync } from '@/app/(protected)/_components/language-auto-sync';
 import { MobileNavBar } from '@/app/(protected)/_components/mobile-nav-bar';
 import {
@@ -10,6 +11,7 @@ import {
   PendingMain,
 } from '@/app/(protected)/_components/navigation-pending';
 import { QuickAddProvider } from '@/app/(protected)/_components/quick-add';
+import { QuickSaveProvider } from '@/app/(protected)/_components/quick-save';
 import { AppSidebar } from '@/app/(protected)/_components/sidebar';
 import { TimezoneAutoSync } from '@/app/(protected)/_components/timezone-auto-sync';
 import { SkipLink } from '@/components/skip-link';
@@ -25,6 +27,7 @@ import { FALLBACK_PRIMARY_CURRENCY, FALLBACK_SECONDARY_CURRENCY } from '@/lib/co
 import { NOTIFICATION_POPOVER_SIZE } from '@/lib/constants/notifications';
 import { TIMEZONE_COOKIE } from '@/lib/constants/timezones';
 import { LOCALE_COOKIE } from '@/lib/i18n/locales';
+import { hasModule } from '@/lib/modules';
 import { hasNoCoreData } from '@/lib/onboarding';
 import {
   ACTIVE_CURRENCY_COOKIE,
@@ -119,44 +122,54 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
           </>
         )}
         {/*
-         * The quick-add's forms are owned HERE, beside the sidebar rather than inside it: below `md` the
-         * sidebar is a Sheet that unmounts when it closes, and opening a form closes it. The sidebar
-         * keeps only the trigger, which reaches this owner through context. Its pre-fill inputs cost
-         * nothing extra — they are fields of the settings read above.
+         * The note box, for someone with Your day. Around the whole shell, because its buttons are in the
+         * sidebar, the phone's top bar and the Notes page.
          */}
-        <QuickAddProvider
-          primaryCurrency={primary}
-          preferredCurrencies={settings?.preferredCurrencies ?? undefined}
-          supportedCurrencies={supportedCurrencies}
-          timeZone={settings?.timezone ?? undefined}
+        <QuickSaveProvider
+          userId={hasModule(settings?.modules ?? [], 'day') ? session.user.id : null}
         >
-          <AppSidebar
-            notifications={notifications?.items ?? []}
-            unreadNotifications={notifications?.unread ?? 0}
-            displayCurrencies={displayCurrencies}
-            activeCurrency={activeCurrency}
+          {/*
+           * The quick-add's forms are owned HERE, beside the sidebar rather than inside it: below `md` the
+           * sidebar is a Sheet that unmounts when it closes, and opening a form closes it. The sidebar
+           * keeps only the trigger, which reaches this owner through context. Its pre-fill inputs cost
+           * nothing extra — they are fields of the settings read above.
+           */}
+          <QuickAddProvider
+            primaryCurrency={primary}
+            preferredCurrencies={settings?.preferredCurrencies ?? undefined}
             supportedCurrencies={supportedCurrencies}
-            currencyCollapsed={currencyCollapsed}
-            isAdmin={session.user.isAdmin}
-            signupMode={signupMode}
-            initialExpanded={initialExpanded}
-            showDisclosureToggle={showDisclosureToggle}
-            moduleKeys={settings?.modules ?? []}
-            lastModuleKey={cookieStore.get(ACTIVE_MODULE_COOKIE)?.value ?? null}
-          />
-        </QuickAddProvider>
-        {/*
-         * `SidebarInset` is a plain column (see its definition) and this `<main>` is the page's only
-         * one — it used to be nested inside a second `<main>` that `SidebarInset` rendered itself,
-         * which is what `landmark-no-duplicate-main` and `landmark-main-is-top-level` fire on. The
-         * mobile header is its SIBLING rather than its child, because a `header` inside `main` maps to
-         * generic and would not be a banner at all.
-         */}
-        <SidebarInset className="min-w-0">
-          <NavigationProgressBar />
-          <MobileNavBar />
-          <PendingMain>{children}</PendingMain>
-        </SidebarInset>
+            timeZone={settings?.timezone ?? undefined}
+          >
+            <AppSidebar
+              notifications={notifications?.items ?? []}
+              unreadNotifications={notifications?.unread ?? 0}
+              displayCurrencies={displayCurrencies}
+              activeCurrency={activeCurrency}
+              supportedCurrencies={supportedCurrencies}
+              currencyCollapsed={currencyCollapsed}
+              isAdmin={session.user.isAdmin}
+              signupMode={signupMode}
+              initialExpanded={initialExpanded}
+              showDisclosureToggle={showDisclosureToggle}
+              moduleKeys={settings?.modules ?? []}
+              lastModuleKey={cookieStore.get(ACTIVE_MODULE_COOKIE)?.value ?? null}
+            />
+          </QuickAddProvider>
+          {/*
+           * `SidebarInset` is a plain column (see its definition) and this `<main>` is the page's only
+           * one — it used to be nested inside a second `<main>` that `SidebarInset` rendered itself,
+           * which is what `landmark-no-duplicate-main` and `landmark-main-is-top-level` fire on. The
+           * mobile header is its SIBLING rather than its child, because a `header` inside `main` maps to
+           * generic and would not be a banner at all.
+           */}
+          <SidebarInset className="min-w-0">
+            <NavigationProgressBar />
+            <MobileNavBar />
+            <EnabledModulesContext value={settings?.modules ?? null}>
+              <PendingMain>{children}</PendingMain>
+            </EnabledModulesContext>
+          </SidebarInset>
+        </QuickSaveProvider>
       </NavigationPendingProvider>
     </SidebarProvider>
   );

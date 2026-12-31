@@ -18,6 +18,9 @@ const PREVIEW_CHARS = 300;
 const PREVIEW_LINES = 6;
 // A cut inside a word moves back to the last space, unless that would drop more than this.
 const PREVIEW_WORD_SLACK = 40;
+// The same two for the line a note is named by.
+const NAME_CHARS = 60;
+const NAME_WORD_SLACK = 20;
 
 // The tab the URL asks for. Anything but Done is the list.
 export function resolveNotesTab(raw: string | undefined): NotesTab {
@@ -67,9 +70,19 @@ export function notePreview(body: string): string | null {
   if (body.length <= LONG_CHARS && lines.length <= LONG_LINES) return null;
   const head = lines.slice(0, PREVIEW_LINES).join('\n');
   if (head.length <= PREVIEW_CHARS) return `${head.trimEnd()}…`;
-  const cut = head.slice(0, PREVIEW_CHARS);
+  return shorten(head, PREVIEW_CHARS, PREVIEW_WORD_SLACK);
+}
+
+// A note's first line with something on it, shortened when it is long, to name the note by.
+export function noteFirstLine(body: string): string {
+  const line = body.trim().split('\n', 1)[0]!.trimEnd();
+  return line.length <= NAME_CHARS ? line : shorten(line, NAME_CHARS, NAME_WORD_SLACK);
+}
+
+function shorten(text: string, chars: number, wordSlack: number): string {
+  const cut = text.slice(0, chars);
   const space = cut.search(/\s\S*$/);
-  const atWord = space >= PREVIEW_CHARS - PREVIEW_WORD_SLACK ? cut.slice(0, space) : cut;
+  const atWord = space >= chars - wordSlack ? cut.slice(0, space) : cut;
   // Never half of a character made of two units, such as an emoji.
   return `${atWord.replace(/[\uD800-\uDBFF]$/, '').trimEnd()}…`;
 }

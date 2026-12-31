@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import { Label, Switch } from '@repo/ui/components';
+import { Label, Separator, Switch } from '@repo/ui/components';
+import { useEnabledModules } from '@/app/(protected)/_components/enabled-modules';
 import { saveModulesAction } from '@/app/(protected)/account/account-actions';
 import { SectionHeader } from '@/components/section-header';
 import type { APP_MODULES } from '@/config/modules';
@@ -14,15 +15,12 @@ import { useAutosaveToggles } from '@/lib/hooks/use-autosave-toggles';
 // The modules with a switch. Money has none: it is always on.
 const OPTIONAL_MODULES = ['day'] as const satisfies readonly (typeof APP_MODULES)[number][];
 
-interface ModulesSectionProps {
-  initialModules: string[];
+interface ModuleSwitchesProps {
+  isAdmin: boolean;
+  initialModules: readonly string[];
 }
 
-/*
- * Turns the optional parts of the app on and off. Rendered for admins only while "Your day" is not ready
- * for everyone; the API refuses anyone else.
- */
-export function ModulesSection({ initialModules }: ModulesSectionProps) {
+function ModuleSwitches({ isAdmin, initialModules }: ModuleSwitchesProps) {
   const t = useTranslations('account.modules');
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -39,7 +37,8 @@ export function ModulesSection({ initialModules }: ModulesSectionProps) {
       });
     },
     onError: (key) => toast.error(t('error'), { id: `module-${key}` }),
-    // The menu comes from the layout, which has to be read again to show or drop the module.
+    // The menu comes from the layout, which has to be read again to show or drop the module. Also when the
+    // person has moved on by then: they are told to look for it there.
     onSettled: () => startTransition(() => router.refresh()),
   });
 
@@ -65,11 +64,33 @@ export function ModulesSection({ initialModules }: ModulesSectionProps) {
             id={`${id}-${key}`}
             aria-describedby={`${id}-${key}-description`}
             checked={toggles.value(key)}
+            disabled={!isAdmin && !toggles.value(key)}
             onCheckedChange={(on) => toggles.set(key, on)}
             data-testid={`module-switch-${key}`}
           />
         </div>
       ))}
     </section>
+  );
+}
+
+interface ModulesSectionProps {
+  isAdmin: boolean;
+}
+
+/*
+ * Turns the optional parts of the app on and off. For admins only while "Your day" is not ready for
+ * everyone, and the API refuses anyone else. Someone who was an admin when they turned one on still gets
+ * to turn it off.
+ */
+export function ModulesSection({ isAdmin }: ModulesSectionProps) {
+  const modules = useEnabledModules();
+  if (!modules || !(isAdmin || OPTIONAL_MODULES.some((key) => modules.includes(key)))) return null;
+
+  return (
+    <>
+      <ModuleSwitches isAdmin={isAdmin} initialModules={modules} />
+      <Separator />
+    </>
   );
 }

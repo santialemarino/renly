@@ -105,5 +105,9 @@ class TestModulesWrite:
         with pytest.raises(ValidationError):
             SettingsUpdate(modules=modules)
 
+    def test_the_refusal_names_the_missing_module(self):
+        with pytest.raises(ValidationError, match=r"modules must include money\."):
+            SettingsUpdate(modules=["day"])
+
     def test_leaving_it_out_changes_nothing(self):
         assert "modules" not in SettingsUpdate(primary_currency="USD").model_dump(exclude_unset=True)

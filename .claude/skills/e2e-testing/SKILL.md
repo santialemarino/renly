@@ -234,6 +234,10 @@ account renamed. To run it locally, make the account in a CLONE of the dev datab
 `@example.com` address through `POST /auth/register` with `SIGNUP_MODE=open`, then
 `update users set email_verified_at = now() where email = '<address>'`, and export both variables.
 
+**A spec never really logs out a saved session.** `POST /auth/logout` ends every session of the account, so the
+specs running beside it, and every one after, lose theirs. The logout test in `notes.auth.spec.ts` answers the
+action in the browser instead and drops only its own cookies.
+
 Login flow tests are the exception to reusing the state — they exercise the UI auth path.
 
 ### Seed data

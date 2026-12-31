@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SidebarProvider } from '@repo/ui/components';
+import { QuickSaveContext } from '@/app/(protected)/_components/quick-save-context';
 import { AppSidebar } from '@/app/(protected)/_components/sidebar';
 import { ACTIVE_MODULE_COOKIE } from '@/config/constants';
 import { ROUTES } from '@/config/routes';
@@ -69,6 +70,7 @@ window.matchMedia = ((media: string) => ({
 })) as unknown as typeof window.matchMedia;
 
 const messages = {
+  notes: en.notes,
   sidebar: {
     ...en.sidebar,
     nav: { ...en.sidebar.nav, sample: 'Sample home' },
@@ -149,6 +151,26 @@ describe('Your day', () => {
     expect(menuHrefs()).not.toContain(ROUTES.expenses);
     expect(screen.queryByTestId('quick-add')).toBeNull();
     expect(screen.queryByTestId('currency')).toBeNull();
+  });
+});
+
+describe('the note box button', () => {
+  const button = () => screen.queryByTestId('quick-save-sidebar');
+
+  it('is in every module for someone with the box, and nowhere without it', () => {
+    for (const path of [ROUTES.dashboard, ROUTES.notes, ROUTES.account]) {
+      nav.path = path;
+      render(
+        <QuickSaveContext.Provider value={{ open: vi.fn() }}>
+          {sidebar(['money', 'day'])}
+        </QuickSaveContext.Provider>,
+      );
+      expect(button(), path).toHaveTextContent(en.notes.new.title);
+      cleanup();
+      render(sidebar(['money']));
+      expect(button(), path).toBeNull();
+      cleanup();
+    }
   });
 });
 

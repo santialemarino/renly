@@ -3211,6 +3211,25 @@
     },
     "title": "Notas",
     "subtitle": "Todo lo que anotaste.",
+    "field": {
+      "label": "Nota",
+      "placeholder": "Ingresá la nota"
+    },
+    "new": {
+      "title": "Nueva nota",
+      "kept": "Queda en este dispositivo hasta que la guardes.",
+      "notKept": "Este navegador no puede conservar tu texto. Guardalo antes de cerrar la página.",
+      "cancel": "Cancelar",
+      "cta": {
+        "label": "Guardar",
+        "loading": "Guardando..."
+      },
+      "success": "Nota guardada.",
+      "error": "No se pudo guardar la nota. Tu texto sigue acá: probá de nuevo.",
+      "closedError": "No se pudo guardar la nota. Tu texto no se perdió: abrí la nota y probá de nuevo.",
+      "signedOut": "Tu sesión terminó. Tu texto no se perdió: recargá la página e iniciá sesión para guardarlo.",
+      "signedOutNotKept": "Tu sesión terminó. Copiá tu texto, recargá la página e iniciá sesión."
+    },
     "tabs": {
       "label": "Qué notas mostrar",
       "list": "En la lista",
@@ -3231,7 +3250,7 @@
     "showLess": "Ver menos",
     "actions": {
       "done": "Marcar como hecha",
-      "putBack": "Volver a la lista",
+      "putBack": "Devolver a la lista",
       "edit": "Editar",
       "delete": "Eliminar"
     },
@@ -3246,8 +3265,6 @@
     "gone": "Esa nota ya no existe.",
     "edit": {
       "title": "Editar nota",
-      "label": "Nota",
-      "placeholder": "Ingresá la nota",
       "cancel": "Cancelar",
       "cta": {
         "label": "Guardar",
@@ -3255,11 +3272,18 @@
       },
       "success": "Nota actualizada.",
       "error": "No se pudo guardar la nota. Tu texto sigue acá: probá de nuevo.",
-      "gone": "Esa nota ya no existe y no se puede guardar. Copiá tu texto antes de cerrar."
+      "gone": "Esa nota ya no existe y no se puede guardar. Copiá tu texto antes de cerrar.",
+      "leftError": "No se pudieron guardar tus cambios en la nota.",
+      "discard": {
+        "title": "Descartar cambios",
+        "description": "Tus cambios en esta nota no se guardaron. ¿Estás seguro de que querés descartarlos?",
+        "cancel": "Seguir editando",
+        "confirm": "Descartar"
+      }
     },
     "delete": {
       "title": "Eliminar nota",
-      "description": "¿Estás seguro de que querés eliminar esta nota? Esta acción no se puede deshacer.",
+      "description": "¿Estás seguro de que querés eliminar \"{note}\"? Esta acción no se puede deshacer.",
       "cancel": "Cancelar",
       "confirm": "Eliminar",
       "deleting": "Eliminando...",

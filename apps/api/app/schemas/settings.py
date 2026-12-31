@@ -285,5 +285,5 @@ class SettingsUpdate(RequestBase):
             return None
         missing = REQUIRED_MODULES.difference(value)
         if missing:
-            raise ValueError(f"modules must include {sorted(missing)}.")
+            raise ValueError(f"modules must include {', '.join(sorted(missing))}.")
         return value

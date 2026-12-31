@@ -163,8 +163,8 @@ export function useAutosaveToggles<V>(options: AutosaveTogglesOptions<V>) {
   // rather than lost. Behind a write in flight, that write's answer sends it through the normal end of
   // a save: `onError` or the caller's success toast shows on the next page and `onSettled` still runs
   // (the pot's own-access refresh). With nothing in flight it goes straight to `write`: whatever the
-  // caller does on success still happens, but a failure has no control left to roll back and skips
-  // `onError` and `onSettled`.
+  // caller does on success still happens, and so does `onSettled`, but a failure has no control left to
+  // roll back and skips `onError`.
   useEffect(() => {
     const pending = entries.current;
     return () => {
@@ -173,12 +173,19 @@ export function useAutosaveToggles<V>(options: AutosaveTogglesOptions<V>) {
         clearTimeout(entry.timer);
         // An in-flight write's own answer sends the newest value next, once nothing is waiting.
         entry.timer = null;
-        if (!entry.inFlight && !equals(entry.intended, entry.confirmed)) {
-          void latest.current.write(key, entry.intended).catch(() => undefined);
+        if (entry.inFlight) return;
+        if (equals(entry.intended, entry.confirmed)) {
+          pending.delete(key);
+          return;
         }
+        const settle = () => {
+          pending.delete(key);
+          settleIfIdle();
+        };
+        latest.current.write(key, entry.intended).then(settle, settle);
       });
     };
-  }, [equals]);
+  }, [equals, settleIfIdle]);
 
   const value = (key: string): V =>
     overrides.has(key) ? (overrides.get(key) as V) : confirmed(key);

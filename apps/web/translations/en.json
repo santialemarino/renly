@@ -3211,6 +3211,25 @@
     },
     "title": "Notes",
     "subtitle": "Everything you've written down.",
+    "field": {
+      "label": "Note",
+      "placeholder": "Enter the note"
+    },
+    "new": {
+      "title": "New note",
+      "kept": "Kept on this device until you save it.",
+      "notKept": "This browser can't keep your text. Save it before you close the page.",
+      "cancel": "Cancel",
+      "cta": {
+        "label": "Save",
+        "loading": "Saving..."
+      },
+      "success": "Note saved.",
+      "error": "Couldn't save the note. Your text is still here: try again.",
+      "closedError": "Couldn't save the note. Your text is kept: open the box and try again.",
+      "signedOut": "Your session ended. Your text is kept: reload the page and log in to save it.",
+      "signedOutNotKept": "Your session ended. Copy your text, then reload the page and log in."
+    },
     "tabs": {
       "label": "Which notes to show",
       "list": "On the list",
@@ -3246,8 +3265,6 @@
     "gone": "That note no longer exists.",
     "edit": {
       "title": "Edit note",
-      "label": "Note",
-      "placeholder": "Enter the note",
       "cancel": "Cancel",
       "cta": {
         "label": "Save",
@@ -3255,11 +3272,18 @@
       },
       "success": "Note updated.",
       "error": "Couldn't save the note. Your text is still here: try again.",
-      "gone": "That note no longer exists, so it can't be saved. Copy your text before closing."
+      "gone": "That note no longer exists, so it can't be saved. Copy your text before closing.",
+      "leftError": "Couldn't save your changes to the note.",
+      "discard": {
+        "title": "Discard changes",
+        "description": "Your changes to this note haven't been saved. Are you sure you want to discard them?",
+        "cancel": "Keep editing",
+        "confirm": "Discard"
+      }
     },
     "delete": {
       "title": "Delete note",
-      "description": "Are you sure you want to delete this note? This action cannot be undone.",
+      "description": "Are you sure you want to delete \"{note}\"? This action cannot be undone.",
       "cancel": "Cancel",
       "confirm": "Delete",
       "deleting": "Deleting...",

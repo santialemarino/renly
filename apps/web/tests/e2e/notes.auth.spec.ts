@@ -42,8 +42,17 @@ import { TEXT_SWEEP_WIDTHS } from './helpers/text-pages';
 const ACCOUNT = '/account';
 const DASHBOARD = '/dashboard';
 const NOTES = '/notes';
+// A Money page that never starts the welcome tour, as the dashboard may: its dialog holds the shortcut back.
+const MONEY_PAGE = '/snapshots';
 const DONE = '/notes?tab=done';
 
+// The note box: every button that opens it, its shortcut, and the endpoint it saves to. Control on any
+// machine, because the config's Desktop Chrome says it is Windows.
+const BOX_BUTTONS = '[data-testid^="quick-save-"]';
+const SHORTCUT = 'Control+i';
+const SAVE_ENDPOINT = '/api/notes';
+
+const PHONE = { width: 390, height: 844 };
 const NARROWEST = 320;
 const PAGE_SIZE = 25;
 
@@ -66,6 +75,11 @@ test.describe('without Your day', () => {
       await expect(page.getByTestId('quick-add-trigger')).toBeVisible();
       await expect(page.getByTestId('module-switcher')).toHaveCount(0);
       await expect(page.locator(`a[href^="${NOTES}"]`)).toHaveCount(0);
+      await page.goto(MONEY_PAGE);
+      await expect(page.locator(BOX_BUTTONS)).toHaveCount(0);
+      await waitForHydration(page.getByTestId('quick-add-trigger'));
+      await page.keyboard.press(SHORTCUT);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
 
       await page.goto(ACCOUNT);
       await expect(page.getByTestId('account-name-input')).toBeVisible();
@@ -142,13 +156,25 @@ test.describe('with Your day', () => {
     await waitForHydration(pill(page, 0));
   }
 
-  // Every write of the page is a Server Action: a POST to its own address.
-  async function failWrites(page: Page) {
+  /*
+   * Every write of the page is a Server Action: a POST to its own address. Holds them all until `release`,
+   * then fails the first `failing` of them. `sent` counts the ones that left the page.
+   */
+  async function holdWrites(page: Page, failing: number) {
+    let release = () => {};
+    const released = new Promise<void>((done) => (release = done));
+    const writes = { sent: 0, release };
     await page.route(
       (url) => url.pathname === NOTES,
-      (route) =>
-        route.request().method() === 'POST' ? route.abort('connectionreset') : route.fallback(),
+      async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        writes.sent += 1;
+        const fails = writes.sent <= failing;
+        await released;
+        await (fails ? route.abort('connectionreset') : route.continue());
+      },
     );
+    return writes;
   }
 
   test.beforeAll(async () => {
@@ -200,6 +226,27 @@ test.describe('with Your day', () => {
     }
   });
 
+  test('the menu is right for someone who flips the switch and leaves at once', async ({
+    page,
+  }) => {
+    const switcher = page.getByTestId('module-switcher');
+    try {
+      await page.goto(ACCOUNT);
+      const toggle = page.getByTestId('module-switch-day');
+      await waitForHydration(toggle);
+      // In one turn, so the page is left before the switch saves.
+      await toggle.evaluate((element: HTMLElement) => {
+        element.click();
+        document.querySelector<HTMLElement>('a[href="/notifications/settings"]')!.click();
+      });
+      await expect(page).toHaveURL('/notifications/settings');
+      await expect(switcher).toHaveCount(0);
+      await expect(page.locator(BOX_BUTTONS)).toHaveCount(0);
+    } finally {
+      await setModules(['money', 'day']);
+    }
+  });
+
   test('notes are finished, put back, edited and deleted', async ({ page }) => {
     const marker = testMarker('note');
     const [first, second, third] = ['one', 'two', 'three'].map((name) => `${marker} ${name}`) as [
@@ -216,11 +263,13 @@ test.describe('with Your day', () => {
       `${second}\n\n  with an indented line`,
     );
 
-    // Three in a row, each before the one ahead of it is saved.
+    // Three in a row, none of them saved until the last one is off the list.
+    const writes = await holdWrites(page, 0);
     for (const text of [first, second, third]) {
       await card(page, text).getByTestId('note-done').click();
     }
     await expect(card(page, marker)).toHaveCount(0);
+    writes.release();
     await expect
       .poll(async () => {
         const done = (await (await api.get('/notes?done=true')).json()) as {
@@ -247,6 +296,7 @@ test.describe('with Your day', () => {
     await expect(card(page, `${first} edited`)).toBeVisible();
 
     await card(page, first).getByTestId('note-delete').click();
+    await expect(page.getByRole('dialog')).toContainText(`"${first} edited"`);
     await page.getByTestId('confirm-dialog-confirm').click();
     await expect(card(page, marker)).toHaveCount(0);
     await page.reload();
@@ -258,11 +308,15 @@ test.describe('with Your day', () => {
     const text = testMarker('note-failing');
     await seed(text);
     await openNotes(page);
-    await failWrites(page);
+    const writes = await holdWrites(page, Infinity);
 
-    await card(page, text).getByTestId('note-done').click();
-    await expect(errorToast(page)).toHaveCount(1);
+    // Off the list at once, and back when the write fails. A double click is one write and one message.
+    await card(page, text).getByTestId('note-done').dblclick();
+    await expect(card(page, text)).toHaveCount(0);
+    writes.release();
     await expect(card(page, text)).toBeVisible();
+    await expect(errorToast(page)).toHaveCount(1);
+    expect(writes.sent).toBe(1);
 
     await card(page, text).getByTestId('note-edit').click();
     const field = page.getByTestId('note-edit-body');
@@ -277,6 +331,102 @@ test.describe('with Your day', () => {
     await page.getByTestId('note-edit-save').click();
     await expect(field).toHaveCount(0);
     await expect(card(page, `${text} and what I just typed`)).toBeVisible();
+  });
+
+  test('an edit asks before it is dropped, however it is closed', async ({ page }) => {
+    const text = testMarker('note-discard');
+    await seed(text);
+    await openNotes(page);
+    const edit = card(page, text).getByTestId('note-edit');
+    const field = page.getByTestId('note-edit-body');
+    const dialog = page.getByTestId('note-edit-dialog');
+    const discard = page.getByTestId('confirm-dialog-confirm');
+
+    await edit.click();
+    await expect(field).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(field).toHaveCount(0);
+    await expect(edit).toBeFocused();
+
+    await edit.click();
+    await expect(field).toBeFocused();
+    await page.keyboard.type(' and more');
+    await expect(field).toHaveValue(`${text} and more`);
+    const closers = {
+      Escape: () => page.keyboard.press('Escape'),
+      'a click outside': () => page.mouse.click(5, 5),
+      '✕': () => dialog.locator('[data-slot="dialog-close"]').click(),
+      Cancel: () => page.getByTestId('note-edit-cancel').click(),
+    };
+    for (const [name, close] of Object.entries(closers)) {
+      await test.step(name, async () => {
+        await close();
+        await expect(discard).toBeVisible();
+        // The question goes and the edit stays.
+        await page.keyboard.press('Escape');
+        await expect(discard).toHaveCount(0);
+        await expect(field).toHaveValue(`${text} and more`);
+      });
+    }
+
+    await page.getByTestId('note-edit-cancel').click();
+    await discard.click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(edit).toBeFocused();
+    await edit.click();
+    await expect(field).toHaveValue(text);
+  });
+
+  test('an edit closed while it saves comes back if the save fails', async ({ page }) => {
+    const text = testMarker('note-edit-closed');
+    await seed(text);
+    await openNotes(page);
+    const writes = await holdWrites(page, 1);
+    const field = page.getByTestId('note-edit-body');
+
+    await card(page, text).getByTestId('note-edit').click();
+    await field.fill(`${text} edited`);
+    await page.keyboard.press('Control+Enter');
+    await expect.poll(() => writes.sent).toBe(1);
+    await page.getByTestId('note-edit-cancel').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    writes.release();
+    await expect(errorToast(page)).toHaveCount(1);
+    await expect(field).toHaveValue(`${text} edited`);
+    await expect(field).toBeFocused();
+
+    await page.keyboard.press('Control+Enter');
+    await expect(field).toHaveCount(0);
+    await expect(card(page, `${text} edited`)).toBeVisible();
+  });
+
+  test('a write that fails brings back its own note only', async ({ page }) => {
+    const marker = testMarker('note-mixed');
+    await seed(`${marker} saved`, `${marker} failed`);
+    await openNotes(page);
+    const writes = await holdWrites(page, 1);
+    await card(page, `${marker} failed`).getByTestId('note-done').click();
+    await card(page, `${marker} saved`).getByTestId('note-done').click();
+    await expect(card(page, marker)).toHaveCount(0);
+    writes.release();
+    await expect(card(page, `${marker} failed`)).toBeVisible();
+    await expect(errorToast(page)).toHaveCount(1);
+
+    await openNotes(page, DONE);
+    await expect(card(page, marker)).toHaveCount(1);
+    await expect(card(page, `${marker} saved`)).toBeVisible();
+  });
+
+  test('after a delete, focus moves to the note beside it', async ({ page }) => {
+    const marker = testMarker('note-delete-focus');
+    const [older, newer] = await seed(`${marker} older`, `${marker} newer`);
+    await openNotes(page);
+    await page.locator(`[data-note-id="${newer}"]`).getByTestId('note-delete').focus();
+    await page.keyboard.press('Enter');
+    await page.getByTestId('confirm-dialog-confirm').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator(`[data-note-id="${newer}"]`)).toHaveCount(0);
+    await expect(page.locator(`[data-note-id="${older}"]`)).toBeFocused();
   });
 
   test('from the keyboard, focus moves to the note beside the one that left', async ({ page }) => {
@@ -410,4 +560,355 @@ test.describe('with Your day', () => {
       },
     );
   }
+
+  test.describe('the note box', () => {
+    const body = (page: Page) => page.getByTestId('quick-save-body');
+    const submit = (page: Page) => page.getByTestId('quick-save-submit');
+    const problem = (page: Page) => page.getByTestId('quick-save').getByRole('alert');
+    const marked: string[] = [];
+
+    function mark(name: string): string {
+      const marker = testMarker(name);
+      marked.push(marker);
+      return marker;
+    }
+
+    async function stored(marker: string): Promise<{ id: number; body: string }[]> {
+      const { items } = (await (await api.get('/notes')).json()) as {
+        items: { id: number; body: string }[];
+      };
+      return items.filter((note) => note.body.includes(marker));
+    }
+
+    async function openBox(page: Page, path = MONEY_PAGE) {
+      await page.goto(path);
+      const button = page.getByTestId('quick-save-sidebar');
+      await waitForHydration(button);
+      await button.click();
+      await expect(body(page)).toBeFocused();
+    }
+
+    // The API takes 100 reads and saves of notes a minute from one person, and a fast machine gets through
+    // the tests above and these within one. So these start on a new minute when little of it is left.
+    test.beforeAll(async () => {
+      test.setTimeout(90_000);
+      const headers = (await api.get('/notes')).headers();
+      if (Number(headers['x-ratelimit-remaining']) > 60) return;
+      const reset = Number(headers['x-ratelimit-reset']) * 1000;
+      await new Promise((done) => setTimeout(done, Math.max(0, reset - Date.now()) + 1_000));
+    });
+
+    test.afterEach(async () => {
+      for (const marker of marked.splice(0)) {
+        for (const { id } of await stored(marker)) await api.delete(`/notes/${id}`);
+      }
+    });
+
+    test('opens on a Money page and is ready to type before anything else happens', async ({
+      page,
+    }) => {
+      const marker = mark('box-money');
+      await page.goto(MONEY_PAGE);
+      const button = page.getByTestId('quick-save-sidebar');
+      await waitForHydration(button);
+      // In the same turn as the click: nothing is fetched or awaited, and a phone brings its keyboard up.
+      const ready = await button.evaluate((element: HTMLElement) => {
+        element.focus();
+        element.click();
+        return document.activeElement?.getAttribute('data-testid');
+      });
+      expect(ready).toBe('quick-save-body');
+
+      await page.keyboard.press('Escape');
+      await expect(body(page)).toHaveCount(0);
+      await expect(button).toBeFocused();
+
+      await page.keyboard.press(SHORTCUT);
+      await expect(body(page)).toBeFocused();
+      await page.keyboard.type(marker);
+      await submit(page).dblclick();
+      await expect(page.locator('[data-sonner-toast][data-type="success"]')).toHaveCount(1);
+      await expect(body(page)).toHaveCount(0);
+      expect(await stored(marker)).toHaveLength(1);
+
+      await page.keyboard.press(SHORTCUT);
+      await expect(body(page)).toHaveValue('');
+    });
+
+    test('the shortcut leaves a field and an open dialog alone', async ({ page }) => {
+      await page.goto(ACCOUNT);
+      const name = page.getByTestId('account-name-input');
+      await waitForHydration(name);
+      await name.focus();
+      await page.keyboard.press(SHORTCUT);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+
+      await page.goto(NOTES);
+      await waitForHydration(page.getByTestId('module-switcher'));
+      await page.getByTestId('module-switcher').click();
+      await expect(page.getByRole('dialog')).toHaveCount(1);
+      await page.keyboard.press(SHORTCUT);
+      await expect(body(page)).toHaveCount(0);
+    });
+
+    test('on a phone, from the top bar; the new note shows on the Notes page', async ({ page }) => {
+      const marker = mark('box-notes');
+      await page.setViewportSize(PHONE);
+      await openNotes(page);
+      await page.getByTestId('quick-save-bar').click();
+      await expect(body(page)).toBeFocused();
+      await body(page).fill(`${marker} first`);
+      await submit(page).click();
+      await expect(card(page, `${marker} first`)).toBeVisible();
+
+      // The page's own button would be a second one here.
+      await expect(page.getByTestId('quick-save-page')).toBeHidden();
+      await page.getByTestId('quick-save-bar').click();
+      await body(page).fill(`${marker} second`);
+      await page.keyboard.press('Control+Enter');
+      await expect(page.getByTestId('note').first()).toContainText(`${marker} second`);
+    });
+
+    test('its field is the one of the edit dialog', async ({ page }) => {
+      const text = testMarker('note-field');
+      await seed(text);
+      const look = (field: Locator) =>
+        field.evaluate((element) => {
+          const { fontSize, height, resize, padding } = getComputedStyle(element);
+          return { fontSize, height, resize, padding };
+        });
+      for (const [viewport, fontSize] of [
+        [{ width: 1280, height: 900 }, '14px'],
+        [PHONE, '16px'],
+      ] as const) {
+        await page.setViewportSize(viewport);
+        await openNotes(page);
+        await page
+          .locator('[data-testid="quick-save-bar"], [data-testid="quick-save-page"]')
+          .filter({ visible: true })
+          .click();
+        const box = await look(body(page));
+        // Less than 16px and Safari zooms the page on a phone.
+        expect(box.fontSize).toBe(fontSize);
+        await page.getByTestId('quick-save-cancel').click();
+        await expect(body(page)).toHaveCount(0);
+        await card(page, text).getByTestId('note-edit').click();
+        expect(await look(page.getByTestId('note-edit-body'))).toEqual(box);
+      }
+    });
+
+    test('a failed save, closing and reloading all keep the text', async ({ page }) => {
+      const marker = mark('box-kept');
+      await openBox(page);
+      await page.route(SAVE_ENDPOINT, (route) => route.abort('connectionreset'));
+      await body(page).fill(marker);
+      await submit(page).click();
+      await expect(problem(page)).toBeVisible();
+      await expect(body(page)).toHaveValue(marker);
+
+      await page.getByTestId('quick-save-cancel').click();
+      await expect(body(page)).toHaveCount(0);
+      await page.unroute(SAVE_ENDPOINT);
+      await openBox(page, ACCOUNT);
+      await expect(body(page)).toHaveValue(marker);
+      await expect(problem(page)).toHaveCount(0);
+      expect(await stored(marker)).toHaveLength(0);
+      await submit(page).click();
+      await expect(body(page)).toHaveCount(0);
+      expect(await stored(marker)).toHaveLength(1);
+    });
+
+    // The box gives up on a save after a second instead of fifteen.
+    async function shortenTimeout(page: Page) {
+      await page.addInitScript(() => {
+        const timeout = AbortSignal.timeout.bind(AbortSignal);
+        AbortSignal.timeout = () => timeout(1_000);
+      });
+    }
+
+    test('an attempt that arrives after its edited retry undoes nothing', async ({ page }) => {
+      const marker = mark('box-late');
+      await shortenTimeout(page);
+      await openBox(page);
+      let release = () => {};
+      const released = new Promise<void>((done) => (release = done));
+      let arrived: Promise<number> | null = null;
+      await page.route(SAVE_ENDPOINT, async (route) => {
+        if (arrived) return route.fallback();
+        arrived = released.then(async () => (await route.fetch()).status());
+        await arrived;
+      });
+      await body(page).fill(`${marker} milk`);
+      await submit(page).click();
+      await expect(problem(page)).toBeVisible();
+      await body(page).fill(`${marker} milk and eggs`);
+      await submit(page).click();
+      await expect(body(page)).toHaveCount(0);
+
+      release();
+      expect(await arrived).toBe(201);
+      expect((await stored(marker)).map((note) => note.body)).toContain(`${marker} milk and eggs`);
+    });
+
+    test('a text written over one that timed out but arrived leaves both', async ({ page }) => {
+      const marker = mark('box-replaced');
+      await shortenTimeout(page);
+      await openBox(page);
+      await page.route(SAVE_ENDPOINT, async (route) => {
+        await route.fetch();
+      });
+      await body(page).fill(`${marker} call the plumber`);
+      await submit(page).click();
+      await expect(problem(page)).toBeVisible();
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await body(page).fill(`${marker} buy a present`);
+      await submit(page).click();
+      await expect(body(page)).toHaveCount(0);
+      expect((await stored(marker)).map((note) => note.body)).toEqual([
+        `${marker} buy a present`,
+        `${marker} call the plumber`,
+      ]);
+    });
+
+    test('a save that timed out but arrived is one note, even retried after a reload', async ({
+      page,
+    }) => {
+      const marker = mark('box-timeout');
+      await shortenTimeout(page);
+      await openBox(page);
+      // The note reaches the server and its answer never comes back.
+      await page.route(SAVE_ENDPOINT, async (route) => {
+        await route.fetch();
+      });
+      await body(page).fill(marker);
+      await submit(page).click();
+      await expect(problem(page)).toBeVisible();
+      expect(await stored(marker)).toHaveLength(1);
+
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await openBox(page);
+      await expect(body(page)).toHaveValue(marker);
+      await submit(page).click();
+      await expect(body(page)).toHaveCount(0);
+      expect(await stored(marker)).toHaveLength(1);
+    });
+
+    test('two tabs share the draft, and neither writes over what the other saved', async ({
+      page,
+      context,
+    }) => {
+      const marker = mark('box-tabs');
+      const other = await context.newPage();
+      await openBox(page);
+      await openBox(other);
+      await body(page).fill(`${marker} one`);
+      await expect(body(other)).toHaveValue(`${marker} one`);
+
+      await submit(page).click();
+      await expect(body(page)).toHaveCount(0);
+      await expect(body(other)).toHaveValue('');
+      await body(other).fill(`${marker} two`);
+      await submit(other).click();
+      await expect(body(other)).toHaveCount(0);
+      expect((await stored(marker)).map((note) => note.body)).toEqual([
+        `${marker} two`,
+        `${marker} one`,
+      ]);
+    });
+
+    test('a blank or too long text is refused, and kept', async ({ page }) => {
+      await openBox(page);
+      await submit(page).click();
+      await expect(problem(page)).toBeVisible();
+      await expect(body(page)).toBeFocused();
+      const long = 'x'.repeat(10_001);
+      await body(page).fill(long);
+      await expect(problem(page)).toContainText('10,000');
+      await submit(page).click();
+      await expect(body(page)).toHaveValue(long);
+      await body(page).fill('');
+    });
+
+    test('logging out clears it from the device', async ({ page, context }) => {
+      await openBox(page);
+      await body(page).fill('nobody else should read this');
+      await page.keyboard.press('Escape');
+      const onDevice = () => page.evaluate(() => JSON.stringify({ ...localStorage }));
+      expect(await onDevice()).toContain('nobody else should read this');
+
+      // A real logout ends every session of the account, the ones other specs are using too. So the action
+      // is answered here as the server answers it, and only this browser loses its cookie.
+      await page.route(MONEY_PAGE, async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        await context.clearCookies();
+        await route.fulfill({
+          contentType: 'text/x-component',
+          body: '0:{"a":"$undefined","f":""}\n',
+        });
+      });
+      await page.locator('[data-sidebar="footer"] button').last().click();
+      await expect(page).toHaveURL(/\/login/);
+      expect(await onDevice()).not.toContain('nobody else should read this');
+    });
+
+    test("stays above the phone's keyboard", async ({ page }) => {
+      await page.setViewportSize(PHONE);
+      await page.goto(NOTES);
+      await waitForHydration(page.getByTestId('quick-save-bar'));
+      await page.getByTestId('quick-save-bar').click();
+      await expect(body(page)).toBeFocused();
+      // What an open keyboard does: the page keeps its size and the visual viewport loses its lower half.
+      const visible = { top: 40, height: 360 };
+      await page.evaluate(({ top, height }) => {
+        const viewport = window.visualViewport!;
+        Object.defineProperty(viewport, 'offsetTop', { value: top });
+        Object.defineProperty(viewport, 'height', { value: height });
+        viewport.dispatchEvent(new Event('resize'));
+      }, visible);
+      await expect
+        .poll(async () => {
+          const box = (await page.getByTestId('quick-save').boundingBox())!;
+          const save = (await submit(page).boundingBox())!;
+          return (
+            box.y >= visible.top &&
+            box.y + box.height <= visible.top + visible.height &&
+            save.y + save.height < box.y + box.height
+          );
+        })
+        .toBe(true);
+    });
+
+    for (const locale of A11Y_LOCALES) {
+      test(
+        `has no axe violations and fits at ${NARROWEST}px (${locale})`,
+        { tag: '@a11y' },
+        async ({ page, makeAxeBuilder }, info) => {
+          await openForScan(page, NOTES, locale);
+          const button = page.getByTestId('quick-save-page');
+          await waitForHydration(button);
+          await button.click();
+          await body(page).fill('x'.repeat(10_001));
+          await expect(problem(page)).toBeVisible();
+          await settleForScan(page);
+          await expectNoA11yViolations(
+            page,
+            await makeAxeBuilder().include('[role="dialog"]').analyze(),
+            info,
+            scanName('quick-save', locale),
+            { wholePage: false },
+          );
+
+          await page.setViewportSize({ width: NARROWEST, height: 700 });
+          const spill = await page
+            .getByTestId('quick-save')
+            .evaluate((box) => [
+              box.scrollWidth - box.clientWidth,
+              box.scrollHeight - box.clientHeight,
+            ]);
+          expect(spill).toEqual([0, 0]);
+          await body(page).fill('');
+        },
+      );
+    }
+  });
 });

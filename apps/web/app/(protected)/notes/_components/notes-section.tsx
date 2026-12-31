@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
+import { useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCheck, StickyNote } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { cn } from '@repo/ui/lib';
+import { QuickSaveTrigger } from '@/app/(protected)/_components/quick-save-trigger';
 import { NoteCard } from '@/app/(protected)/notes/_components/note-card';
 import { NoteEditDialog } from '@/app/(protected)/notes/_components/note-edit-dialog';
 import {
@@ -26,7 +27,7 @@ import type { Note } from '@/lib/api/notes';
 import { ANIMATION_DEFAULT, ANIMATION_FAST, DIALOG_EXIT_MS } from '@/lib/constants/animations';
 import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigation';
 import { useFormatters } from '@/lib/i18n/formatters';
-import { groupNotesByDay, NOTES_TABS, type NotesTab } from '@/lib/notes';
+import { groupNotesByDay, noteFirstLine, NOTES_TABS, type NotesTab } from '@/lib/notes';
 import { totalPages } from '@/lib/utils/pagination';
 
 // A note, or a whole day once its last note goes, closing up or opening. Clipped only while it moves:
@@ -64,8 +65,8 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
   // The notes taken off this tab that the server's list still holds.
   const [left, setLeft] = useState<{ tab: NotesTab; ids: number[] }>({ tab, ids: [] });
   const [shownNotes, setShownNotes] = useState(notes);
-  const [editing, setEditing] = useState<Note>();
-  const [editOpen, setEditOpen] = useState(false);
+  // The notes edited so far, each with its own dialog: one closed while it saves may have to come back.
+  const [edits, setEdits] = useState<{ note: Note; open: boolean }[]>([]);
   const [deleting, setDeleting] = useState<Note | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -81,6 +82,11 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
 
   const visible = notes.filter(({ id }) => !leftIds.includes(id));
   const visibleTotal = total - (notes.length - visible.length);
+  // The same, as it is this instant: a second click on a note already leaving comes from the old render.
+  const onScreen = useRef(new Set<number>());
+  useLayoutEffect(() => {
+    onScreen.current = new Set(visible.map(({ id }) => id));
+  });
   const days = groupNotesByDay(visible, tab, fmt.timestampDate);
 
   function takeOff(id: number) {
@@ -123,7 +129,7 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
   }
 
   async function handleMove(note: Note) {
-    if (leftIds.includes(note.id)) return;
+    if (!onScreen.current.delete(note.id)) return;
     const [send, copy] =
       tab === 'done' ? [putNoteBack, 'putBack' as const] : [markNoteDone, 'done' as const];
     takeOff(note.id);
@@ -137,6 +143,10 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
       toast.success(t(`${copy}.success`), { id: 'note-moved' });
     }
     refresh();
+  }
+
+  function setEditOpen(note: Note, open: boolean) {
+    setEdits((current) => [...current.filter((edit) => edit.note.id !== note.id), { note, open }]);
   }
 
   async function handleDelete() {
@@ -167,13 +177,16 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
       aria-label={t('title')}
       className="flex flex-col w-full max-w-3xl items-start gap-y-6 outline-none"
     >
-      <SegmentedPills
-        value={tab}
-        options={NOTES_TABS}
-        onChange={(next) => navigate({ tab: next === 'done' ? next : null, page: null })}
-        label={t('tabs.label')}
-        labelFor={(option) => t(`tabs.${option}`)}
-      />
+      <div className="flex w-full items-center justify-between gap-x-4">
+        <SegmentedPills
+          value={tab}
+          options={NOTES_TABS}
+          onChange={(next) => navigate({ tab: next === 'done' ? next : null, page: null })}
+          label={t('tabs.label')}
+          labelFor={(option) => t(`tabs.${option}`)}
+        />
+        <QuickSaveTrigger variant="page" />
+      </div>
 
       <div
         className={cn('w-full transition-opacity', isNavigating && 'opacity-60')}
@@ -192,6 +205,7 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
                 icon={tab === 'done' ? CheckCheck : StickyNote}
                 title={t(`empty.${tab}.title`)}
                 description={t(`empty.${tab}.description`)}
+                action={tab === 'list' && <QuickSaveTrigger variant="empty" />}
                 className="bg-muted/30 rounded-1.5xl"
               />
             ) : (
@@ -212,10 +226,7 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
                                   <NoteCard
                                     note={note}
                                     onMove={() => void handleMove(note)}
-                                    onEdit={() => {
-                                      setEditing(note);
-                                      setEditOpen(true);
-                                    }}
+                                    onEdit={() => setEditOpen(note, true)}
                                     onDelete={() => setDeleting(note)}
                                   />
                                 </div>
@@ -239,16 +250,19 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
         </AnimatePresence>
       </div>
 
-      <NoteEditDialog
-        open={editOpen}
-        onOpenChange={setEditOpen}
-        note={editing}
-        save={async (id, values) => {
-          const result = await write(() => updateNote(id, values));
-          refresh();
-          return result;
-        }}
-      />
+      {edits.map(({ note, open }) => (
+        <NoteEditDialog
+          key={note.id}
+          open={open}
+          onOpenChange={(next) => setEditOpen(note, next)}
+          note={note}
+          save={async (id, values) => {
+            const result = await write(() => updateNote(id, values));
+            refresh();
+            return result;
+          }}
+        />
+      ))}
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => {
@@ -256,7 +270,7 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
         }}
         entity={deleting}
         title={t('delete.title')}
-        description={() => t('delete.description')}
+        description={(note) => t('delete.description', { note: noteFirstLine(note.body) })}
         onConfirm={handleDelete}
         loading={isDeleting}
         loadingLabel={t('delete.deleting')}

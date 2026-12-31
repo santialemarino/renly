@@ -1132,7 +1132,7 @@ Free text you write down to find later. A note is on your list until you mark it
 
 **Text:** `body` takes 1 to 10,000 characters. Whitespace around it is trimmed and line breaks inside it are kept; text that is blank or too long, or that carries a NUL character, is a `422`.
 
-**Retrying a save:** `client_id` is a UUID you generate before the first attempt and send again on every retry. Saving under one you already used never makes a second note: it returns the first one, with the text of the latest request, and leaves its `created_at` and `done_at` alone.
+**Retrying a save:** `client_id` is a UUID you generate for one exact text and send again on every retry of it. Saving under one you already used never makes a second note and never changes the first: it returns that note as it is now, whatever text the request carries. So give a different text a new `client_id`, and change a saved note with `PUT /notes/{id}`.
 
 **Response fields:** `id`, `client_id`, `body`, `done_at` (null while on the list), `created_at`, `updated_at`. An id that isn't yours answers `404`, the same as one that doesn't exist.
 
