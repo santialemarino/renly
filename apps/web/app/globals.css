@@ -153,17 +153,33 @@
   box-shadow: 0 0 0 3px var(--ring-glow);
 }
 
-/* Flex-center the ✕ glyph in its box (font glyphs sit high in the line box) so it — and its focus
-   bump — scale from the true center rather than drifting downward. */
+/* The Dialog's ✕: a 24px box with the same 16px icon. Shepherd's own glyph is a font's ×, which never
+   sits in the middle of its box, so it is hidden and the icon drawn in its place. */
 .shepherd-cancel-icon,
 .shepherd-has-title .shepherd-content .shepherd-cancel-icon {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  font-size: 1.5em;
-  line-height: 1;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-md);
   color: var(--muted-foreground);
   transition: color 0.2s ease;
+}
+
+.shepherd-cancel-icon > span {
+  display: none;
+}
+
+.shepherd-cancel-icon::before {
+  content: '';
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+  /* lucide's X. */
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")
+    center / contain no-repeat;
 }
 
 .shepherd-cancel-icon:hover,
@@ -173,14 +189,21 @@
   color: var(--foreground);
 }
 
-/* The close ✕ takes the line and glow and scale-bumps on keyboard focus (like the Dialog ✕). */
+/* On keyboard focus the box takes the line and glow and the icon bumps (like the Dialog ✕). */
 .shepherd-cancel-icon:focus-visible {
-  border-radius: var(--radius-md);
   box-shadow:
     0 0 0 1px var(--ring),
     0 0 0 4px var(--ring-glow);
-  transform-origin: center;
+}
+
+.shepherd-cancel-icon:focus-visible::before {
   animation: focus-bump 0.3s ease-in-out;
+}
+
+@media (forced-colors: active) {
+  .shepherd-cancel-icon::before {
+    background: ButtonText;
+  }
 }
 
 /* Fade the dim overlay out on close (the hook adds this alongside the dialog's leaving animation);
@@ -203,7 +226,7 @@
   .shepherd-cancel-icon,
   /* Match each animated rule's specificity so these resets actually win (the ✕ bump and the overlay
      fade both use higher-specificity selectors than the plain class). */
-  .shepherd-cancel-icon:focus-visible,
+  .shepherd-cancel-icon:focus-visible::before,
   .shepherd-modal-overlay-container,
   .shepherd-modal-overlay-container.shepherd-modal-is-visible.renly-tour-overlay-leaving,
   .shepherd-modal-overlay-container path {

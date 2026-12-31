@@ -1,4 +1,11 @@
-import { expect, request, test, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  request,
+  test,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 import { API_BASE, apiToken } from './helpers/api';
 import { testMarker } from './helpers/factories';
@@ -17,6 +24,33 @@ const SUBSCRIPTIONS = '/subscriptions';
 const PAYMENT_OBLIGATIONS = '/payment-obligations';
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
+
+// An expense of this spec's own: a list with no rows shows no search box or filters to focus.
+let api: APIRequestContext;
+let expenseId: number;
+
+test.beforeAll(async () => {
+  api = await request.newContext({
+    baseURL: API_BASE,
+    extraHTTPHeaders: { Authorization: `Bearer ${await apiToken()}` },
+  });
+  const created = await api.post('/expenses', {
+    data: {
+      date: new Date().toISOString().slice(0, 10),
+      amount: '1.00',
+      currency: 'USD',
+      notes: testMarker('focus'),
+      payment_method: 'cash',
+    },
+  });
+  expect(created.ok(), `seeding an expense failed with ${created.status()}`).toBe(true);
+  ({ id: expenseId } = (await created.json()) as { id: number });
+});
+
+test.afterAll(async () => {
+  await api.delete(`/expenses/${expenseId}`);
+  await api.dispose();
+});
 
 /*
  * The quick-add awaits six reads and preloads five chunks before it opens anything, and a dev server
@@ -453,14 +487,9 @@ test.describe('every kind of ✕ shows a line and a bump on keyboard focus (sign
     await expectCloseFocus(page, clear, search.locator('xpath=..'));
   });
 
-  test('chip: a selected item’s remove', async ({ page }) => {
+  test('chip: a selected item’s remove, marked on the chip', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     const marker = testMarker('focus-chip');
-    const token = await apiToken();
-    const api = await request.newContext({
-      baseURL: API_BASE,
-      extraHTTPHeaders: { Authorization: `Bearer ${token}` },
-    });
     const created = await api.post('/investments', {
       data: { name: marker, category: 'stocks', base_currency: 'USD' },
     });
@@ -477,10 +506,19 @@ test.describe('every kind of ✕ shows a line and a bump on keyboard focus (sign
       await page.keyboard.press('Escape');
       const remove = dialog.locator('[data-close-kind="chip"]');
       await expect(remove).toBeVisible();
-      await expectCloseFocus(page, remove);
+      await expectCloseFocus(page, remove, remove.locator('xpath=..'));
+      expect(await remove.evaluate((element) => getComputedStyle(element).boxShadow)).toBe('none');
+      // Nothing clips the glow, 3px outside the chip.
+      const clip = await remove.evaluate((element) => {
+        const chip = element.parentElement!.getBoundingClientRect();
+        let box = element.parentElement!.parentElement;
+        while (box && getComputedStyle(box).overflow !== 'hidden') box = box.parentElement;
+        const edge = box!.getBoundingClientRect();
+        return [chip.left - edge.left, chip.top - edge.top, edge.bottom - chip.bottom];
+      });
+      clip.forEach((room) => expect(room).toBeGreaterThanOrEqual(3));
     } finally {
       await api.delete(`/investments/${id}`);
-      await api.dispose();
     }
   });
 });
