@@ -166,7 +166,8 @@ export function InvestorDashboardSummaryTable({
             minHeight={EMPTY_HEIGHT}
             icon={Rows3}
             title={t('investmentsTable.emptyTitle')}
-            onShowAll={hideInactive ? () => setHideInactive(false) : undefined}
+            // Only when the toggle is what hides them; for any other cause the card clears the URL.
+            onShowAll={summary.items.length > 0 ? () => setHideInactive(false) : undefined}
           />
         )}
       </CardContent>

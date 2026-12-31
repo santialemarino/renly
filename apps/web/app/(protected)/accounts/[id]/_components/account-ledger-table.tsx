@@ -134,6 +134,7 @@ export function AccountLedgerTable({
                 icon={ScrollText}
                 title={t('table.emptyTitle')}
                 description={t('table.emptyDescription')}
+                filteredDescription={t('table.emptyFiltered')}
               />
             ) : (
               items.map((movement) => {

@@ -119,4 +119,21 @@ describe('the investments table with "Hide inactive" on', () => {
     expect(screen.getByText('Quiet fund')).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
   });
+
+  it('clears the filter on the first click when a filter left no rows at all', () => {
+    const table = (props: React.ComponentProps<typeof InvestorDashboardSummaryTable>) => (
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <InvestorDashboardSummaryTable {...props} />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(table({ summary, emptyKind: 'none' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: en.investorDashboard.investmentsTable.hideInactive }),
+    );
+    query = 'collection_id=1';
+    rerender(table({ summary: { ...summary, items: [] }, emptyKind: 'filtered' }));
+
+    fireEvent.click(screen.getByTestId(SHOW_ALL));
+    expect(push).toHaveBeenCalledWith('/investor-dashboard', { scroll: false });
+  });
 });

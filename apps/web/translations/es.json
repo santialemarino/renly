@@ -1294,6 +1294,7 @@
         "total": "{total, plural, one {# movimiento} other {# movimientos}}",
         "emptyTitle": "Todavía no se movió nada",
         "emptyDescription": "Los ingresos, gastos, transferencias, pagos de tarjeta y todo lo que un grupo registre en esta cuenta van a aparecer acá.",
+        "emptyFiltered": "No hay movimientos de este tipo. Quitá el filtro para verlos todos.",
         "readOnlyNote": "Los movimientos se editan donde se crearon: Gastos, Ingresos, la tarjeta que pagaron, las transferencias de esta cuenta o el grupo al que pertenecen.",
         "filteredNote": "El saldo acumulado se muestra en el detalle sin filtrar, donde se ve cada movimiento entre dos filas.",
         "amountIn": "Monto ({currency})",

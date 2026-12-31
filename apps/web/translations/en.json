@@ -1294,6 +1294,7 @@
         "total": "{total, plural, one {# movement} other {# movements}}",
         "emptyTitle": "Nothing has moved yet",
         "emptyDescription": "Income, expenses, transfers, card payments and anything a group records against this account will appear here.",
+        "emptyFiltered": "There are no movements of this kind. Clear the filter to see them all.",
         "readOnlyNote": "Movements are edited where they were created — Expenses, Income, the card they paid, this account's transfers, or the group they belong to.",
         "filteredNote": "The running balance is shown on the unfiltered ledger, where every movement between two rows is visible.",
         "amountIn": "Amount ({currency})",

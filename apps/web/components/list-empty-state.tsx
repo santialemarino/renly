@@ -19,13 +19,22 @@ export interface ListEmptyStateProps {
   title: string;
   description?: string;
   action?: React.ReactNode;
+  // Replaces the shared sentence of the filtered card, for a list with no search to suggest.
+  filteredDescription?: string;
 }
 
 /*
  * The empty state of a list page. The caller gives the card for "nothing yet"; the filtered, archived
  * and past-the-end cards are shared, with the button that gets the reader out of each.
  */
-export function ListEmptyState({ kind, icon, title, description, action }: ListEmptyStateProps) {
+export function ListEmptyState({
+  kind,
+  icon,
+  title,
+  description,
+  action,
+  filteredDescription,
+}: ListEmptyStateProps) {
   const t = useTranslations('common.listEmpty');
   const { navigate } = useSearchParamsNavigation(usePathname(), { resetPage: true });
 
@@ -34,7 +43,7 @@ export function ListEmptyState({ kind, icon, title, description, action }: ListE
       <EmptyState
         icon={SearchX}
         title={t('filtered.title')}
-        description={t('filtered.description')}
+        description={filteredDescription ?? t('filtered.description')}
         action={
           <Button
             variant="outline"
