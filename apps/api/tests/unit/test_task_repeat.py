@@ -31,33 +31,33 @@ def _choice(unit: str, every: int = 1, **fields) -> RepeatChoice:
     )
 
 
-# The day after the one planned, done on that same day unless told otherwise.
-def _next(choice: RepeatChoice, anchor: date, planned: date | None = None, today: date | None = None, remaining: int | None = None) -> date | None:
-    planned = planned or anchor
-    return next_repeat_day(choice, anchor=anchor, remaining=remaining, planned=planned, today=today or planned)
+# The day after the time that stands for `repeat_on`, done on that same day unless told otherwise.
+def _next(choice: RepeatChoice, anchor: date, repeat_on: date | None = None, today: date | None = None, remaining: int | None = None) -> date | None:
+    repeat_on = repeat_on or anchor
+    return next_repeat_day(choice, anchor=anchor, remaining=remaining, repeat_on=repeat_on, today=today or repeat_on)
 
 
 class TestEverySoManyDays:
     @pytest.mark.parametrize(
-        ("every", "planned", "today", "expected"),
+        ("every", "repeat_on", "today", "expected"),
         [
             (1, date(2026, 7, 6), date(2026, 7, 6), date(2026, 7, 7)),
             (3, date(2026, 7, 6), date(2026, 7, 6), date(2026, 7, 9)),
             (3, date(2026, 7, 6), date(2026, 7, 13), date(2026, 7, 15)),
             (3, date(2026, 7, 6), date(2026, 7, 12), date(2026, 7, 15)),
             (3, date(2026, 7, 9), date(2026, 7, 7), date(2026, 7, 12)),
-            (3, date(2026, 7, 10), date(2026, 7, 10), date(2026, 7, 12)),
+            (3, date(2026, 7, 9), date(2026, 7, 10), date(2026, 7, 12)),
             (999, date(2026, 7, 6), date(2026, 7, 6), date(2029, 3, 31)),
         ],
-        ids=["daily", "every 3", "a week late", "late, on a day of the pattern", "done early", "moved later", "the longest step"],
+        ids=["daily", "every 3", "a week late", "late, on a day of the pattern", "done early", "a day late", "the longest step"],
     )
-    def test_next(self, every, planned, today, expected):
-        assert _next(_choice("day", every), _MON, planned, today) == expected
+    def test_next(self, every, repeat_on, today, expected):
+        assert _next(_choice("day", every), _MON, repeat_on, today) == expected
 
 
 class TestWeekdays:
     @pytest.mark.parametrize(
-        ("every", "weekdays", "anchor", "planned", "today", "expected"),
+        ("every", "weekdays", "anchor", "repeat_on", "today", "expected"),
         [
             (1, (1, 3, 5), _MON, date(2026, 7, 6), None, date(2026, 7, 8)),
             (1, (1, 3, 5), _MON, date(2026, 7, 10), None, date(2026, 7, 13)),
@@ -70,8 +70,9 @@ class TestWeekdays:
             (2, (1, 4), date(2026, 7, 8), date(2026, 7, 9), date(2026, 7, 23), date(2026, 8, 3)),
             # Sunday closes its week: the next one is two weeks on, not the day after tomorrow's Monday.
             (2, (7,), date(2026, 7, 12), date(2026, 7, 12), None, date(2026, 7, 26)),
-            (1, (1,), date(2026, 7, 13), date(2026, 7, 10), None, date(2026, 7, 20)),
-            (1, (1,), _MON, date(2026, 7, 15), None, date(2026, 7, 20)),
+            (1, (1,), date(2026, 7, 13), date(2026, 7, 13), date(2026, 7, 10), date(2026, 7, 20)),
+            (1, (1,), _MON, date(2026, 7, 13), date(2026, 7, 10), date(2026, 7, 20)),
+            (1, (1,), _MON, date(2026, 7, 13), date(2026, 7, 15), date(2026, 7, 20)),
         ],
         ids=[
             "later this week",
@@ -83,12 +84,13 @@ class TestWeekdays:
             "every 2, late in the week between",
             "every 2, late past a whole cycle",
             "every 2, Sundays",
-            "the first time moved earlier is not repeated",
-            "moved later",
+            "the first time, done the Friday before",
+            "a later one, done the Friday before",
+            "done the Wednesday after",
         ],
     )
-    def test_next(self, every, weekdays, anchor, planned, today, expected):
-        assert _next(_choice("week", every, weekdays=weekdays), anchor, planned, today) == expected
+    def test_next(self, every, weekdays, anchor, repeat_on, today, expected):
+        assert _next(_choice("week", every, weekdays=weekdays), anchor, repeat_on, today) == expected
 
 
 class TestMonths:
@@ -100,7 +102,7 @@ class TestMonths:
         assert days == [date(2026, 2, 28), date(2026, 3, 31), date(2026, 4, 30), date(2026, 5, 31), date(2026, 6, 30)]
 
     @pytest.mark.parametrize(
-        ("every", "anchor", "planned", "today", "expected"),
+        ("every", "anchor", "repeat_on", "today", "expected"),
         [
             (1, date(2026, 1, 31), date(2028, 1, 31), None, date(2028, 2, 29)),
             (3, date(2026, 11, 30), date(2026, 11, 30), None, date(2027, 2, 28)),
@@ -111,11 +113,11 @@ class TestMonths:
         ],
         ids=["29 February", "every 3, into February", "every 3, out of it", "every 3, late", "the day before", "late, on the day itself"],
     )
-    def test_by_day_number(self, every, anchor, planned, today, expected):
-        assert _next(_choice("month", every), anchor, planned, today) == expected
+    def test_by_day_number(self, every, anchor, repeat_on, today, expected):
+        assert _next(_choice("month", every), anchor, repeat_on, today) == expected
 
     @pytest.mark.parametrize(
-        ("every", "anchor", "planned", "expected"),
+        ("every", "anchor", "repeat_on", "expected"),
         [
             (1, _MON, _MON, date(2026, 8, 3)),
             (1, _MON, date(2026, 8, 3), date(2026, 9, 7)),
@@ -138,13 +140,13 @@ class TestMonths:
             "every 2",
         ],
     )
-    def test_by_weekday(self, every, anchor, planned, expected):
-        assert _next(_choice("month", every, month_by="weekday"), anchor, planned) == expected
+    def test_by_weekday(self, every, anchor, repeat_on, expected):
+        assert _next(_choice("month", every, month_by="weekday"), anchor, repeat_on) == expected
 
 
 class TestYears:
     @pytest.mark.parametrize(
-        ("every", "anchor", "planned", "today", "expected"),
+        ("every", "anchor", "repeat_on", "today", "expected"),
         [
             (1, _MON, _MON, None, date(2027, 7, 6)),
             (2, _MON, _MON, date(2027, 7, 6), date(2028, 7, 6)),
@@ -153,8 +155,8 @@ class TestYears:
         ],
         ids=["yearly", "every 2, a year late", "29 February in a common year", "and back in a leap one"],
     )
-    def test_next(self, every, anchor, planned, today, expected):
-        assert _next(_choice("year", every), anchor, planned, today) == expected
+    def test_next(self, every, anchor, repeat_on, today, expected):
+        assert _next(_choice("year", every), anchor, repeat_on, today) == expected
 
 
 class TestCountedFromTheDayItWasDone:
@@ -222,15 +224,19 @@ def test_it_agrees_with_walking_one_day_at_a_time():
             anchor = anchor.replace(day=calendar.monthrange(anchor.year, anchor.month)[1])
         until = anchor + timedelta(days=rng.randrange(600)) if rng.random() < 0.3 else None
         choice = _choice(unit, rng.randint(1, 3 if unit == "year" else 14), weekdays=weekdays, month_by=month_by, until=until)
-        planned, today = (anchor + timedelta(days=rng.randrange(-20, 500)) for _ in range(2))
+        # The first time stands for the anchor, whether or not the pattern would reach it; later ones for a day of it.
+        repeat_on = anchor + timedelta(days=rng.randrange(500))
+        while repeat_on != anchor and not _belongs(choice, anchor, repeat_on):
+            repeat_on -= timedelta(days=1)
+        today = anchor + timedelta(days=rng.randrange(-20, 500))
 
-        expected = max(planned, today, anchor) + timedelta(days=1)
+        expected = max(repeat_on, today) + timedelta(days=1)
         while not _belongs(choice, anchor, expected):
             expected += timedelta(days=1)
         if until is not None and expected > until:
             expected = None
 
-        assert _next(choice, anchor, planned, today) == expected, (choice, anchor, planned, today)
+        assert _next(choice, anchor, repeat_on, today) == expected, (choice, anchor, repeat_on, today)
         seen[unit, month_by, expected is None] = seen.get((unit, month_by, expected is None), 0) + 1
     # Every kind of rule was asked for both a next day and an end.
     assert len(seen) == 10 and min(seen.values()) > 50, seen

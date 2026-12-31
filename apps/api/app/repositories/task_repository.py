@@ -55,15 +55,16 @@ async def get_by_series(session: AsyncSession, series: UUID, user_id: int, *, fo
     return result.scalar_one_or_none()
 
 
-# The repeat columns of a task whose pattern starts on its own day, all NULL for a one-off.
-def _repeat_columns(repeat: RepeatChoice | None, anchor: date | None, series: UUID | None) -> dict[str, Any]:
+# The repeat columns of a task whose pattern starts on its own day, `start`, all NULL for a one-off.
+def _repeat_columns(repeat: RepeatChoice | None, start: date | None, series: UUID | None) -> dict[str, Any]:
     return {
         "repeat_unit": repeat and repeat.unit,
         "repeat_every": repeat and repeat.every,
         "repeat_weekdays": repeat and repeat.weekdays and list(repeat.weekdays),
         "repeat_month_by": repeat and repeat.month_by,
         "repeat_from": repeat and repeat.counted_from,
-        "repeat_anchor": repeat and anchor,
+        "repeat_anchor": repeat and start,
+        "repeat_on": repeat and start,
         "repeat_until": repeat and repeat.until,
         "repeat_times": repeat and repeat.times,
         "repeat_remaining": repeat and repeat.times,
@@ -95,7 +96,7 @@ async def create(session: AsyncSession, task: Task) -> Task:
     return task
 
 
-# Replace a task's title and day, scoped to its owner. How it repeats stays.
+# Replace a task's title and day, scoped to its owner. How it repeats stays, and so does repeat_on.
 async def update_details(session: AsyncSession, task_id: int, user_id: int, *, title: str, due_on: date | None) -> None:
     await session.execute(update(Task).where(Task.id == task_id, Task.user_id == user_id).values(title=title, due_on=due_on))
 
@@ -109,7 +110,7 @@ async def update_with_repeat(
     await session.execute(update(Task).where(Task.id == task_id, Task.user_id == user_id).values(values))
 
 
-# Replace a task's day alone, scoped to its owner.
+# Replace a task's day alone, scoped to its owner. A repeating one still stands for its repeat_on.
 async def update_day(session: AsyncSession, task_id: int, user_id: int, due_on: date | None) -> None:
     await session.execute(update(Task).where(Task.id == task_id, Task.user_id == user_id).values(due_on=due_on))
 

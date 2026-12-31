@@ -134,6 +134,15 @@ class FkRef:
     dependents: tuple[str, ...] = ()
 
 
+# A column newer than some backups, and what a row exported without it gets: the value of `source`, when the
+# row has a value in `when`. A row that names the column, even as null, is restored as it says.
+@dataclass(frozen=True)
+class LaterColumn:
+    field: str
+    source: str
+    when: str
+
+
 # How to restore one entity: its model, foreign keys to remap, and fields to force-null on restore.
 @dataclass(frozen=True)
 class RestoreSpec:
@@ -157,6 +166,8 @@ class RestoreSpec:
     # one row still to do per user. A row to do whose series already has one, in the account or earlier in
     # the file, is skipped; a done one never is.
     open_series_field: str | None = None
+    # Columns a backup made before they existed lacks, and that the table refuses the row without.
+    later_columns: tuple[LaterColumn, ...] = ()
 
 
 # Restore order matters: parents precede children so FK remaps resolve. Independent entities first —
@@ -247,5 +258,11 @@ RESTORE_SPECS: tuple[RestoreSpec, ...] = (
         private_only=True,
     ),
     RestoreSpec("notes", Note, unique_field="client_id"),
-    RestoreSpec("tasks", Task, unique_field="client_id", open_series_field="repeat_series"),
+    RestoreSpec(
+        "tasks",
+        Task,
+        unique_field="client_id",
+        open_series_field="repeat_series",
+        later_columns=(LaterColumn("repeat_on", source="due_on", when="repeat_unit"),),
+    ),
 )

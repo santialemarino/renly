@@ -23,7 +23,7 @@ from app.domain import (
     next_repeat_day,
     repeat_choice_of,
 )
-from app.models.task import Task
+from app.models.task import Task, TaskRepeatFrom
 from app.models.user import User
 from app.repositories import task_repository
 from app.schemas.task import TaskDeleteScope, TaskDoneResponse, TaskRepeatResponse, TaskResponse
@@ -100,9 +100,11 @@ async def delete_task(session: AsyncSession, task_id: int, user: User, *, scope:
     task = await _get_locked(session, task_id, user)
     next_task = None
     if scope == "this" and task.done_at is None and task.repeat_unit is not None:
-        # Skipped rather than done, so the next one never falls on or before the day skipped.
         today = await settings_service.get_user_today(session, user.id)
-        next_task = _next_time(task, max(task.due_on, today))
+        if task.repeat_from == TaskRepeatFrom.done:
+            # Skipped rather than done, so it is counted from its own day when that is still to come.
+            today = max(task.due_on, today)
+        next_task = _next_time(task, today)
     await task_repository.delete(session, task)
     if next_task is not None:
         # It comes from the time before the deleted one, which no longer exists.
@@ -156,14 +158,18 @@ def _ends_early(repeat: RepeatChoice, due_on: date_type) -> bool:
     return repeat.until is not None and repeat.until < due_on
 
 
-# Builds the time after a repeating task done on `today`, not saved. Returns: None when it was the last.
+# Builds the time after a repeating task done on `today`, not saved: planned for the day of the pattern it
+# stands for. Returns: None when it was the last.
 def _next_time(task: Task, today: date_type) -> Task | None:
-    due_on = next_repeat_day(repeat_choice_of(task), anchor=task.repeat_anchor, remaining=task.repeat_remaining, planned=task.due_on, today=today)
+    due_on = next_repeat_day(
+        repeat_choice_of(task), anchor=task.repeat_anchor, remaining=task.repeat_remaining, repeat_on=task.repeat_on, today=today
+    )
     if due_on is None:
         return None
     given = task.model_dump(exclude=_OWN_FIELDS)
     remaining = None if task.repeat_remaining is None else task.repeat_remaining - 1
-    return Task(**{**given, "client_id": uuid4(), "due_on": due_on, "repeat_remaining": remaining, "follows_client_id": task.client_id})
+    changes = {"due_on": due_on, "repeat_on": due_on, "repeat_remaining": remaining, "follows_client_id": task.client_id}
+    return Task(**{**given, **changes, "client_id": uuid4()})
 
 
 # Whether a task still says what it did when it was created. Its values are compared and not its updated_at,

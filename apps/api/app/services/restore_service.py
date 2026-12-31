@@ -147,6 +147,9 @@ async def _restore_entity(
             prepared["created_by"] = user.id
         for null_field in spec.null_fields:
             prepared[null_field] = None
+        for later in spec.later_columns:
+            if later.field not in raw and raw.get(later.when) is not None:
+                prepared[later.field] = raw.get(later.source)
 
         unresolved = False
         for fk in spec.fks:

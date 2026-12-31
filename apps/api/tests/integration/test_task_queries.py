@@ -42,6 +42,7 @@ _DAILY = {
     "repeat_every": 1,
     "repeat_from": TaskRepeatFrom.due,
     "repeat_anchor": _DAY,
+    "repeat_on": _DAY,
     "repeat_series": _SERIES,
 }
 _WEEKLY = {**_DAILY, "repeat_unit": TaskRepeatUnit.week, "repeat_weekdays": [1, 3]}
@@ -221,6 +222,7 @@ class TestTheRepeatRule:
             ({"repeat_every": 1}, "tasks_repeat_whole"),
             ({"repeat_from": TaskRepeatFrom.due}, "tasks_repeat_whole"),
             ({"repeat_anchor": _DAY}, "tasks_repeat_whole"),
+            ({"repeat_on": _DAY}, "tasks_repeat_whole"),
             ({"repeat_until": _DAY}, "tasks_repeat_whole"),
             ({"repeat_times": 1, "repeat_remaining": 1}, "tasks_repeat_whole"),
             ({"repeat_weekdays": [1]}, "tasks_repeat_whole"),
@@ -229,6 +231,7 @@ class TestTheRepeatRule:
             ({**_DAILY, "repeat_every": None}, "tasks_repeat_whole"),
             ({**_DAILY, "repeat_from": None}, "tasks_repeat_whole"),
             ({**_DAILY, "repeat_anchor": None}, "tasks_repeat_whole"),
+            ({**_DAILY, "repeat_on": None}, "tasks_repeat_whole"),
             ({**_DAILY, "repeat_series": None}, "tasks_repeat_whole"),
             ({**_DAILY, "due_on": None}, "tasks_repeat_has_day"),
             ({**_DAILY, "repeat_every": 0}, "tasks_repeat_every_range"),
@@ -319,7 +322,13 @@ class TestABackupRestores:
         await _add(
             session, a, "2 next", created_at=_START, follows_client_id=first.client_id, **{**_WEEKLY, "repeat_times": 4, "repeat_remaining": 3}
         )
-        await _add(session, a, "3 monthly", created_at=_START, **{**_MONTHLY, "repeat_until": _DAY, "repeat_series": uuid4()})
+        await _add(
+            session,
+            a,
+            "3 monthly",
+            created_at=_START,
+            **{**_MONTHLY, "repeat_on": _DAY - timedelta(days=3), "repeat_until": _DAY, "repeat_series": uuid4()},
+        )
         await _add(session, a, "4 one-off", created_at=_START)
         await session.commit()
 
@@ -331,6 +340,24 @@ class TestABackupRestores:
         original = (await session.execute(rows, {"u": a})).scalars().all()
         assert original[1]["follows_client_id"] == original[0]["client_id"]
         assert (await session.execute(rows, {"u": b})).scalars().all() == original
+
+    # A backup made before repeat_on existed does not name it, and the table refuses a rule without it.
+    @pytest.mark.asyncio
+    async def test_a_rule_from_before_its_day_was_kept_stands_for_the_planned_one(self, users):
+        session, a, b = users["session"], users["a"], users["b"]
+        await _add(session, a, "1 repeats", **{**_DAILY, "repeat_on": _DAY - timedelta(days=3)})
+        await _add(session, a, "2 one-off", due_on=_DAY)
+        await session.commit()
+        data = json.loads(await _export_file(session, a))
+        assert [row.pop("repeat_on") for row in sorted(data["tasks"], key=lambda row: row["title"])] == ["2026-07-03", None]
+        content = json.dumps(data).encode()
+
+        preview = await restore_service.preview_restore(session, _user(b), "renly-export.json", content)
+        confirmed = await restore_service.confirm_restore(session, _user(b), "renly-export.json", content)
+
+        assert [_tasks_stat(r) for r in (preview, confirmed)] == [(2, 0), (2, 0)]
+        tasks, _ = await task_repository.list_by_user(session, b)
+        assert {t.title: t.repeat_on for t in tasks} == {"1 repeats": _DAY, "2 one-off": None}
 
     @pytest.mark.asyncio
     async def test_over_the_same_account_adding_only_what_is_missing(self, users):

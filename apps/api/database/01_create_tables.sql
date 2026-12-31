@@ -1769,6 +1769,9 @@ CREATE TABLE tasks (
   repeat_from       task_repeat_from,
   -- The day the pattern is counted from. Moving one time changes due_on and leaves this alone.
   repeat_anchor     DATE,
+  -- The pattern's own day this time stands for. Moving it changes due_on and leaves this alone, so the next
+  -- one is counted from here and a time brought forward does not come back on the day it was moved from.
+  repeat_on         DATE,
   -- How it ends: on a day, or after so many times. Neither means never. repeat_times is the total chosen
   -- for the series and repeat_remaining the ones left, this one included, so 12 and 10 is "3 of 12".
   repeat_until      DATE,
@@ -1788,8 +1791,8 @@ CREATE TABLE tasks (
   CONSTRAINT tasks_repeat_whole CHECK (
     CASE WHEN repeat_unit IS NULL
       THEN num_nonnulls(repeat_every, repeat_weekdays, repeat_month_by, repeat_from, repeat_anchor,
-        repeat_until, repeat_times, repeat_remaining, repeat_series) = 0
-      ELSE num_nulls(repeat_every, repeat_from, repeat_anchor, repeat_series) = 0
+        repeat_on, repeat_until, repeat_times, repeat_remaining, repeat_series) = 0
+      ELSE num_nulls(repeat_every, repeat_from, repeat_anchor, repeat_on, repeat_series) = 0
     END
   ),
   CONSTRAINT tasks_repeat_has_day CHECK (repeat_unit IS NULL OR due_on IS NOT NULL),

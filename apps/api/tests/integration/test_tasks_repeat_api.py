@@ -72,7 +72,7 @@ async def _set_timezone(api, name: str) -> None:
 # The columns no response carries, by task id.
 async def _hidden(api, *tasks: dict) -> list[tuple]:
     async with api["admin"]() as s:
-        query = text("SELECT id, repeat_anchor::text, repeat_series, follows_client_id::text FROM tasks WHERE id = ANY(:ids)")
+        query = text("SELECT id, repeat_anchor::text, repeat_series, follows_client_id::text, repeat_on::text FROM tasks WHERE id = ANY(:ids)")
         rows = {row[0]: tuple(row[1:]) for row in (await s.execute(query, {"ids": [t["id"] for t in tasks]})).all()}
     return [rows[task["id"]] for task in tasks]
 
@@ -134,7 +134,7 @@ class TestDone:
         assert done["repeat"] == {**task["repeat"], "next_on": None}
         assert (await _to_do(api), await _listed(api, done=True)) == ([following], ([task["id"]], 1))
         first, second = await _hidden(api, task, following)
-        assert first[2] is None and second == ("2026-07-06", first[1], task["client_id"])
+        assert first[2] is None and second == ("2026-07-06", first[1], task["client_id"], "2026-07-13")
 
     @pytest.mark.asyncio
     async def test_doing_it_again_finds_the_same_next_one(self, api):
@@ -264,6 +264,42 @@ class TestPutBack:
                 await s.commit()
 
 
+# Mondays, where the one of the 13th was moved: the next is counted from the 13th and from the day it is done or
+# skipped, never from the day it was moved to.
+class TestMovedOffItsDay:
+    @pytest.mark.parametrize("path", ["", "/day"], ids=["edited", "moved"])
+    @pytest.mark.parametrize("action", ["done", "delete"])
+    @pytest.mark.parametrize(
+        ("moved_to", "today", "expected"),
+        [("2026-07-10", 10, "2026-07-20"), ("2026-07-15", 15, "2026-07-20"), ("2026-07-22", 14, "2026-07-20"), ("2026-07-22", 22, "2026-07-27")],
+        ids=["to the Friday before", "to the Wednesday after", "past the next Monday, done early", "past the next Monday, done then"],
+    )
+    @pytest.mark.asyncio
+    async def test_the_next_one_is_the_next_monday(self, api, clock, moved_to, today, expected, action, path):
+        second = (await _do(api, await _repeating(api, _MONDAYS)))["next"]
+        clock.at = datetime(2026, 7, today, 10, tzinfo=UTC)
+        body = {"due_on": moved_to, **({"title": second["title"], "repeat": second["repeat"]} if path == "" else {})}
+        moved = (await _call(api, "PUT", f"/tasks/{second['id']}{path}", json=body)).json()
+        assert (moved["due_on"], moved["repeat"]["next_on"]) == (moved_to, expected)
+
+        response = await _call(api, *(("POST", f"/tasks/{second['id']}/done") if action == "done" else ("DELETE", f"/tasks/{second['id']}")))
+        assert response.is_success
+        [third] = await _to_do(api)
+        assert (third["due_on"], (await _hidden(api, third))[0][3]) == (expected, expected)
+        if action == "done":
+            # The next one is untouched, so the moved one takes its place back, on the day it was moved to.
+            back = await _put_back(api, second)
+            assert back == {**moved, "updated_at": back["updated_at"]}
+            assert await _to_do(api) == [back]
+
+    # The first one stands for its own day too, so bringing it forward does not repeat it.
+    @pytest.mark.asyncio
+    async def test_the_first_one_brought_forward_does_not_come_back(self, api):
+        first = await _repeating(api, _MONDAYS, due_on="2026-07-13")
+        await _call(api, "PUT", f"/tasks/{first['id']}/day", json={"due_on": "2026-07-06"})
+        assert (await _do(api, first))["next"]["due_on"] == "2026-07-20"
+
+
 class TestDelete:
     @pytest.mark.parametrize("params", [{}, {"scope": "this"}], ids=["by default", "asked for"])
     @pytest.mark.asyncio
@@ -275,7 +311,7 @@ class TestDelete:
         assert third["id"] != second["id"]
         assert (third["due_on"], third["repeat"]["position"], third["repeat"]["next_on"]) == ("2026-07-20", 3, None)
         [hidden, first_hidden] = await _hidden(api, third, first)
-        assert hidden == ("2026-07-06", first_hidden[1], first["client_id"])
+        assert hidden == ("2026-07-06", first_hidden[1], first["client_id"], "2026-07-20")
 
         # Sent again, it does not take the next one as well.
         assert (await _call(api, "DELETE", f"/tasks/{second['id']}", params=params)).status_code == 404
@@ -314,7 +350,6 @@ class TestDelete:
 
 
 class TestEdit:
-    # Mondays, this one done on a Wednesday: the next is the Monday after, not a week from the Wednesday.
     @pytest.mark.parametrize("path", ["", "/day"], ids=["the edit", "the move"])
     @pytest.mark.asyncio
     async def test_another_day_moves_only_this_time(self, api, path):
@@ -324,7 +359,8 @@ class TestEdit:
         body = {"due_on": "2026-07-15", **({"title": "moved", "repeat": second["repeat"]} if path == "" else {})}
         moved = (await _call(api, "PUT", f"/tasks/{second['id']}{path}", json=body)).json()
         assert (moved["due_on"], moved["repeat"]) == ("2026-07-15", second["repeat"])
-        assert (await _hidden(api, second))[0][0] == "2026-07-06"
+        [hidden] = await _hidden(api, second)
+        assert (hidden[0], hidden[3]) == ("2026-07-06", "2026-07-13")
 
     @pytest.mark.asyncio
     async def test_other_settings_start_the_pattern_and_the_count_again(self, api):
@@ -333,7 +369,8 @@ class TestEdit:
         rule = {"every": 1, "unit": "month", "month_by": "day", "times": 5}
         edited = (await _edit(api, second, due_on="2026-08-31", repeat=rule)).json()
         assert (edited["due_on"], edited["repeat"]["position"], edited["repeat"]["next_on"]) == ("2026-08-31", 1, "2026-09-30")
-        assert (await _hidden(api, second))[0][0] == "2026-08-31"
+        [hidden] = await _hidden(api, second)
+        assert (hidden[0], hidden[3]) == ("2026-08-31", "2026-08-31")
 
     @pytest.mark.asyncio
     async def test_it_can_start_and_stop_repeating(self, api):

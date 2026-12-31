@@ -72,6 +72,9 @@ class Task(SQLModel, table=True):
         description="What the next time is counted from.",
     )
     repeat_anchor: date_type | None = Field(default=None, description="The day the pattern is counted from, unmoved when one time is.")
+    repeat_on: date_type | None = Field(
+        default=None, description="The pattern's own day this time stands for, which moving it leaves alone; NULL for a one-off."
+    )
     repeat_until: date_type | None = Field(default=None, description="The last day it may fall on; never together with repeat_times.")
     repeat_times: int | None = Field(default=None, description="Total times chosen for the series (1-999); set with repeat_remaining or not at all.")
     repeat_remaining: int | None = Field(default=None, description="Times left out of repeat_times, this one included.")

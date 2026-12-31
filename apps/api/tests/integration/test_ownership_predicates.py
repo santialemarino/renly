@@ -142,8 +142,8 @@ async def _seed_task(s: AsyncSession, user_id: int) -> int:
 async def _seed_repeating_task(s: AsyncSession, user_id: int) -> int:
     return await _insert(
         s,
-        "INSERT INTO tasks (user_id, client_id, title, due_on, repeat_unit, repeat_every, repeat_from, repeat_anchor, repeat_series) "
-        "VALUES (:u, :c, 'own', :d, 'day', 1, 'due', :d, :s) RETURNING id",
+        "INSERT INTO tasks (user_id, client_id, title, due_on, repeat_unit, repeat_every, repeat_from, repeat_anchor, repeat_on, repeat_series) "
+        "VALUES (:u, :c, 'own', :d, 'day', 1, 'due', :d, :d, :s) RETURNING id",
         u=user_id,
         c=_TASK_CLIENT_ID,
         d=_DATE,
