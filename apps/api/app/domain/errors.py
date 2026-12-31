@@ -830,6 +830,16 @@ class InviteEmailTakenError(DomainError):
         super().__init__(self.message)
 
 
+# Someone who is not an admin tried to turn on a module only admins may have for now. Mapped to 403 by the API.
+class ModuleNotAvailableError(DomainError):
+    code = "module_not_available"
+    status_code = 403
+
+    def __init__(self) -> None:
+        self.message = "This module is not available for your account."
+        super().__init__(self.message)
+
+
 # Resource not found or not owned by the current user. Mapped to 404 by the API.
 class NotFoundError(DomainError):
     code = "not_found"

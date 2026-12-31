@@ -1,6 +1,6 @@
-import { Wallet, type LucideIcon } from 'lucide-react';
+import { Sun, Wallet, type LucideIcon } from 'lucide-react';
 
-import { MONEY_MENU, type NavMenu } from '@/config/nav';
+import { DAY_MENU, MONEY_MENU, type NavMenu } from '@/config/nav';
 
 /*
  * The modules the app is made of. Adding one is an entry here, its key in `APP_MODULES` and in the
@@ -10,7 +10,7 @@ import { MONEY_MENU, type NavMenu } from '@/config/nav';
  */
 
 /** Every module's key, as the API stores it. */
-export const APP_MODULES = ['money'] as const;
+export const APP_MODULES = ['money', 'day'] as const;
 
 export interface AppModule {
   key: string;
@@ -23,4 +23,5 @@ export interface AppModule {
 
 export const MODULES: readonly AppModule[] = [
   { key: 'money', icon: Wallet, menu: MONEY_MENU, hasMoneyTools: true },
+  { key: 'day', icon: Sun, menu: DAY_MENU, hasMoneyTools: false },
 ];

@@ -1,12 +1,14 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+import { MODULES } from '@/config/modules';
 import { ALL_ROUTE_PATHS } from '@/config/routes';
 import {
   A11Y_SWEEP_SKIPS,
   ADMIN_ROUTES,
+  DAY_ROUTES,
   DYNAMIC_ROUTES,
   SIGNED_IN_ROUTES,
   SIGNED_OUT_ROUTES,
@@ -46,6 +48,7 @@ describe('the accessibility sweep’s page list', () => {
     ...SIGNED_OUT_ROUTES,
     ...SIGNED_IN_ROUTES,
     ...ADMIN_ROUTES,
+    ...DAY_ROUTES,
     ...Object.keys(DYNAMIC_ROUTES),
   ]);
   const skipped = Object.keys(A11Y_SWEEP_SKIPS);
@@ -80,6 +83,18 @@ describe('the accessibility sweep’s page list', () => {
     expect(adminPages.length).toBeGreaterThan(0);
     expect([...ADMIN_ROUTES].sort()).toEqual(adminPages);
     expect(SIGNED_IN_ROUTES.filter((route) => ADMIN_ROUTES.includes(route))).toEqual([]);
+  });
+
+  it('scans the pages of "Your day" in the spec that turns it on', () => {
+    // Same trap: without the module they are the not-found page.
+    const own = MODULES.find(({ key }) => key === 'day')!.menu;
+    expect(DAY_ROUTES).toEqual([
+      own.home.href,
+      ...own.groups.flatMap(({ items }) => items.map(({ href }) => href)),
+    ]);
+    expect(SIGNED_IN_ROUTES.filter((route) => DAY_ROUTES.includes(route))).toEqual([]);
+    const spec = readFileSync(join(here, '..', 'e2e', 'notes.auth.spec.ts'), 'utf8');
+    expect(spec).toContain('of DAY_ROUTES)');
   });
 
   it('takes the static routes from config/routes.ts, not a list of its own', () => {
