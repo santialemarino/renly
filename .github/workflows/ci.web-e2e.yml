@@ -509,7 +509,8 @@ jobs:
           report=apps/web/test-results/results.json
           failed=0
           # One blob a shard. The checks below see a lost shard only when it held the whole of a spec file.
-          blobs="$(find apps/web/all-blob-reports -name '*.zip' | wc -l | tr -d ' ')"
+          # Only the top level: the merge unpacks the trace of a retried test, a zip too, in `resources/`.
+          blobs="$(find apps/web/all-blob-reports -maxdepth 1 -name '*.zip' | wc -l | tr -d ' ')"
           if [ "$blobs" -ne "$SHARDS" ]; then
             echo "::error::$blobs of $SHARDS shard report(s) arrived."
             failed=1
