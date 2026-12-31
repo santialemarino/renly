@@ -1,5 +1,6 @@
 'use server';
 
+import { mapSettings } from '@/lib/api/settings';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
 import { rateLimitedMessage } from '@/lib/i18n/api-errors-server';
 
@@ -74,4 +75,11 @@ export async function deleteAccountAction(
   if (res.status === 401) return { error: 'invalid_password' };
   if (!res.ok) return { error: 'server' };
   return {};
+}
+
+// Turns the listed modules on and every other one off. Returns the list the server kept.
+export async function saveModulesAction(modules: readonly string[]): Promise<string[]> {
+  const res = await authenticatedFetch('/settings', { method: 'PUT', body: { modules } });
+  if (!res.ok) throw new Error('Failed to save the modules');
+  return mapSettings(await res.json()).modules;
 }

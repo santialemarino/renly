@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SidebarProvider } from '@repo/ui/components';
+import { QuickSaveContext } from '@/app/(protected)/_components/quick-save-context';
 import { AppSidebar } from '@/app/(protected)/_components/sidebar';
 import { ACTIVE_MODULE_COOKIE } from '@/config/constants';
 import { ROUTES } from '@/config/routes';
@@ -69,6 +70,7 @@ window.matchMedia = ((media: string) => ({
 })) as unknown as typeof window.matchMedia;
 
 const messages = {
+  notes: en.notes,
   sidebar: {
     ...en.sidebar,
     nav: { ...en.sidebar.nav, sample: 'Sample home' },
@@ -119,6 +121,56 @@ describe('with one module', () => {
     expect(screen.getByTestId('quick-add')).toBeInTheDocument();
     expect(screen.getByTestId('currency')).toBeInTheDocument();
     expect(document.cookie).not.toContain(ACTIVE_MODULE_COOKIE);
+  });
+});
+
+describe('Your day', () => {
+  const { day, money } = en.sidebar.modules.names;
+
+  it('leaves no trace for someone without it, not even on its own address', () => {
+    nav.path = ROUTES.notes;
+    render(sidebar(['money'], 'day'));
+    expect(screen.queryByTestId('module-switcher')).toBeNull();
+    expect(screen.queryByText(day)).toBeNull();
+    expect(screen.queryByText(en.sidebar.nav.notes)).toBeNull();
+    expect(menuHrefs()).not.toContain(ROUTES.notes);
+    expect(menuHrefs()[0]).toBe(ROUTES.dashboard);
+    expect(screen.getByTestId('quick-add')).toBeInTheDocument();
+  });
+
+  it('is in the switcher for someone with it, and opens on Notes without the money tools', () => {
+    nav.path = ROUTES.notes;
+    render(sidebar(['money', 'day']));
+    expect(screen.getByTestId('module-switcher')).toHaveTextContent(day);
+    const links = within(screen.getByTestId('module-list')).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      [money, ROUTES.dashboard],
+      [day, ROUTES.notes],
+    ]);
+    expect(menuHrefs()[0]).toBe(ROUTES.notes);
+    expect(menuHrefs()).not.toContain(ROUTES.expenses);
+    expect(screen.queryByTestId('quick-add')).toBeNull();
+    expect(screen.queryByTestId('currency')).toBeNull();
+  });
+});
+
+describe('the note box button', () => {
+  const button = () => screen.queryByTestId('quick-save-sidebar');
+
+  it('is in every module for someone with the box, and nowhere without it', () => {
+    for (const path of [ROUTES.dashboard, ROUTES.notes, ROUTES.account]) {
+      nav.path = path;
+      render(
+        <QuickSaveContext.Provider value={{ open: vi.fn() }}>
+          {sidebar(['money', 'day'])}
+        </QuickSaveContext.Provider>,
+      );
+      expect(button(), path).toHaveTextContent(en.notes.new.title);
+      cleanup();
+      render(sidebar(['money']));
+      expect(button(), path).toBeNull();
+      cleanup();
+    }
   });
 });
 

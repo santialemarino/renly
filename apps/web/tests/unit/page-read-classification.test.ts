@@ -80,6 +80,10 @@ const PRIMARY: Record<string, Record<string, string>> = {
     getPortfolioEvolution: FIGURES,
     getPortfolioMetrics: FIGURES,
   },
+  notes: {
+    getNotes: LIST,
+    getSettings: 'whether the page exists for this person: a failed read is neither a yes nor a no',
+  },
   notifications: { getNotifications: LIST },
   'notifications/settings': {
     getNotificationPreferences:

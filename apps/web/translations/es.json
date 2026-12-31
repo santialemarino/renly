@@ -408,6 +408,7 @@
       "collections": "Colecciones",
       "snapshots": "Snapshots",
       "groups": "Grupos",
+      "notes": "Notas",
       "preferences": "Preferencias",
       "alerts": "Alertas y límites",
       "notifications": "Notificaciones",
@@ -424,7 +425,8 @@
       "switch": "Cambiar de módulo (ahora en {module})",
       "general": "General",
       "names": {
-        "money": "Dinero"
+        "money": "Dinero",
+        "day": "Tu día"
       }
     },
     "navGroups": {
@@ -3239,6 +3241,93 @@
       }
     }
   },
+  "notes": {
+    "metadata": {
+      "title": "Notas",
+      "description": "Todo lo que anotaste"
+    },
+    "title": "Notas",
+    "subtitle": "Todo lo que anotaste.",
+    "field": {
+      "label": "Nota",
+      "placeholder": "Ingresá la nota"
+    },
+    "new": {
+      "title": "Nueva nota",
+      "kept": "Queda en este dispositivo hasta que la guardes.",
+      "notKept": "Este navegador no puede conservar tu texto. Guardalo antes de cerrar la página.",
+      "cancel": "Cancelar",
+      "cta": {
+        "label": "Guardar",
+        "loading": "Guardando..."
+      },
+      "success": "Nota guardada.",
+      "error": "No se pudo guardar la nota. Tu texto sigue acá: probá de nuevo.",
+      "closedError": "No se pudo guardar la nota. Tu texto no se perdió: abrí la nota y probá de nuevo.",
+      "signedOut": "Tu sesión terminó. Tu texto no se perdió: recargá la página e iniciá sesión para guardarlo.",
+      "signedOutNotKept": "Tu sesión terminó. Copiá tu texto, recargá la página e iniciá sesión."
+    },
+    "tabs": {
+      "label": "Qué notas mostrar",
+      "list": "En la lista",
+      "done": "Hechas"
+    },
+    "count": "{count, plural, one {# nota} other {# notas}}",
+    "empty": {
+      "list": {
+        "title": "No hay nada en tu lista",
+        "description": "Acá aparecen las notas que escribís, con la más nueva primero."
+      },
+      "done": {
+        "title": "Todavía no hay notas hechas",
+        "description": "Cuando termines con una nota, marcala como hecha y pasa acá."
+      }
+    },
+    "showAll": "Ver todo",
+    "showLess": "Ver menos",
+    "actions": {
+      "done": "Marcar como hecha",
+      "putBack": "Devolver a la lista",
+      "edit": "Editar",
+      "delete": "Eliminar"
+    },
+    "done": {
+      "success": "Pasó a Hechas.",
+      "error": "No se pudo marcar la nota como hecha. Probá de nuevo."
+    },
+    "putBack": {
+      "success": "Volvió a tu lista.",
+      "error": "No se pudo devolver la nota a la lista. Probá de nuevo."
+    },
+    "gone": "Esa nota ya no existe.",
+    "edit": {
+      "title": "Editar nota",
+      "cancel": "Cancelar",
+      "cta": {
+        "label": "Guardar",
+        "loading": "Guardando..."
+      },
+      "success": "Nota actualizada.",
+      "error": "No se pudo guardar la nota. Tu texto sigue acá: probá de nuevo.",
+      "gone": "Esa nota ya no existe y no se puede guardar. Copiá tu texto antes de cerrar.",
+      "leftError": "No se pudieron guardar tus cambios en la nota.",
+      "discard": {
+        "title": "Descartar cambios",
+        "description": "Tus cambios en esta nota no se guardaron. ¿Estás seguro de que querés descartarlos?",
+        "cancel": "Seguir editando",
+        "confirm": "Descartar"
+      }
+    },
+    "delete": {
+      "title": "Eliminar nota",
+      "description": "¿Estás seguro de que querés eliminar \"{note}\"? Esta acción no se puede deshacer.",
+      "cancel": "Cancelar",
+      "confirm": "Eliminar",
+      "deleting": "Eliminando...",
+      "success": "Nota eliminada.",
+      "error": "No se pudo eliminar la nota. Probá de nuevo."
+    }
+  },
   "preferences": {
     "metadata": {
       "title": "Preferencias",
@@ -3813,6 +3902,17 @@
       "errors": {
         "invalidPassword": "La contraseña es incorrecta."
       }
+    },
+    "modules": {
+      "title": "Módulos",
+      "description": "Elegí qué partes de Renly usás.",
+      "day": {
+        "label": "Tu día",
+        "description": "Un lugar para tus notas. Si lo desactivás, la página se oculta y tus notas se conservan.",
+        "on": "Tu día está activado. Lo encontrás en el menú.",
+        "off": "Tu día está desactivado. Tus notas se conservan."
+      },
+      "error": "No se pudo guardar el cambio. Probá de nuevo."
     },
     "legal": {
       "title": "Legal",
@@ -4484,6 +4584,7 @@
     "investment_currency_mismatch": "La moneda {row_currency} no coincide con la moneda base de la inversión ({base_currency}).",
     "investment_has_history": "Esta inversión tiene snapshots o transacciones, así que solo se puede archivar.",
     "invite_email_taken": "Ya existe una cuenta con este correo.",
+    "module_not_available": "Este módulo no está disponible para tu cuenta.",
     "mutually_exclusive_link": "Asociá el gasto a exactamente un plan.",
     "not_found": "No se encontró el elemento solicitado.",
     "password_breached": "Esta contraseña apareció en una filtración de datos conocida. Elegí otra.",

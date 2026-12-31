@@ -51,7 +51,9 @@ export function ConfirmDialog<TEntity>({
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        <DialogDescription>{display ? description(display) : ''}</DialogDescription>
+        <DialogDescription className="wrap-anywhere">
+          {display ? description(display) : ''}
+        </DialogDescription>
         <DialogFooter>
           <Button
             variant="outline"

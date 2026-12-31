@@ -17,11 +17,9 @@ import {
   Separator,
 } from '@repo/ui/components';
 import { deleteAccountAction } from '@/app/(protected)/account/account-actions';
-import { userSignOut } from '@/auth';
 import { ExportDataButton } from '@/components/export-data-button';
 import { SectionHeader } from '@/components/section-header';
-import { LOGIN_ROUTE } from '@/config/routes';
-import { usePendingRouter } from '@/lib/hooks/use-pending-router';
+import { useSignOut } from '@/lib/hooks/use-sign-out';
 
 interface AccountDangerZoneProps {
   email: string;
@@ -30,7 +28,7 @@ interface AccountDangerZoneProps {
 export function AccountDangerZone({ email }: AccountDangerZoneProps) {
   const t = useTranslations('account');
   const tCommon = useTranslations('common');
-  const router = usePendingRouter();
+  const signOut = useSignOut();
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [password, setPassword] = useState('');
@@ -65,8 +63,7 @@ export function AccountDangerZone({ email }: AccountDangerZoneProps) {
       return;
     }
     // Account is gone; clear the now-orphaned session and return to login.
-    await userSignOut();
-    router.push(LOGIN_ROUTE);
+    await signOut();
   }
 
   return (

@@ -87,6 +87,7 @@ const LATER: Record<string, { rounds: number; reads?: Record<string, string> }> 
     },
   },
   localization: { rounds: 1 },
+  notes: { rounds: 1 },
   notifications: { rounds: 1 },
   'notifications/settings': { rounds: 1 },
   'payment-obligations': { rounds: 2, reads: { getPaymentObligations: SETTINGS } },

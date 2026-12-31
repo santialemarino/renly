@@ -5,8 +5,9 @@ from typing import NamedTuple
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain import ModuleNotAvailableError
 from app.domain.currency import DOLLAR_RATE_DEFAULT
-from app.domain.modules import AppModule, modules_or_default
+from app.domain.modules import ADMIN_ONLY_MODULES, AppModule, modules_or_default
 from app.domain.notification import DEFAULT_EMAIL_CADENCE, EmailCadence
 from app.models.user import User
 from app.models.user_settings import UserSettings
@@ -164,6 +165,7 @@ async def get_settings(
 
 
 # Updates settings (partial merge). Creates row if missing. Returns updated settings.
+# Raises ModuleNotAvailableError when someone who is not an admin turns on an admin-only module.
 async def update_settings(
     session: AsyncSession,
     user: User,
@@ -186,6 +188,8 @@ async def update_settings(
     onboarding_completed: bool | None = _NOT_SET,
     modules: list[AppModule] | None = _NOT_SET,
 ) -> dict:
+    if modules is not _NOT_SET and not user.is_admin and ADMIN_ONLY_MODULES.intersection(modules or ()):
+        raise ModuleNotAvailableError()
     row = await user_settings_repository.get_by_user_id(session, user.id)
     if row is None:
         row = UserSettings(user_id=user.id, settings={})

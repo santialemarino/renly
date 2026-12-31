@@ -18,9 +18,9 @@ async def list_notes(session: AsyncSession, user: User, *, done: bool, page: int
     return await note_repository.list_by_user(session, user.id, done=done, page=page, page_size=page_size)
 
 
-# Saves a note once per client id: a retry returns the note already saved, with the newest text.
+# Saves a note once per client id: another attempt returns the note already saved, as it is now.
 async def create_note(session: AsyncSession, user: User, *, client_id: UUID, body: str) -> Note:
-    await note_repository.upsert(session, user.id, client_id, body)
+    await note_repository.insert_once(session, user.id, client_id, body)
     note = await note_repository.get_by_client_id(session, client_id, user.id)
     await session.commit()
     return note

@@ -27,10 +27,10 @@ export const API_BASE = process.env.E2E_API_URL || 'http://localhost:8000';
  * restarts the worker after every failed test, which re-runs each `beforeAll`. A spec that logged in
  * there spent one login per failure, so after a few real failures every later test reported
  * `login … failed with 429` instead of the regression it exists to catch. globalSetup's form login is
- * now the only login in a run.
+ * now the only login in a run. `statePath` names another saved session (the admin one).
  */
-export async function apiToken(): Promise<string> {
-  const context = await request.newContext({ baseURL: WEB_BASE, storageState: AUTH_STATE_PATH });
+export async function apiToken(statePath = AUTH_STATE_PATH): Promise<string> {
+  const context = await request.newContext({ baseURL: WEB_BASE, storageState: statePath });
   try {
     const response = await context.get('/api/auth/session');
     expect(

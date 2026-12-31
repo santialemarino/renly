@@ -29,6 +29,11 @@ export const API_MAX_PAGE = 1_000_000;
 export const EXPENSE_NOTES_MAX = 500;
 export const CREDIT_CARD_NAME_MAX = 100;
 
+// --- DB constraints (notes) ---
+
+// The longest note the API saves, in characters. `notes-cap.cross-app.test.ts` holds it to the API's.
+export const NOTE_BODY_MAX = 10_000;
+
 // --- API query limits ---
 
 // The API's `SEARCH_MAX_LENGTH` on every list `search` parameter: the longest column any search matches.

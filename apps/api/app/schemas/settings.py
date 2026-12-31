@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, Field, field_validator
 
-from app.domain.modules import AppModule
+from app.domain.modules import REQUIRED_MODULES, AppModule
 from app.schemas.base import RequestBase
 from app.schemas.params import CURRENCY_CODE_MAX_LENGTH
 
@@ -198,7 +198,7 @@ class SettingsUpdate(RequestBase):
     )
     modules: list[AppModule] | None = Field(
         default=None,
-        description="The modules to turn on; the rest are off. At least one. Null goes back to the default.",
+        description="The modules to turn on; the rest are off. Must include 'money'; 'day' is for admins only. Null goes back to the default.",
         min_length=1,
         max_length=_CODE_LIST_MAX_ITEMS,
     )
@@ -275,4 +275,15 @@ class SettingsUpdate(RequestBase):
             return None
         if not Decimal("0.1") <= value <= Decimal("10.0"):
             raise ValueError("income_expense_ratio_healthy must be in [0.1, 10.0].")
+        return value
+
+    # Rejects a list that leaves out a module nobody can turn off.
+    @field_validator("modules")
+    @classmethod
+    def _validate_modules(cls, value: list[AppModule] | None) -> list[AppModule] | None:
+        if value is None:
+            return None
+        missing = REQUIRED_MODULES.difference(value)
+        if missing:
+            raise ValueError(f"modules must include {', '.join(sorted(missing))}.")
         return value

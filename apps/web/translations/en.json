@@ -408,6 +408,7 @@
       "collections": "Collections",
       "snapshots": "Snapshots",
       "groups": "Groups",
+      "notes": "Notes",
       "preferences": "Preferences",
       "alerts": "Alerts & Limits",
       "notifications": "Notifications",
@@ -424,7 +425,8 @@
       "switch": "Switch module (now in {module})",
       "general": "General",
       "names": {
-        "money": "Money"
+        "money": "Money",
+        "day": "Your day"
       }
     },
     "navGroups": {
@@ -3239,6 +3241,93 @@
       }
     }
   },
+  "notes": {
+    "metadata": {
+      "title": "Notes",
+      "description": "Everything you've written down"
+    },
+    "title": "Notes",
+    "subtitle": "Everything you've written down.",
+    "field": {
+      "label": "Note",
+      "placeholder": "Enter the note"
+    },
+    "new": {
+      "title": "New note",
+      "kept": "Kept on this device until you save it.",
+      "notKept": "This browser can't keep your text. Save it before you close the page.",
+      "cancel": "Cancel",
+      "cta": {
+        "label": "Save",
+        "loading": "Saving..."
+      },
+      "success": "Note saved.",
+      "error": "Couldn't save the note. Your text is still here: try again.",
+      "closedError": "Couldn't save the note. Your text is kept: open the box and try again.",
+      "signedOut": "Your session ended. Your text is kept: reload the page and log in to save it.",
+      "signedOutNotKept": "Your session ended. Copy your text, then reload the page and log in."
+    },
+    "tabs": {
+      "label": "Which notes to show",
+      "list": "On the list",
+      "done": "Done"
+    },
+    "count": "{count, plural, one {# note} other {# notes}}",
+    "empty": {
+      "list": {
+        "title": "Nothing on your list",
+        "description": "The notes you write show up here, newest first."
+      },
+      "done": {
+        "title": "Nothing done yet",
+        "description": "When you're finished with a note, mark it as done and it moves here."
+      }
+    },
+    "showAll": "Show all",
+    "showLess": "Show less",
+    "actions": {
+      "done": "Mark as done",
+      "putBack": "Put back on the list",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "done": {
+      "success": "Moved to Done.",
+      "error": "Couldn't mark the note as done. Try again."
+    },
+    "putBack": {
+      "success": "Back on your list.",
+      "error": "Couldn't put the note back. Try again."
+    },
+    "gone": "That note no longer exists.",
+    "edit": {
+      "title": "Edit note",
+      "cancel": "Cancel",
+      "cta": {
+        "label": "Save",
+        "loading": "Saving..."
+      },
+      "success": "Note updated.",
+      "error": "Couldn't save the note. Your text is still here: try again.",
+      "gone": "That note no longer exists, so it can't be saved. Copy your text before closing.",
+      "leftError": "Couldn't save your changes to the note.",
+      "discard": {
+        "title": "Discard changes",
+        "description": "Your changes to this note haven't been saved. Are you sure you want to discard them?",
+        "cancel": "Keep editing",
+        "confirm": "Discard"
+      }
+    },
+    "delete": {
+      "title": "Delete note",
+      "description": "Are you sure you want to delete \"{note}\"? This action cannot be undone.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "deleting": "Deleting...",
+      "success": "Note deleted.",
+      "error": "Couldn't delete the note. Try again."
+    }
+  },
   "preferences": {
     "metadata": {
       "title": "Preferences",
@@ -3813,6 +3902,17 @@
       "errors": {
         "invalidPassword": "The password is incorrect."
       }
+    },
+    "modules": {
+      "title": "Modules",
+      "description": "Choose which parts of Renly you use.",
+      "day": {
+        "label": "Your day",
+        "description": "A place for your notes. If you turn it off, the page is hidden and your notes are kept.",
+        "on": "Your day is on. Find it in the menu.",
+        "off": "Your day is off. Your notes are kept."
+      },
+      "error": "Couldn't save the change. Try again."
     },
     "legal": {
       "title": "Legal",
@@ -4484,6 +4584,7 @@
     "investment_currency_mismatch": "Currency {row_currency} doesn't match the investment's base currency ({base_currency}).",
     "investment_has_history": "This investment has snapshots or transactions, so it can only be archived.",
     "invite_email_taken": "An account with this email already exists.",
+    "module_not_available": "This module is not available for your account.",
     "mutually_exclusive_link": "Link the expense to exactly one plan.",
     "not_found": "The requested item could not be found.",
     "password_breached": "This password has appeared in a known data breach. Please choose a different one.",
