@@ -86,7 +86,9 @@ interface ToolbarReport {
 /*
  * Measures the toolbar in the page. "Control" is every visible, pointer-reachable input, button, link
  * or combobox that is not itself inside another one; the search field's clear button is excluded
- * while the field is empty because it is then `pointer-events: none` by design.
+ * while the field is empty because it is then `pointer-events: none` by design. With a search in the
+ * field that button must be reachable like any other, but it sits inside the field, so it neither counts
+ * as overlapping it nor shares the row's height.
  */
 function measure(root: Element, height: number): ToolbarReport {
   const candidates = [...root.querySelectorAll('input, button, a[href], [role="combobox"]')].filter(
@@ -111,6 +113,7 @@ function measure(root: Element, height: number): ToolbarReport {
     )
       .trim()
       .slice(0, 40);
+  const inField = (el: Element) => el.matches('[data-close-kind="field"]');
   // A text field draws its border on the box around it.
   const framed = (el: Element) => (el.tagName === 'INPUT' ? el.parentElement! : el);
   const problems: string[] = [];
@@ -130,6 +133,8 @@ function measure(root: Element, height: number): ToolbarReport {
   }
   for (let i = 0; i < controls.length; i++) {
     for (let j = i + 1; j < controls.length; j++) {
+      const [first, second] = [controls[i]!, controls[j]!];
+      if ([first, second].some(inField) && framed(first).contains(second)) continue;
       const a = controls[i]!.getBoundingClientRect();
       const b = controls[j]!.getBoundingClientRect();
       const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
@@ -145,7 +150,7 @@ function measure(root: Element, height: number): ToolbarReport {
     controls: controls.map(name),
     groups: root.querySelectorAll('[role="group"]').length,
     heights: controls
-      .filter((el) => !el.closest('[role="group"]'))
+      .filter((el) => !el.closest('[role="group"]') && !inField(el))
       .map(framed)
       .map((el) => `${name(el)}: ${el.getBoundingClientRect().height}`)
       .filter((line) => !line.endsWith(`: ${height}`)),
