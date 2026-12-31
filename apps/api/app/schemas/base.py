@@ -73,3 +73,11 @@ def validate_user_pickable_income_category(value: IncomeCategory | None) -> Inco
         valid = ", ".join(sorted(c.value for c in IncomeCategory if c not in SYSTEM_INCOME_CATEGORIES))
         raise ValueError(f"Category '{value.value}' is system-generated and cannot be set directly. Use one of: {valid}.")
     return value
+
+
+# Reusable field validator refusing the NUL character, which a Postgres text column cannot hold: the save
+# would be a 500 on every retry. Attach with `field_validator("body")(refuse_nul)`.
+def refuse_nul(value: str) -> str:
+    if "\x00" in value:
+        raise ValueError("The text cannot contain a NUL character.")
+    return value
