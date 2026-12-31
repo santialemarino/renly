@@ -182,13 +182,17 @@
  * The focus line and its glow for a control with no border to colour (a ✕, a table cell, a sidebar row).
  * `focus-line` draws both outside the control; `focus-line-inset` draws both inside it, for a control
  * whose container would clip them. Each fills Tailwind's own ring slot, so it composes with a `shadow-*`
- * and with the other slot; `cn()` merges them against `ring-*` / `inset-ring-*`.
+ * and with the other slot; `cn()` merges them against `ring-*` / `inset-ring-*`. High contrast mode drops
+ * every shadow, so there each one is a plain outline.
  */
 @utility focus-line {
   --tw-ring-shadow: 0 0 0 1px var(--ring), 0 0 0 4px var(--ring-glow);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
     var(--tw-ring-shadow), var(--tw-shadow);
+  @media (forced-colors: active) {
+    outline: 2px solid CanvasText;
+  }
 }
 
 @utility focus-line-inset {
@@ -196,6 +200,10 @@
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
     var(--tw-ring-shadow), var(--tw-shadow);
+  @media (forced-colors: active) {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
 }
 
 /* Focus bump animation */

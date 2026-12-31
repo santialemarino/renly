@@ -157,7 +157,7 @@ describe('the focus line is solid and thin', () => {
  * draws a mark on focus, or when only script can focus it (`tabIndex={-1}`).
  */
 describe('nothing drops the browser outline without a mark of its own', () => {
-  const MARK = /focus-visible(?:\/[\w-]+)?:(?:focus-line|ring-|decoration-)/;
+  const MARK = /focus-visible(?:\/[\w-]+)?:(?:focus-line|ring-(?!0(?![\w.]))|decoration-)/;
   const SCRIPT_FOCUS = 'tabIndex={-1}';
   // Tags whose mark is drawn elsewhere, by file.
   const DRAWN_ELSEWHERE: Record<string, string> = {
@@ -175,6 +175,18 @@ describe('nothing drops the browser outline without a mark of its own', () => {
 
   it('finds the tags', () => {
     expect(tags.length).toBeGreaterThanOrEqual(15);
+  });
+
+  it('does not count a removed ring as a mark', () => {
+    expect(MARK.test('outline-none focus-visible:ring-0')).toBe(false);
+    expect(MARK.test('outline-none focus-visible:ring-3')).toBe(true);
+  });
+
+  // The bell's list scrolls and has no padding, so a line drawn outside the row would be cut off.
+  it('draws the line of a notification inside its row', () => {
+    const row = tags.find(([path]) => path.endsWith('notification-row.tsx'))?.[1] ?? '';
+    expect(row).toMatch(/focus-visible:focus-line-inset\b/);
+    expect(row).not.toMatch(/focus-visible:focus-line(?!-inset)/);
   });
 
   it('gives each one a visible focus', () => {
