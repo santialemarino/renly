@@ -1221,8 +1221,7 @@
         "description": "Move money between two of your own accounts. Your net worth doesn't change — paying someone else is an expense, not a transfer.",
         "fromAccount": {
           "label": "From",
-          "placeholder": "Select an account",
-          "empty": "You need another account to move money from"
+          "placeholder": "Select an account"
         },
         "toAccount": {
           "label": "To",

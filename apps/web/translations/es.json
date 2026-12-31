@@ -1221,8 +1221,7 @@
         "description": "Mové dinero entre dos cuentas tuyas. Tu patrimonio no cambia — pagarle a otra persona es un gasto, no una transferencia.",
         "fromAccount": {
           "label": "Desde",
-          "placeholder": "Seleccioná una cuenta",
-          "empty": "Necesitás otra cuenta desde donde mover dinero"
+          "placeholder": "Seleccioná una cuenta"
         },
         "toAccount": {
           "label": "Hacia",
