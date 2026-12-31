@@ -8,7 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.task import TASK_TITLE_MAX_LENGTH
-from app.schemas.base import RequestBase, refuse_nul
+from app.schemas.base import DateText, RequestBase, refuse_nul
 from app.schemas.pagination import PaginatedResponse
 
 
@@ -24,7 +24,7 @@ def _on_one_line(value: Any) -> Any:
 class TaskCreate(RequestBase):
     client_id: UUID = Field(description="Id the client gives the task before saving it, so a retried save is stored once.")
     title: str = Field(min_length=1, max_length=TASK_TITLE_MAX_LENGTH, description="What there is to do, trimmed. Line breaks become spaces.")
-    due_on: date_type | None = Field(default=None, description="The day it is planned for; null or left out for no day.")
+    due_on: DateText | None = Field(default=None, description="The day it is planned for; null or left out for no day.")
 
     _title_on_one_line = field_validator("title", mode="before")(_on_one_line)
     _title_storable = field_validator("title")(refuse_nul)
@@ -33,7 +33,7 @@ class TaskCreate(RequestBase):
 # Body for PUT /tasks/{id}. Replaces the title and the day; the day is required so leaving it out never clears it.
 class TaskUpdate(RequestBase):
     title: str = Field(min_length=1, max_length=TASK_TITLE_MAX_LENGTH, description="What there is to do, trimmed. Line breaks become spaces.")
-    due_on: date_type | None = Field(description="The day it is planned for; null for no day.")
+    due_on: DateText | None = Field(description="The day it is planned for; null for no day.")
 
     _title_on_one_line = field_validator("title", mode="before")(_on_one_line)
     _title_storable = field_validator("title")(refuse_nul)
@@ -41,7 +41,7 @@ class TaskUpdate(RequestBase):
 
 # Body for PUT /tasks/{id}/day. Replaces the day alone.
 class TaskDayUpdate(RequestBase):
-    due_on: date_type | None = Field(description="The day it is planned for; null for no day.")
+    due_on: DateText | None = Field(description="The day it is planned for; null for no day.")
 
 
 # Response for POST, both PUTs, done and put-back, and each item of GET /tasks.

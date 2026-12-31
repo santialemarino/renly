@@ -54,7 +54,9 @@ class TestTheDay:
         ]
         assert [body.due_on for body in bodies] == [kept] * 3
 
-    @pytest.mark.parametrize("sent", ["2026-02-29", "tomorrow", "2026-07-06T10:30:00"])
+    @pytest.mark.parametrize(
+        "sent", ["2026-02-29", "tomorrow", "2026-07-06T10:30:00", "2026-07-06T00:00:00", 0, 86400, "0", "86400", "2026-7-6", True]
+    )
     def test_it_refuses_what_is_not_a_day(self, sent):
         for schema, fields in ((TaskCreate, {"client_id": uuid4(), "title": "x"}), (TaskUpdate, {"title": "x"}), (TaskDayUpdate, {})):
             with pytest.raises(ValidationError):

@@ -1,7 +1,7 @@
 # Business logic for tasks.
 #
-# Every write is one owner-scoped statement, then a read of the row inside the same transaction. Nothing
-# is loaded before it is written, so a task deleted meanwhile is a 404 and never a failed update.
+# Every write but a delete is one owner-scoped statement, then a read of the row inside the same transaction.
+# The row is not loaded before it is updated, so a task deleted meanwhile is a 404 and never a failed update.
 
 from datetime import date
 from uuid import UUID
@@ -20,9 +20,13 @@ async def list_tasks(session: AsyncSession, user: User, *, done: bool, page: int
 
 
 # Saves a task once per client id: another attempt returns the task already saved, as it is now.
+# One deleted just after it stopped the insert is saved again, by a second insert.
 async def create_task(session: AsyncSession, user: User, *, client_id: UUID, title: str, due_on: date | None) -> Task:
     await task_repository.insert_once(session, user.id, client_id, title=title, due_on=due_on)
     task = await task_repository.get_by_client_id(session, client_id, user.id)
+    if task is None:
+        await task_repository.insert_once(session, user.id, client_id, title=title, due_on=due_on)
+        task = await task_repository.get_by_client_id(session, client_id, user.id)
     await session.commit()
     return task
 
