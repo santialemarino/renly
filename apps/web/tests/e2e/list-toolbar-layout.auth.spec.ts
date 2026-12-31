@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 import { API_BASE, apiToken } from './helpers/api';
+import { e2eRenameCredentials, RENAME_AUTH_STATE_PATH } from './helpers/auth';
 import { testMarker } from './helpers/factories';
 import { listPages } from './helpers/list-pages';
 
@@ -235,4 +236,35 @@ test.describe('list toolbars (signed in)', () => {
       }
     }
   }
+});
+
+/*
+ * A list that holds nothing has no search to grow across the row, so its buttons keep the right-hand end
+ * by themselves. Measured in the browser: a class the stylesheet does not carry leaves them on the left.
+ *
+ * Runs as the rename account, the one that never has an installment plan.
+ */
+test.describe('the toolbar of a blank list (signed in)', () => {
+  test.skip(!e2eRenameCredentials(), 'needs E2E_RENAME_EMAIL / E2E_RENAME_PASSWORD');
+  test.use({ storageState: RENAME_AUTH_STATE_PATH });
+
+  test('keeps its buttons at the end of the row', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.goto('/installments');
+    const toolbar = page.getByTestId('entity-list-toolbar');
+    await expect(toolbar.getByTestId('entity-list-add')).toBeVisible();
+    await expect(toolbar.getByRole('textbox'), 'the list is not blank').toHaveCount(0);
+    const report = await settledReport(page);
+    expect(report.problems).toEqual([]);
+    const gap = await toolbar.evaluate((row) => {
+      const buttons = [...row.querySelectorAll('button')].map((el) => el.getBoundingClientRect());
+      const bounds = row.getBoundingClientRect();
+      return {
+        left: Math.min(...buttons.map((box) => box.left)) - bounds.left,
+        right: bounds.right - Math.max(...buttons.map((box) => box.right)),
+      };
+    });
+    expect(gap.right, 'space after the last button').toBeLessThanOrEqual(1);
+    expect(gap.left, 'space before the first button').toBeGreaterThan(100);
+  });
 });

@@ -59,6 +59,8 @@ export function e2eAdminCredentials(): E2ECredentials | null {
  * retry could run past that, and a refused restore would leave the account every other spec reads
  * renamed. Its own account takes both risks off the harness. It signs in once in globalSetup like the
  * other two, so no spec spends a login on it.
+ *
+ * It holds no money data, so the list-toolbar spec also reads a blank list through it. Keep it that way.
  */
 export const RENAME_AUTH_STATE_PATH = join(
   import.meta.dirname,
@@ -67,7 +69,7 @@ export const RENAME_AUTH_STATE_PATH = join(
 
 /*
  * The rename account, from E2E_RENAME_EMAIL / E2E_RENAME_PASSWORD, or null when either is unset — the
- * same gating as the admin one: unset, the account-name spec skips (a local run); CI sets both.
+ * same gating as the admin one: unset, the specs that use it skip (a local run); CI sets both.
  */
 export function e2eRenameCredentials(): E2ECredentials | null {
   // eslint-disable-next-line turbo/no-undeclared-env-vars
