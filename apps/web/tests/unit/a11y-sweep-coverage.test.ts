@@ -8,6 +8,7 @@ import { ALL_ROUTE_PATHS } from '@/config/routes';
 import {
   A11Y_SWEEP_SKIPS,
   ADMIN_ROUTES,
+  DAY_ROUTE_SPECS,
   DAY_ROUTES,
   DYNAMIC_ROUTES,
   SIGNED_IN_ROUTES,
@@ -85,16 +86,21 @@ describe('the accessibility sweep’s page list', () => {
     expect(SIGNED_IN_ROUTES.filter((route) => ADMIN_ROUTES.includes(route))).toEqual([]);
   });
 
-  it('scans the pages of "Your day" in the spec that turns it on', () => {
+  it('scans each page of "Your day" in a spec that turns it on', () => {
     // Same trap: without the module they are the not-found page.
     const own = MODULES.find(({ key }) => key === 'day')!.menu;
     expect(DAY_ROUTES).toEqual([
       own.home.href,
+      ...(own.links ?? []).map(({ href }) => href),
       ...own.groups.flatMap(({ items }) => items.map(({ href }) => href)),
     ]);
     expect(SIGNED_IN_ROUTES.filter((route) => DAY_ROUTES.includes(route))).toEqual([]);
-    const spec = readFileSync(join(here, '..', 'e2e', 'notes.auth.spec.ts'), 'utf8');
-    expect(spec).toContain('of DAY_ROUTES)');
+    for (const [route, file] of Object.entries(DAY_ROUTE_SPECS)) {
+      const spec = readFileSync(join(here, '..', 'e2e', file), 'utf8');
+      const name = new RegExp(`^const (\\w+) = '${route}';$`, 'm').exec(spec)?.[1];
+      expect(spec, route).toContain(`\`\${${name}} has no axe violations`);
+      expect(spec, route).toContain(`openForScan(page, ${name}, locale)`);
+    }
   });
 
   it('takes the static routes from config/routes.ts, not a list of its own', () => {

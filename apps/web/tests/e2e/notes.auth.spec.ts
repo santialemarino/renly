@@ -5,7 +5,7 @@ import {
   type Page,
 } from '@playwright/test';
 
-import { A11Y_LOCALES, DAY_ROUTES } from './helpers/a11y-routes';
+import { A11Y_LOCALES } from './helpers/a11y-routes';
 import { API_BASE, apiToken } from './helpers/api';
 import { ADMIN_AUTH_STATE_PATH, AUTH_STATE_PATH, e2eAdminCredentials } from './helpers/auth';
 import {
@@ -510,39 +510,37 @@ test.describe('with Your day', () => {
       expect(box!.x + box!.width).toBeLessThan(NARROWEST);
     });
 
-    for (const route of DAY_ROUTES) {
-      test(
-        `${route} has no axe violations (${locale})`,
-        { tag: '@a11y' },
-        async ({ page, makeAxeBuilder }, info) => {
-          const marker = testMarker('note-a11y');
-          const [done] = await seed(`${marker} done`, `${marker} ${'long '.repeat(200)}`);
-          expect((await api.post(`/notes/${done}/done`)).ok()).toBe(true);
+    test(
+      `${NOTES} has no axe violations (${locale})`,
+      { tag: '@a11y' },
+      async ({ page, makeAxeBuilder }, info) => {
+        const marker = testMarker('note-a11y');
+        const [done] = await seed(`${marker} done`, `${marker} ${'long '.repeat(200)}`);
+        expect((await api.post(`/notes/${done}/done`)).ok()).toBe(true);
 
-          const scan = async (name: string, wholePage = true) =>
-            expectNoA11yViolations(
-              page,
-              await makeAxeBuilder().analyze(),
-              info,
-              scanName(name, locale),
-              { wholePage },
-            );
+        const scan = async (name: string, wholePage = true) =>
+          expectNoA11yViolations(
+            page,
+            await makeAxeBuilder().analyze(),
+            info,
+            scanName(name, locale),
+            { wholePage },
+          );
 
-          await openForScan(page, route, locale);
-          await expect(card(page, marker)).toHaveCount(1);
-          await scan(route);
-          await openForScan(page, `${route}?tab=done`, locale);
-          await expect(card(page, marker)).toHaveCount(1);
-          await scan(`${route}-done`);
+        await openForScan(page, NOTES, locale);
+        await expect(card(page, marker)).toHaveCount(1);
+        await scan(NOTES);
+        await openForScan(page, DONE, locale);
+        await expect(card(page, marker)).toHaveCount(1);
+        await scan(`${NOTES}-done`);
 
-          await waitForHydration(card(page, marker).getByTestId('note-edit'));
-          await card(page, marker).getByTestId('note-edit').click();
-          await expect(page.getByTestId('note-edit-body')).toBeVisible();
-          await settleForScan(page);
-          await scan(`${route}-edit`, false);
-        },
-      );
-    }
+        await waitForHydration(card(page, marker).getByTestId('note-edit'));
+        await card(page, marker).getByTestId('note-edit').click();
+        await expect(page.getByTestId('note-edit-body')).toBeVisible();
+        await settleForScan(page);
+        await scan(`${NOTES}-edit`, false);
+      },
+    );
 
     test(
       `the switch on /account has no axe violations (${locale})`,
