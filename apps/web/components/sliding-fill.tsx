@@ -44,8 +44,9 @@ export function SlidingFill({ group, value, radius }: SlidingFillProps) {
 }
 
 /*
- * Where the keyboard is, on an option that is not picked: a light grey that slides with the arrows, the
- * way the fill slides with a pick. Rendered inside the option that had focus last, under the fill, so it
+ * Where the keyboard is, on an option that is not picked: a grey, a step darker than hover, that slides
+ * with the arrows the way the fill slides with a pick. It has no line of its own, which would sit right
+ * inside the control's. Rendered inside the option that had focus last, under the fill, so it
  * comes out from beneath the blue. It fades with the control's own focus line, on an element inside the
  * sliding one because motion writes the opacity of what it slides.
  */
@@ -60,7 +61,7 @@ export function SlidingHighlight({ group, value, radius }: SlidingFillProps) {
       data-testid="sliding-highlight"
       className="absolute -inset-px"
     >
-      <span className="absolute inset-0 bg-accent border border-ring rounded-[inherit] opacity-0 transition-opacity duration-200 group-has-[:focus-visible]/toggle-group:opacity-100 motion-reduce:transition-none forced-colors:group-focus-visible/option:outline-2 forced-colors:group-focus-visible/option:-outline-offset-2" />
+      <span className="absolute inset-0 bg-border rounded-[inherit] opacity-0 transition-opacity duration-200 group-has-[:focus-visible]/toggle-group:opacity-100 motion-reduce:transition-none forced-colors:group-focus-visible/option:outline-2 forced-colors:group-focus-visible/option:-outline-offset-2" />
     </motion.span>
   );
 }

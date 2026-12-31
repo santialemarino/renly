@@ -49,6 +49,9 @@ test.afterAll(async () => {
 });
 
 const fillIn = (group: Locator) => group.getByTestId('sliding-fill');
+// Where a sliding part ends up. It is drawn anew in each option, so for an instant it can be in none.
+const expectAt = (part: Locator, left: number) =>
+  expect(async () => expect((await box(part)).x).toBeCloseTo(left, 0)).toPass({ timeout: 5000 });
 const box = async (locator: Locator) => {
   const found = await locator.boundingBox();
   if (!found) throw new Error('not on screen');
@@ -200,9 +203,11 @@ test.describe('the sliding fill (signed in)', () => {
       for (const option of await options.all()) {
         await expectVisibleFocus(page, option, group);
         // The highlight is where the focus is, shown, and under the fill when that is the picked one.
-        await expect
-          .poll(async () => (await box(highlight)).x)
-          .toBeCloseTo((await box(option)).x, 0);
+        await expectAt(highlight, (await box(option)).x);
+        await expect(highlight.locator('span')).not.toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)',
+        );
         await expect(highlight.locator('span')).toHaveCSS('opacity', '1');
         const marks = await option.evaluate((element) =>
           [element, ...element.querySelectorAll('*')]
@@ -227,12 +232,12 @@ test.describe('the sliding fill (signed in)', () => {
       await page.keyboard.press('Home');
       const highlight = group.getByTestId('sliding-highlight');
       const [start, goal] = [await box(options.first()), await box(options.nth(1))];
-      await expect.poll(async () => (await box(highlight)).x).toBeCloseTo(start.x, 0);
+      await expectAt(highlight, start.x);
 
       const fills = await recordLefts(group, 'sliding-fill');
       const lefts = await recordLefts(group, 'sliding-highlight');
       await page.keyboard.press('ArrowRight');
-      await expect.poll(async () => (await box(highlight)).x).toBeCloseTo(goal.x, 0);
+      await expectAt(highlight, goal.x);
       expect(strictlyBetween(await lefts(), start.x, goal.x).length).toBeGreaterThan(1);
       expect(new Set(await fills()).size).toBe(1);
     });
