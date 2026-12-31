@@ -102,10 +102,10 @@ export default async function GroupHubPage({ params, searchParams }: GroupHubPag
       getAccounts({ showArchived: true }),
       // The currency picker degrades to the full ISO list on a fetch error, and the API's 422 guards.
       getSupportedCurrencies().catch(() => undefined),
-      // Caught, unlike the four money reads, and the difference is what each list would say when
-      // empty: "nothing shared yet" about a group that has shared plenty is a lie, while an empty
-      // activity section says only that nothing is being shown — which is true of a failed read.
-      getGroupActivity(id, ACTIVITY_PAGE_SIZE).catch(() => []),
+      // Caught, unlike the four money reads: the trail explains the figures above it and none of them
+      // depends on it, so its failure costs this section alone. Null rather than an empty list, which
+      // would say that nothing has happened.
+      getGroupActivity(id, ACTIVITY_PAGE_SIZE).catch(() => null),
     ]),
   );
 

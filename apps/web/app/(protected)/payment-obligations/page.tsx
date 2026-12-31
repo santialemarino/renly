@@ -12,7 +12,7 @@ import {
 } from '@/lib/api/payment-obligations';
 import { getPageSettings, getSettings } from '@/lib/api/settings';
 import type { SortOrder } from '@/lib/api/types';
-import { isFirstRunEmptyState } from '@/lib/onboarding';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolveActiveCurrency } from '@/lib/stores/currency-store';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
@@ -67,13 +67,17 @@ export default async function PaymentObligationsPage({
   const preferredCurrencies = settings?.preferredCurrencies ?? undefined;
   const currency = resolveActiveCurrency(cookieStore, settings);
 
-  const hasActiveFilters = !!params.search || params.show_archived === 'true';
-  const firstRun = isFirstRunEmptyState(obligations.length === 0, hasActiveFilters, settings);
+  const emptyKind = resolveListEmptyKind({
+    total: obligations.length,
+    hasActiveFilters: hasActiveListFilters(params),
+    showArchived: params.show_archived === 'true',
+  });
 
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <PaymentObligationsToolbar
+        blank={isListBlank(emptyKind)}
         preferredCurrencies={preferredCurrencies}
         supportedCurrencies={supportedCurrencies}
         creditCards={creditCards}
@@ -86,7 +90,7 @@ export default async function PaymentObligationsPage({
         creditCards={creditCards}
         accounts={accounts}
         activeCurrency={currency}
-        firstRun={firstRun}
+        emptyKind={emptyKind}
       />
     </div>
   );

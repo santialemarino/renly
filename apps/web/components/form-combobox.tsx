@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Check } from 'lucide-react';
+import { Check, ListX, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -48,7 +48,10 @@ interface FormComboboxProps extends Omit<
   onValueChange: (value: string) => void;
   options: FormComboboxOption[];
   placeholder?: string;
+  // What the list says with no options, and the icon of what is missing. There is no search here, so an
+  // empty list always means there is nothing to pick.
   emptyText?: string;
+  emptyIcon?: LucideIcon;
   // Matches the base Select's `surface` prop — `bg-background` instead of `bg-input`.
   surface?: boolean;
   triggerClassName?: string;
@@ -76,6 +79,7 @@ export const FormCombobox = React.forwardRef<HTMLButtonElement, FormComboboxProp
       options,
       placeholder,
       emptyText,
+      emptyIcon = ListX,
       surface = false,
       disabled,
       triggerClassName,
@@ -191,7 +195,7 @@ export const FormCombobox = React.forwardRef<HTMLButtonElement, FormComboboxProp
               // swallows wheel events over this list — stop propagation so wheel/touchpad scroll works.
               onWheel={(event) => event.stopPropagation()}
             >
-              <CommandEmpty>{emptyText ?? tCommon('combobox.empty')}</CommandEmpty>
+              <CommandEmpty icon={emptyIcon}>{emptyText ?? tCommon('combobox.empty')}</CommandEmpty>
               {groups.map((group, index) => (
                 <CommandGroup key={group.heading ?? `__ungrouped-${index}`} heading={group.heading}>
                   {group.options.map((option) => {

@@ -10,6 +10,7 @@ import { PillToggleGroup } from '@/components/pill-toggle-group';
 import type { AllocationResponse, CollectionAllocationResponse } from '@/lib/api/metrics';
 import { ANIMATION_DEFAULT } from '@/lib/constants/animations';
 import { UNASSIGNED_LABEL } from '@/lib/constants/api-constants';
+import type { DashboardEmptyKind } from '@/lib/dashboard-empty';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 type Mode = 'category' | 'collection';
@@ -18,12 +19,15 @@ interface InvestorDashboardDistributionProps {
   categoryAllocation: AllocationResponse;
   collectionAllocation: CollectionAllocationResponse;
   forcedMode?: Mode;
+  // Why there are no slices, when there are none.
+  emptyKind: DashboardEmptyKind;
 }
 
 export function InvestorDashboardDistribution({
   categoryAllocation,
   collectionAllocation,
   forcedMode,
+  emptyKind,
 }: InvestorDashboardDistributionProps) {
   const fmt = useFormatters();
   const t = useTranslations('investorDashboard');
@@ -99,7 +103,8 @@ export function InvestorDashboardDistribution({
       title={t('distribution.title')}
       slices={slices}
       dataKey={activeMode}
-      emptyLabel={t('noData')}
+      emptyTitle={t('distribution.emptyTitle')}
+      emptyKind={emptyKind}
       toggle={
         !forcedMode && (
           <PillToggleGroup

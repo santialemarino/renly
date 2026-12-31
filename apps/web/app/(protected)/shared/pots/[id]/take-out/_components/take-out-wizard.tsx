@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Landmark } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -433,6 +434,7 @@ export function TakeOutWizard({
                           emptyText={t('pots.movement.potLeg.empty', {
                             currency: pot.baseCurrency,
                           })}
+                          emptyIcon={Landmark}
                           className="w-full"
                         />
                       </FormControl>
@@ -458,6 +460,7 @@ export function TakeOutWizard({
                             }))}
                             placeholder={t('pots.movement.privateLeg.placeholder')}
                             emptyText={t('pots.movement.privateLeg.empty')}
+                            emptyIcon={Landmark}
                             className="w-full"
                           />
                         </FormControl>

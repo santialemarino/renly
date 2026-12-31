@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, X, type LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
@@ -33,7 +33,10 @@ interface ComboboxMultiSelectProps {
   onToggle: (id: number) => void;
   placeholder: string;
   searchPlaceholder: string;
-  emptyMessage: string;
+  // What a search that matches nothing says.
+  emptyMessage?: string;
+  // What the list says when it has no items at all, which no search caused.
+  emptyList?: { icon: LucideIcon; text: string };
   icon?: React.ReactNode;
   showChips?: boolean;
   surface?: boolean;
@@ -47,6 +50,7 @@ export function ComboboxMultiSelect({
   placeholder,
   searchPlaceholder,
   emptyMessage,
+  emptyList,
   icon,
   showChips = false,
   surface = false,
@@ -135,7 +139,11 @@ export function ComboboxMultiSelect({
           <Command>
             <CommandInput placeholder={searchPlaceholder} />
             <CommandList>
-              <CommandEmpty>{emptyMessage}</CommandEmpty>
+              {emptyList && items.length === 0 ? (
+                <CommandEmpty icon={emptyList.icon}>{emptyList.text}</CommandEmpty>
+              ) : (
+                <CommandEmpty>{emptyMessage ?? tCommon('combobox.empty')}</CommandEmpty>
+              )}
               <CommandGroup>
                 {items.map((item) => {
                   const isSelected = selectedIds.includes(item.id);

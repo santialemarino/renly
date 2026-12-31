@@ -20,6 +20,8 @@ import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigat
 import { resolveListScope } from '@/lib/list-scope';
 
 interface InvestmentsToolbarProps {
+  // The list holds nothing at all, so there is nothing to search or filter.
+  blank: boolean;
   collections: InvestmentCollection[];
   preferredCurrencies?: string[];
   supportedCurrencies?: string[];
@@ -29,6 +31,7 @@ interface InvestmentsToolbarProps {
 }
 
 export function InvestmentsToolbar({
+  blank,
   collections,
   preferredCurrencies,
   supportedCurrencies,
@@ -64,6 +67,7 @@ export function InvestmentsToolbar({
   return (
     <EntityListToolbar
       route={ROUTES.investments}
+      blank={blank}
       resetPage
       searchPlaceholder={t('toolbar.searchPlaceholder')}
       showArchivedLabel={t('toolbar.showArchived')}
@@ -90,7 +94,7 @@ export function InvestmentsToolbar({
         </>
       }
       trailing={
-        <Button variant="outline" asChild className="min-w-fit flex-1">
+        <Button variant="outline" size="lg" asChild className="min-w-fit flex-1">
           <Link href={ROUTES.data}>
             <Upload className="size-4" />
             {t('toolbar.import')}

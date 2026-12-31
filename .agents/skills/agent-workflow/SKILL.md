@@ -72,6 +72,7 @@ After implementation and before committing, audit every changed or created file 
 - **Comments:** End with period (except inline and section-header labels).
 - **Translations:** Page-specific under page namespace, shared under `common`.
 - **Icons:** Lucide preferred (`lucide-react`).
+- **Empty states:** every new list, table, chart or dropdown has one, with an icon, for each reason it can be empty (`web-components-pages`).
 
 **What to check (both):**
 

@@ -115,6 +115,7 @@ export function SnapshotsToolbar({ collections, showScope }: SnapshotsToolbarPro
       trailing={
         <Button
           variant="outline"
+          size="lg"
           disabled={refreshing}
           onClick={handleRefresh}
           className="min-w-fit flex-1 gap-x-1.5"

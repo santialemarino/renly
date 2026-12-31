@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { Command as CommandPrimitive } from 'cmdk';
-import { Search } from 'lucide-react';
+import { Search, SearchX, type LucideIcon } from 'lucide-react';
 
 import { cn } from '@repo/ui/lib';
 
@@ -51,16 +51,23 @@ const CommandList = React.forwardRef<
 ));
 CommandList.displayName = 'CommandList';
 
-function CommandEmpty({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandPrimitive.Empty>) {
+interface CommandEmptyProps extends React.ComponentProps<typeof CommandPrimitive.Empty> {
+  // The default is a search that found nothing. A list with nothing in it takes the icon of its items.
+  icon?: LucideIcon;
+}
+
+function CommandEmpty({ icon: Icon = SearchX, className, children, ...props }: CommandEmptyProps) {
   return (
     <CommandPrimitive.Empty
       data-slot="command-empty"
-      className={cn('py-6 text-center text-sm', className)}
+      className={cn('flex items-center justify-center px-3 py-4 gap-x-3 text-sm', className)}
       {...props}
-    />
+    >
+      <span className="grid size-8 shrink-0 place-items-center bg-muted rounded-full text-muted-foreground">
+        <Icon className="size-4" />
+      </span>
+      <span className="min-w-0">{children}</span>
+    </CommandPrimitive.Empty>
   );
 }
 

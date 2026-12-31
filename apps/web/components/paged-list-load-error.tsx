@@ -11,6 +11,8 @@ import { ANIMATION_FAST } from '@/lib/constants/animations';
 interface PagedListLoadErrorProps {
   // Re-fetches the page that failed.
   onRetry: () => void;
+  // For a caller whose retry leaves this line on screen while it runs; the others swap it for a loading line.
+  isRetrying?: boolean;
   className?: string;
 }
 
@@ -20,7 +22,11 @@ interface PagedListLoadErrorProps {
  * `AnimatePresence mode="wait"`, so it crossfades like the loading, empty and table states. `role="alert"`
  * announces the failure when it appears.
  */
-export function PagedListLoadError({ onRetry, className }: PagedListLoadErrorProps) {
+export function PagedListLoadError({
+  onRetry,
+  isRetrying = false,
+  className,
+}: PagedListLoadErrorProps) {
   const t = useTranslations('common.pagedList');
 
   return (
@@ -35,8 +41,10 @@ export function PagedListLoadError({ onRetry, className }: PagedListLoadErrorPro
       <p role="alert" className="text-paragraph-sm text-muted-foreground">
         {t('loadError')}
       </p>
-      <Button variant="outline" size="sm" onClick={onRetry}>
-        <RotateCw className="size-3.5" />
+      <Button variant="outline" size="sm" onClick={onRetry} aria-busy={isRetrying}>
+        <RotateCw
+          className={cn('size-3.5', isRetrying && 'animate-spin motion-reduce:animate-none')}
+        />
         {t('retry')}
       </Button>
     </motion.div>

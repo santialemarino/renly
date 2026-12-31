@@ -24,6 +24,7 @@ import type { AccountMovement, AccountMovementList } from '@/lib/api/account-mov
 import type { MovementKind } from '@/lib/constants/accounts';
 import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigation';
 import { useFormatters } from '@/lib/i18n/formatters';
+import type { ListEmptyKind } from '@/lib/list-empty';
 
 const COLUMN_COUNT = 5;
 
@@ -47,7 +48,8 @@ interface AccountLedgerTableProps {
   data: AccountMovementList;
   // True while a kind filter is applied: the running balance is withheld, so the column goes too.
   filtered: boolean;
-  firstRun?: boolean;
+  // Why there are no rows, when there are none.
+  emptyKind: ListEmptyKind;
 }
 
 // The account's movements, newest first. Read-only by design — the kinds are owned by several
@@ -58,7 +60,7 @@ export function AccountLedgerTable({
   accountId,
   data,
   filtered,
-  firstRun,
+  emptyKind,
 }: AccountLedgerTableProps) {
   const fmt = useFormatters();
   const t = useTranslations('accounts.ledger');
@@ -128,11 +130,11 @@ export function AccountLedgerTable({
             {items.length === 0 ? (
               <TableEmptyRow
                 colSpan={showBalance ? COLUMN_COUNT : COLUMN_COUNT - 1}
-                firstRun={firstRun}
+                kind={emptyKind}
                 icon={ScrollText}
                 title={t('table.emptyTitle')}
                 description={t('table.emptyDescription')}
-                plain={filtered ? t('table.emptyFiltered') : t('table.empty')}
+                filteredDescription={t('table.emptyFiltered')}
               />
             ) : (
               items.map((movement) => {
@@ -194,12 +196,15 @@ export function AccountLedgerTable({
         </Table>
       </div>
 
-      <TablePagination
-        page={page}
-        totalPages={totalPages}
-        totalLabel={t('table.total', { total })}
-        onPageChange={(next) => navigate({ page: next > 1 ? String(next) : null })}
-      />
+      {/* With no rows at all the card says so. Past the last page the links are the way back. */}
+      {total > 0 && (
+        <TablePagination
+          page={page}
+          totalPages={totalPages}
+          totalLabel={t('table.total', { total })}
+          onPageChange={(next) => navigate({ page: next > 1 ? String(next) : null })}
+        />
+      )}
 
       {items.length > 0 && (
         <div className="flex flex-col gap-y-1 text-paragraph-xs text-muted-foreground">

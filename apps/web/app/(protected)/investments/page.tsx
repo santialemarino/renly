@@ -10,8 +10,8 @@ import { getGroups } from '@/lib/api/groups';
 import { getInvestments } from '@/lib/api/investments';
 import { getOnboardingStatus } from '@/lib/api/onboarding';
 import { getSettings } from '@/lib/api/settings';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolveListScope, resolvePageParam } from '@/lib/list-scope';
-import { isFirstRunEmptyState } from '@/lib/onboarding';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
 export async function generateMetadata() {
@@ -48,13 +48,18 @@ export default async function InvestmentsPage({ searchParams }: InvestmentsPageP
    * showing only the caller's own holdings.
    */
   const scope = resolveListScope(params.scope);
+  const hasActiveFilters = hasActiveListFilters({
+    ...params,
+    collection_ids: collectionIds?.map(String),
+  });
+  const showArchived = params.show_archived === 'true';
 
   const investmentsRead = getInvestments({
     scope,
     search: params.search,
     collectionIds,
     category: params.category,
-    activeOnly: params.show_archived !== 'true',
+    activeOnly: !showArchived,
     page: resolvePageParam(params.page),
     sortBy: params.sort_by as 'name' | 'category' | 'base_currency' | 'broker' | undefined,
     sortOrder: params.sort_order as 'asc' | 'desc' | undefined,
@@ -72,10 +77,11 @@ export default async function InvestmentsPage({ searchParams }: InvestmentsPageP
      * lose the control that narrowed it. Empty for every solo user, and then nothing renders.
      */
     getGroups().catch(() => []),
-    // Show this section's first-run sample only while it's empty; fetch the flag as soon as the list
-    // says so, and only then, so a populated section never pays for the extra read.
+    // The first-run sample stands in for "nothing yet" only: under a filter, or on a page past the end,
+    // sample rows would pass for results. The flag is fetched as soon as the list says so, and only
+    // then, so a populated section never pays for the extra read.
     investmentsRead.then(async (investments) =>
-      investments.items.length === 0
+      resolveListEmptyKind({ total: investments.total, hasActiveFilters, showArchived }) === 'none'
         ? ((await getOnboardingStatus().catch(() => null))?.sampleInvestments ?? false)
         : false,
     ),
@@ -83,20 +89,13 @@ export default async function InvestmentsPage({ searchParams }: InvestmentsPageP
 
   const preferredCurrencies = settings?.preferredCurrencies ?? undefined;
 
-  // Once the sample is retired, a still-onboarding user gets the teaching empty state (the fallback
-  // that keeps this page consistent with the other list pages); a filtered-empty view stays plain.
-  const hasActiveFilters =
-    !!params.search ||
-    !!collectionIds ||
-    !!params.category ||
-    params.show_archived === 'true' ||
-    scope !== 'all';
-  const firstRun = isFirstRunEmptyState(data.items.length === 0, hasActiveFilters, settings);
+  const emptyKind = resolveListEmptyKind({ total: data.total, hasActiveFilters, showArchived });
 
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <InvestmentsToolbar
+        blank={isListBlank(emptyKind)}
         collections={collections}
         preferredCurrencies={preferredCurrencies}
         supportedCurrencies={supportedCurrencies}
@@ -110,7 +109,7 @@ export default async function InvestmentsPage({ searchParams }: InvestmentsPageP
           collections={collections}
           preferredCurrencies={preferredCurrencies}
           supportedCurrencies={supportedCurrencies}
-          firstRun={firstRun}
+          emptyKind={emptyKind}
         />
       )}
     </div>

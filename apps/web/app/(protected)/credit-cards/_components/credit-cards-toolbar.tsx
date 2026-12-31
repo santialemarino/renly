@@ -10,6 +10,8 @@ import { ROUTES } from '@/config/routes';
 import type { Account } from '@/lib/api/accounts';
 
 interface CreditCardsToolbarProps {
+  // The list holds nothing at all, so there is nothing to search or filter.
+  blank: boolean;
   preferredCurrencies?: string[];
   supportedCurrencies?: string[];
   // Accounts the card's optional default funding account can be picked from.
@@ -17,6 +19,7 @@ interface CreditCardsToolbarProps {
 }
 
 export function CreditCardsToolbar({
+  blank,
   preferredCurrencies,
   supportedCurrencies,
   accounts,
@@ -28,6 +31,7 @@ export function CreditCardsToolbar({
   return (
     <EntityListToolbar
       route={ROUTES.creditCards}
+      blank={blank}
       searchPlaceholder={t('toolbar.searchPlaceholder')}
       showArchivedLabel={t('toolbar.showArchived')}
       addLabel={t('toolbar.addCard')}

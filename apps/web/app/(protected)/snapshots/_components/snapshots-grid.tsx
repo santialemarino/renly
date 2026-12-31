@@ -1,11 +1,22 @@
 'use client';
 
 import { useId, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowDown, ArrowUp, CircleDollarSign, Lock, Minus, Plus, Table2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CircleDollarSign,
+  Coins,
+  Lock,
+  Minus,
+  Plus,
+  Table2,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
+  Button,
   Table,
   TableBody,
   TableCell,
@@ -22,6 +33,7 @@ import {
   type TRANSACTION_TYPES,
 } from '@/app/(protected)/snapshots/snapshots-form-schema';
 import { EmptyState } from '@/components/empty-state';
+import { ListEmptyState } from '@/components/list-empty-state';
 import { MoneyFigure } from '@/components/money-figure';
 import { RowActionButton } from '@/components/row-action-button';
 import { RowLockedIndicator } from '@/components/row-locked-indicator';
@@ -32,6 +44,7 @@ import { ROUTES } from '@/config/routes';
 import type { SnapshotGridCell, SnapshotGridResponse, SnapshotGridRow } from '@/lib/api/snapshots';
 import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigation';
 import { useFormatters } from '@/lib/i18n/formatters';
+import type { ListEmptyKind } from '@/lib/list-empty';
 import { bySectionPot, sectionedRows } from '@/lib/list-scope';
 import { moveInGrid, resolveGridPosition, type GridPosition } from '@/lib/utils/grid-navigation';
 
@@ -314,10 +327,11 @@ interface SnapshotsGridProps {
   grid: SnapshotGridResponse;
   // The display currency the values are converted to; null shows each holding in its own.
   currency: string | null;
-  firstRun?: boolean;
+  // Why the grid has no rows, when it has none.
+  emptyKind: ListEmptyKind;
 }
 
-export function SnapshotsGrid({ grid, currency, firstRun }: SnapshotsGridProps) {
+export function SnapshotsGrid({ grid, currency, emptyKind }: SnapshotsGridProps) {
   const fmt = useFormatters();
   const t = useTranslations('snapshots');
   const tCommon = useTranslations('common');
@@ -438,16 +452,29 @@ export function SnapshotsGrid({ grid, currency, firstRun }: SnapshotsGridProps) 
   }
 
   if (grid.rows.length === 0) {
-    if (firstRun) {
+    // There are investments, and every one was left out because its currency can't be converted.
+    if (grid.skippedInvestments.length > 0) {
       return (
         <EmptyState
-          icon={Table2}
-          title={t('grid.emptyTitle')}
-          description={t('grid.emptyDescription')}
+          icon={Coins}
+          title={t('grid.unconvertedTitle')}
+          description={t('grid.unconvertedDescription')}
         />
       );
     }
-    return <p className="text-paragraph-sm text-muted-foreground">{t('grid.empty')}</p>;
+    return (
+      <ListEmptyState
+        kind={emptyKind}
+        icon={Table2}
+        title={t('grid.emptyTitle')}
+        description={t('grid.emptyDescription')}
+        action={
+          <Button variant="outline" asChild>
+            <Link href={ROUTES.investments}>{t('grid.emptyAction')}</Link>
+          </Button>
+        }
+      />
+    );
   }
 
   return (

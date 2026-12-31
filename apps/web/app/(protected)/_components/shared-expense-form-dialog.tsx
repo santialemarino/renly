@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Landmark } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 
@@ -558,6 +559,7 @@ export function SharedExpenseFormDialog({
                         emptyText={t('expenses.form.sharedAccount.empty', {
                           currency: watchedCurrency,
                         })}
+                        emptyIcon={Landmark}
                         options={eligibleFunding.map((account) => ({
                           // The pot's name rides along because a group with two pots can hold two
                           // accounts with the same name — nothing constrains either to be unique.

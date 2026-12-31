@@ -13,6 +13,8 @@ import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigat
 import { resolveListScope } from '@/lib/list-scope';
 
 interface AccountsToolbarProps {
+  // The list holds nothing at all, so there is nothing to search or filter.
+  blank: boolean;
   preferredCurrencies?: string[];
   supportedCurrencies?: string[];
   // Whether the caller belongs to any group at all — the one signal that turns the scope filter on,
@@ -21,6 +23,7 @@ interface AccountsToolbarProps {
 }
 
 export function AccountsToolbar({
+  blank,
   preferredCurrencies,
   supportedCurrencies,
   showScope,
@@ -42,6 +45,7 @@ export function AccountsToolbar({
   return (
     <EntityListToolbar
       route={ROUTES.accounts}
+      blank={blank}
       searchPlaceholder={t('toolbar.searchPlaceholder')}
       showArchivedLabel={t('toolbar.showArchived')}
       addLabel={t('toolbar.add')}

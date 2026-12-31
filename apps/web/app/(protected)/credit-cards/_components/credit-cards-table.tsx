@@ -7,6 +7,7 @@ import {
   ArchiveRestore,
   ChevronRight,
   CreditCard as CreditCardIcon,
+  HandCoins,
   Pencil,
   Plus,
   Trash2,
@@ -35,6 +36,7 @@ import {
   fetchSettlements,
   unarchiveCreditCard,
 } from '@/app/(protected)/credit-cards/credit-card-actions';
+import { EmptyState } from '@/components/empty-state';
 import { MoneyFigure } from '@/components/money-figure';
 import { PagedListLoadError } from '@/components/paged-list-load-error';
 import { RowActionButton } from '@/components/row-action-button';
@@ -50,6 +52,7 @@ import { EXPANDED_PANEL_CLASS } from '@/lib/constants/tables';
 import { useExpandablePagedList } from '@/lib/hooks/use-expandable-paged-list';
 import { useTableSort } from '@/lib/hooks/use-table-sort';
 import { useFormatters } from '@/lib/i18n/formatters';
+import type { ListEmptyKind } from '@/lib/list-empty';
 
 /*
  * Columns shown from `md` up. Below it — a phone — the row keeps the name and the actions, with the
@@ -167,16 +170,15 @@ function SettlementsSection({
                     ) : failed ? (
                       <PagedListLoadError key="error" onRetry={retry} />
                     ) : total === 0 ? (
-                      <motion.p
+                      <motion.div
                         key="empty"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: ANIMATION_FAST }}
-                        className="text-paragraph-sm text-muted-foreground"
                       >
-                        {t('settlements.empty')}
-                      </motion.p>
+                        <EmptyState size="inline" icon={HandCoins} title={t('settlements.empty')} />
+                      </motion.div>
                     ) : (
                       <motion.div
                         key="table"
@@ -330,7 +332,8 @@ interface CreditCardsTableProps {
   // dialog's cross-currency estimate. The date is what stops the estimate claiming to be "today's".
   oficialRate: number | null;
   oficialRateDate: string | null;
-  firstRun?: boolean;
+  // Why there are no rows, when there are none.
+  emptyKind: ListEmptyKind;
 }
 
 export function CreditCardsTable({
@@ -340,7 +343,7 @@ export function CreditCardsTable({
   accounts,
   oficialRate,
   oficialRateDate,
-  firstRun,
+  emptyKind,
 }: CreditCardsTableProps) {
   const t = useTranslations('creditCards');
   const tCommon = useTranslations('common');
@@ -415,11 +418,10 @@ export function CreditCardsTable({
             {cards.length === 0 ? (
               <TableEmptyRow
                 colSpan={7}
-                firstRun={firstRun}
+                kind={emptyKind}
                 icon={CreditCardIcon}
                 title={t('table.emptyTitle')}
                 description={t('table.emptyDescription')}
-                plain={t('table.empty')}
               />
             ) : (
               cards.map((card) => {

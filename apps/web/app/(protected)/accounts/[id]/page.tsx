@@ -9,10 +9,9 @@ import { InlineLink } from '@/components/inline-link';
 import { ROUTES } from '@/config/routes';
 import { getAccountMovements } from '@/lib/api/account-movements';
 import { getAccount } from '@/lib/api/accounts';
-import { getPageSettings } from '@/lib/api/settings';
 import { MOVEMENT_KINDS, type MovementKind } from '@/lib/constants/accounts';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolvePageParam } from '@/lib/list-scope';
-import { isFirstRunEmptyState } from '@/lib/onboarding';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
 // Its own namespace rather than the accounts list's, so a ledger tab isn't titled "Accounts".
@@ -50,18 +49,18 @@ export default async function AccountLedgerPage({ params, searchParams }: Accoun
    * first only adds a round trip. The movements request is allowed to fail: for an id that isn't the
    * caller's it 404s alongside the account, and the null account below is what decides the page.
    */
-  const [account, movements, { settings }] = await Promise.all([
+  const [account, movements] = await Promise.all([
     getAccount(accountId),
     getAccountMovements(accountId, { kind, page }).catch(() => null),
-    getPageSettings(),
   ]);
   // Null covers both "no such account" and "someone else's", so the page's answer is identical either
   // way and cannot be used to probe which accounts exist.
   if (!account || !movements) notFound();
 
-  // Teach the empty state only during first-run and only when no filter is hiding existing rows —
-  // the same rule every other list surface uses.
-  const firstRun = isFirstRunEmptyState(movements.total === 0, !!kind, settings);
+  const emptyKind = resolveListEmptyKind({
+    total: movements.total,
+    hasActiveFilters: hasActiveListFilters({ kind }),
+  });
 
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
@@ -69,12 +68,12 @@ export default async function AccountLedgerPage({ params, searchParams }: Accoun
         {t('ledger.back')}
       </InlineLink>
       <AccountLedgerHeader account={account} />
-      <AccountLedgerToolbar accountId={accountId} kind={kind} />
+      {!isListBlank(emptyKind) && <AccountLedgerToolbar accountId={accountId} kind={kind} />}
       <AccountLedgerTable
         accountId={accountId}
         data={movements}
         filtered={!!kind}
-        firstRun={firstRun}
+        emptyKind={emptyKind}
       />
     </div>
   );

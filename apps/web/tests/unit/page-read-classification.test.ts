@@ -136,6 +136,15 @@ const PRIMARY: Record<string, Record<string, string>> = {
   subscriptions: { getSubscriptions: LIST },
 };
 
+/*
+ * Caught reads whose section says "nothing yet" when its list is empty. They fall back to null, which the
+ * section shows as a failed load: an empty list would turn the failure into a claim.
+ */
+const DEGRADES_TO_NULL = [
+  ['integrations', 'getApiKeys'],
+  ['shared/[groupId]', 'getGroupActivity'],
+] as const;
+
 interface Source {
   // What `PRIMARY` keys it by: a page's directory, or a layout's file.
   key: string;
@@ -225,6 +234,11 @@ describe('protected page read classification', () => {
       expect(stale, `PRIMARY lists reads ${key} no longer makes bare`).toEqual([]);
     },
   );
+
+  it.each(DEGRADES_TO_NULL)('%s tells a failed %s from an empty one', (key, read) => {
+    const source = readFileSync(join(PROTECTED, key, 'page.tsx'), 'utf8');
+    expect(source).toMatch(new RegExp(`\\b${read}\\([^()]*\\)\\.catch\\(\\(\\) => null\\)`));
+  });
 
   it('names only pages and layouts that exist', () => {
     const keys = SOURCES.map((source) => source.key);

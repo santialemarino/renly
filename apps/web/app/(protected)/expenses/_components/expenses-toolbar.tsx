@@ -32,6 +32,8 @@ import { quickAddCurrency } from '@/lib/quick-add';
 import { todayInTimezone } from '@/lib/utils/dates';
 
 interface ExpensesToolbarProps {
+  // The list holds nothing at all, so there is nothing to search or filter.
+  blank: boolean;
   // Whether the caller belongs to any group at all — the one signal that turns the scope filter on,
   // so a solo user (every public user at launch) sees no added control.
   showScope?: boolean;
@@ -60,6 +62,7 @@ interface ExpensesToolbarProps {
 }
 
 export function ExpensesToolbar({
+  blank,
   showScope,
   preferredCurrencies,
   supportedCurrencies,
@@ -140,6 +143,7 @@ export function ExpensesToolbar({
   return (
     <EntityListToolbar
       route={ROUTES.expenses}
+      blank={blank}
       resetPage
       searchPlaceholder={t('toolbar.searchPlaceholder')}
       addLabel={t('toolbar.addExpense')}

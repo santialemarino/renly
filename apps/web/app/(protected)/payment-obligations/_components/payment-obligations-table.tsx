@@ -32,6 +32,7 @@ import type { CreditCard } from '@/lib/api/credit-cards';
 import type { PaymentObligation, PaymentObligationSortField } from '@/lib/api/payment-obligations';
 import { useTableSort } from '@/lib/hooks/use-table-sort';
 import { useFormatters } from '@/lib/i18n/formatters';
+import type { ListEmptyKind } from '@/lib/list-empty';
 
 interface PaymentObligationsTableProps {
   obligations: PaymentObligation[];
@@ -40,7 +41,8 @@ interface PaymentObligationsTableProps {
   creditCards?: CreditCard[];
   accounts?: Account[];
   activeCurrency?: string;
-  firstRun?: boolean;
+  // Why there are no rows, when there are none.
+  emptyKind: ListEmptyKind;
 }
 
 export function PaymentObligationsTable({
@@ -50,7 +52,7 @@ export function PaymentObligationsTable({
   creditCards,
   accounts,
   activeCurrency,
-  firstRun,
+  emptyKind,
 }: PaymentObligationsTableProps) {
   const fmt = useFormatters();
   const t = useTranslations('paymentObligations');
@@ -200,11 +202,10 @@ export function PaymentObligationsTable({
             {obligations.length === 0 ? (
               <TableEmptyRow
                 colSpan={7}
-                firstRun={firstRun}
+                kind={emptyKind}
                 icon={FileText}
                 title={t('table.emptyTitle')}
                 description={t('table.emptyDescription')}
-                plain={t('table.empty')}
               />
             ) : (
               obligations.map((o) => {

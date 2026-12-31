@@ -36,6 +36,7 @@ import type { Account, AccountSortField } from '@/lib/api/accounts';
 import type { ListSection } from '@/lib/api/types';
 import { useTableSort } from '@/lib/hooks/use-table-sort';
 import { useFormatters } from '@/lib/i18n/formatters';
+import type { ListEmptyKind } from '@/lib/list-empty';
 import { bySectionPot, sectionedRows } from '@/lib/list-scope';
 
 const COLUMN_COUNT = 8;
@@ -57,7 +58,8 @@ interface AccountsTableProps {
   allAccounts: Account[];
   preferredCurrencies?: string[];
   supportedCurrencies?: string[];
-  firstRun?: boolean;
+  // Why there are no rows, when there are none.
+  emptyKind: ListEmptyKind;
   // The user's settings timezone, so "today" in the reconcile dialog matches the API's date guards.
   timeZone?: string;
 }
@@ -68,7 +70,7 @@ export function AccountsTable({
   allAccounts,
   preferredCurrencies,
   supportedCurrencies,
-  firstRun,
+  emptyKind,
   timeZone,
 }: AccountsTableProps) {
   const fmt = useFormatters();
@@ -171,11 +173,10 @@ export function AccountsTable({
             {accounts.length === 0 ? (
               <TableEmptyRow
                 colSpan={COLUMN_COUNT}
-                firstRun={firstRun}
+                kind={emptyKind}
                 icon={Landmark}
                 title={t('table.emptyTitle')}
                 description={t('table.emptyDescription')}
-                plain={t('table.empty')}
               />
             ) : (
               rendered.map((entry) => {

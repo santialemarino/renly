@@ -1,9 +1,13 @@
 'use client';
 
+import Link from 'next/link';
+import { BarChart3 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components';
+import { Button, Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components';
+import { DashboardEmptyState } from '@/app/(protected)/_components/dashboard-empty-state';
+import { ROUTES } from '@/config/routes';
 import type { FinanceMonthly } from '@/lib/api/finance-metrics';
 import {
   AXIS_FONT_SIZE,
@@ -26,6 +30,7 @@ import {
   TOOLTIP_TEXT,
   Y_AXIS_WIDTH,
 } from '@/lib/constants/charts';
+import type { DashboardEmptyKind } from '@/lib/dashboard-empty';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 const BAR_COLOR_INCOME = CHART_COLOR_POSITIVE;
@@ -34,9 +39,14 @@ const BAR_RADIUS = 4;
 
 interface FinanceDashboardMonthlyChartProps {
   monthly: FinanceMonthly;
+  // Why there are no points, when there are none.
+  emptyKind: DashboardEmptyKind;
 }
 
-export function FinanceDashboardMonthlyChart({ monthly }: FinanceDashboardMonthlyChartProps) {
+export function FinanceDashboardMonthlyChart({
+  monthly,
+  emptyKind,
+}: FinanceDashboardMonthlyChartProps) {
   const fmt = useFormatters();
   const t = useTranslations('financeDashboard');
 
@@ -109,9 +119,18 @@ export function FinanceDashboardMonthlyChart({ monthly }: FinanceDashboardMonthl
             </ResponsiveContainer>
           </div>
         ) : (
-          <div style={{ height: CHART_HEIGHT }} className="flex items-center justify-center">
-            <p className="text-paragraph-sm text-muted-foreground">{t('noData')}</p>
-          </div>
+          <DashboardEmptyState
+            kind={emptyKind}
+            minHeight={CHART_HEIGHT}
+            icon={BarChart3}
+            title={t('monthlyChart.emptyTitle')}
+            description={t('monthlyChart.emptyDescription')}
+            action={
+              <Button asChild variant="outline">
+                <Link href={ROUTES.expenses}>{t('monthlyChart.emptyAction')}</Link>
+              </Button>
+            }
+          />
         )}
       </CardContent>
     </Card>

@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { CreditCard as CreditCardIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useWatch, type Control, type FieldValues, type UseFormSetValue } from 'react-hook-form';
 
 import { Button, Tooltip, TooltipContent, TooltipTrigger } from '@repo/ui/components';
 import { CreditCardFormDialog } from '@/app/(protected)/_components/credit-card-form-dialog';
+import { EmptyState } from '@/components/empty-state';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/form';
 import { FormCombobox } from '@/components/form-combobox';
 import type { CreditCard } from '@/lib/api/credit-cards';
@@ -185,18 +187,25 @@ export function PaymentMethodFields<T extends PaymentMethodFormValues & FieldVal
                   )}
                 />
               ) : (
-                <div className="flex items-center justify-between p-3 gap-x-3 border border-dashed rounded-lg">
-                  <p className="text-paragraph-sm text-muted-foreground">{t('noCards.message')}</p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={disabled}
-                    data-testid="payment-method-add-card"
-                    onClick={() => setCardDialogOpen(true)}
-                  >
-                    {t('noCards.addCard')}
-                  </Button>
+                <div className="border border-dashed rounded-lg">
+                  <EmptyState
+                    size="inline"
+                    icon={CreditCardIcon}
+                    title={t('noCards.message')}
+                    action={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={disabled}
+                        data-testid="payment-method-add-card"
+                        onClick={() => setCardDialogOpen(true)}
+                      >
+                        {t('noCards.addCard')}
+                      </Button>
+                    }
+                    className="justify-between p-3"
+                  />
                 </div>
               )}
             </div>

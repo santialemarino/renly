@@ -1,5 +1,6 @@
 'use client';
 
+import { Inbox } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import {
@@ -11,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@repo/ui/components';
+import { EmptyState } from '@/components/empty-state';
 import { TablePagination } from '@/components/table-pagination';
 import { ROUTES } from '@/config/routes';
 import type { Feedback } from '@/lib/api/feedback';
@@ -48,8 +50,8 @@ export function AdminFeedback({ feedback, total, page, pageSize }: AdminFeedback
    */
   if (total === 0) {
     return (
-      <div className="flex items-center justify-center w-full max-w-4xl p-6 border border-dashed rounded-lg">
-        <p className="text-paragraph-sm text-muted-foreground">{t('empty')}</p>
+      <div className="w-full max-w-4xl border border-dashed rounded-lg">
+        <EmptyState icon={Inbox} title={t('empty')} description={t('emptyDescription')} />
       </div>
     );
   }

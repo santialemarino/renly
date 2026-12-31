@@ -333,7 +333,7 @@ export function PreferencesForm({ initialSettings, supportedCurrencies }: Prefer
             )}
             <InfoHint>{t('form.periodPresets.format')}</InfoHint>
             <InfoHint>
-              {t('form.periodPresets.emptyDefaultWithValues', { defaults: DEFAULT_PERIOD_PRESETS })}
+              {t('form.periodPresets.defaultsWhenEmpty', { defaults: DEFAULT_PERIOD_PRESETS })}
             </InfoHint>
             <InfoHint>{t('form.periodPresets.partialWarning')}</InfoHint>
           </div>

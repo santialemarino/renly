@@ -155,7 +155,7 @@ const NOT_CALLED: Record<string, Record<string, string>> = {
 // --- The stand-in answer, and the recorder every read becomes ---
 
 // The fields the stand-in answers with a fixed value, on every read and at any depth.
-const fixed: Record<string, unknown> = { onboardingCompleted: true };
+const fixed: Record<string, unknown> = { onboardingCompleted: true, total: 0 };
 
 // Anything a page asks of it: any field, callable, iterable (empty), a number or a string.
 function anything(): unknown {

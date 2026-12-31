@@ -1,9 +1,11 @@
 'use client';
 
+import { PieChart as PieChartIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components';
+import { DashboardEmptyState } from '@/app/(protected)/_components/dashboard-empty-state';
 import { DonutLegend, DonutLegendLayout } from '@/components/donut-legend';
 import type { CompositionItem } from '@/lib/api/dashboard';
 import {
@@ -25,6 +27,7 @@ import {
   TOOLTIP_FONT_SIZE,
   TOOLTIP_TEXT,
 } from '@/lib/constants/charts';
+import type { DashboardEmptyKind } from '@/lib/dashboard-empty';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 const LIABILITIES_COLOR = CHART_COLOR_NEGATIVE;
@@ -35,9 +38,11 @@ const RECEIVABLE_COLOR = CHART_COLOR_POSITIVE_SOFT;
 
 interface DashboardCompositionProps {
   composition: CompositionItem[];
+  // Why there are no slices, when there are none.
+  emptyKind: DashboardEmptyKind;
 }
 
-export function DashboardComposition({ composition }: DashboardCompositionProps) {
+export function DashboardComposition({ composition, emptyKind }: DashboardCompositionProps) {
   const fmt = useFormatters();
   const t = useTranslations('dashboard');
   const tCommon = useTranslations('common');
@@ -138,9 +143,13 @@ export function DashboardComposition({ composition }: DashboardCompositionProps)
             }
           />
         ) : (
-          <div style={{ height: DONUT_HEIGHT }} className="flex items-center justify-center">
-            <p className="text-paragraph-sm text-muted-foreground">{t('noData')}</p>
-          </div>
+          <DashboardEmptyState
+            kind={emptyKind}
+            minHeight={DONUT_HEIGHT}
+            icon={PieChartIcon}
+            title={t('composition.emptyTitle')}
+            description={t('composition.emptyDescription')}
+          />
         )}
       </CardContent>
     </Card>

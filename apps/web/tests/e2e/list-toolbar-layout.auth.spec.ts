@@ -1,12 +1,14 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 import { API_BASE, apiToken } from './helpers/api';
+import { e2eRenameCredentials, RENAME_AUTH_STATE_PATH } from './helpers/auth';
 import { testMarker } from './helpers/factories';
 import { listPages } from './helpers/list-pages';
 
 /*
  * Every list toolbar's controls are reachable: at each width, a click at the centre of every visible
- * control lands on THAT control, and no two controls' boxes overlap or spill out of the toolbar.
+ * control lands on THAT control, no two controls' boxes overlap or spill out of the toolbar, and every
+ * control is the same height.
  *
  * The failure this exists for was invisible to every other check. A hand-rolled toolbar kept a
  * `min-w-0` search item after `EntityListToolbar` had moved to `min-w-48`, so the flex item shrank
@@ -24,6 +26,12 @@ import { listPages } from './helpers/list-pages';
 const WIDTHS = [390, 1024, 1280] as const;
 const LOCALES = ['en', 'es'] as const;
 const PAGES = listPages();
+
+// Keeps the search and the filters on screen: a list that holds nothing leaves them out until one is on.
+const FILTER = '?search=e2e-toolbar-layout';
+
+// The height every control in the row shares.
+const CONTROL_HEIGHT = 36;
 
 interface Fixture {
   token: string;
@@ -70,15 +78,19 @@ async function unseed(request: APIRequestContext, fixture: Fixture | undefined) 
 interface ToolbarReport {
   controls: string[];
   groups: number;
+  // Every control that is not CONTROL_HEIGHT high, the segments of a segmented filter aside.
+  heights: string[];
   problems: string[];
 }
 
 /*
  * Measures the toolbar in the page. "Control" is every visible, pointer-reachable input, button, link
  * or combobox that is not itself inside another one; the search field's clear button is excluded
- * while the field is empty because it is then `pointer-events: none` by design.
+ * while the field is empty because it is then `pointer-events: none` by design. With a search in the
+ * field that button must be reachable like any other, but it sits inside the field, so it neither counts
+ * as overlapping it nor shares the row's height.
  */
-function measure(root: Element): ToolbarReport {
+function measure(root: Element, height: number): ToolbarReport {
   const candidates = [...root.querySelectorAll('input, button, a[href], [role="combobox"]')].filter(
     (el) => {
       const box = el.getBoundingClientRect();
@@ -101,6 +113,9 @@ function measure(root: Element): ToolbarReport {
     )
       .trim()
       .slice(0, 40);
+  const inField = (el: Element) => el.matches('[data-close-kind="field"]');
+  // A text field draws its border on the box around it.
+  const framed = (el: Element) => (el.tagName === 'INPUT' ? el.parentElement! : el);
   const problems: string[] = [];
   const bounds = root.getBoundingClientRect();
 
@@ -118,6 +133,8 @@ function measure(root: Element): ToolbarReport {
   }
   for (let i = 0; i < controls.length; i++) {
     for (let j = i + 1; j < controls.length; j++) {
+      const [first, second] = [controls[i]!, controls[j]!];
+      if ([first, second].some(inField) && framed(first).contains(second)) continue;
       const a = controls[i]!.getBoundingClientRect();
       const b = controls[j]!.getBoundingClientRect();
       const width = Math.min(a.right, b.right) - Math.max(a.left, b.left);
@@ -132,6 +149,11 @@ function measure(root: Element): ToolbarReport {
   return {
     controls: controls.map(name),
     groups: root.querySelectorAll('[role="group"]').length,
+    heights: controls
+      .filter((el) => !el.closest('[role="group"]') && !inField(el))
+      .map(framed)
+      .map((el) => `${name(el)}: ${el.getBoundingClientRect().height}`)
+      .filter((line) => !line.endsWith(`: ${height}`)),
     problems,
   };
 }
@@ -161,7 +183,7 @@ async function settledReport(page: Page): Promise<ToolbarReport> {
     previous = current;
     expect(stable).toBe(true);
   }).toPass({ intervals: [150], timeout: 30_000 });
-  return toolbar.evaluate(measure);
+  return toolbar.evaluate(measure, CONTROL_HEIGHT);
 }
 
 test.describe('list toolbars (signed in)', () => {
@@ -199,7 +221,7 @@ test.describe('list toolbars (signed in)', () => {
           await page.setViewportSize({ width, height: 1000 });
           // `domcontentloaded`, not `load`: the toolbar and the fonts are awaited explicitly below, and
           // a dev server's first `load` of a route (every chunk and image) has been measured past 90s.
-          await page.goto(route, { timeout: 90_000, waitUntil: 'domcontentloaded' });
+          await page.goto(`${route}${FILTER}`, { timeout: 90_000, waitUntil: 'domcontentloaded' });
 
           // Exactly one, and the shared one: a hand-rolled toolbar carries no such testid.
           await expect(page.getByTestId('entity-list-toolbar')).toHaveCount(1, { timeout: 20_000 });
@@ -214,8 +236,40 @@ test.describe('list toolbars (signed in)', () => {
             expect(report.controls.length, '/snapshots lost a filter').toBeGreaterThanOrEqual(9);
           }
           expect(report.problems).toEqual([]);
+          expect(report.heights, 'controls of another height').toEqual([]);
         });
       }
     }
   }
+});
+
+/*
+ * A list that holds nothing has no search to grow across the row, so its buttons keep the right-hand end
+ * by themselves. Measured in the browser: a class the stylesheet does not carry leaves them on the left.
+ *
+ * Runs as the rename account, the one that never has an installment plan.
+ */
+test.describe('the toolbar of a blank list (signed in)', () => {
+  test.skip(!e2eRenameCredentials(), 'needs E2E_RENAME_EMAIL / E2E_RENAME_PASSWORD');
+  test.use({ storageState: RENAME_AUTH_STATE_PATH });
+
+  test('keeps its buttons at the end of the row', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1000 });
+    await page.goto('/installments');
+    const toolbar = page.getByTestId('entity-list-toolbar');
+    await expect(toolbar.getByTestId('entity-list-add')).toBeVisible();
+    await expect(toolbar.getByRole('textbox'), 'the list is not blank').toHaveCount(0);
+    const report = await settledReport(page);
+    expect(report.problems).toEqual([]);
+    const gap = await toolbar.evaluate((row) => {
+      const buttons = [...row.querySelectorAll('button')].map((el) => el.getBoundingClientRect());
+      const bounds = row.getBoundingClientRect();
+      return {
+        left: Math.min(...buttons.map((box) => box.left)) - bounds.left,
+        right: bounds.right - Math.max(...buttons.map((box) => box.right)),
+      };
+    });
+    expect(gap.right, 'space after the last button').toBeLessThanOrEqual(1);
+    expect(gap.left, 'space before the first button').toBeGreaterThan(100);
+  });
 });

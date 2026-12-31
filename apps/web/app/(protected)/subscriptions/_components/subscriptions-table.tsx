@@ -23,6 +23,7 @@ import type { CreditCard } from '@/lib/api/credit-cards';
 import type { Subscription, SubscriptionSortField } from '@/lib/api/subscriptions';
 import { useTableSort } from '@/lib/hooks/use-table-sort';
 import { useFormatters } from '@/lib/i18n/formatters';
+import type { ListEmptyKind } from '@/lib/list-empty';
 
 interface SubscriptionsTableProps {
   subscriptions: Subscription[];
@@ -32,7 +33,8 @@ interface SubscriptionsTableProps {
   // Accounts the optional default funding account can be picked from.
   accounts?: Account[];
   activeCurrency?: string;
-  firstRun?: boolean;
+  // Why there are no rows, when there are none.
+  emptyKind: ListEmptyKind;
 }
 
 export function SubscriptionsTable({
@@ -42,7 +44,7 @@ export function SubscriptionsTable({
   creditCards,
   accounts,
   activeCurrency,
-  firstRun,
+  emptyKind,
 }: SubscriptionsTableProps) {
   const fmt = useFormatters();
   const t = useTranslations('subscriptions');
@@ -139,11 +141,10 @@ export function SubscriptionsTable({
             {subscriptions.length === 0 ? (
               <TableEmptyRow
                 colSpan={6}
-                firstRun={firstRun}
+                kind={emptyKind}
                 icon={RefreshCw}
                 title={t('table.emptyTitle')}
                 description={t('table.emptyDescription')}
-                plain={t('table.empty')}
               />
             ) : (
               subscriptions.map((sub) => {

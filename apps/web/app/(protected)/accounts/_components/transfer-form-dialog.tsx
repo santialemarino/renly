@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Landmark } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -192,6 +193,8 @@ export function TransferFormDialog({
                       // account moves nothing and the API refuses it.
                       options={accountOptions.filter((o) => Number(o.value) !== fromAccountId)}
                       placeholder={t('form.toAccount.placeholder')}
+                      emptyText={t('form.toAccount.empty')}
+                      emptyIcon={Landmark}
                     />
                   </FormControl>
                   <FormMessage />

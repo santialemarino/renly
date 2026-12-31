@@ -11,6 +11,37 @@
       "view": "View",
       "detailNotice": "Sample data — add your own to replace it."
     },
+    "listEmpty": {
+      "filtered": {
+        "title": "Nothing matches",
+        "description": "Try another word or clear the filters.",
+        "action": "Clear filters"
+      },
+      "archived": {
+        "title": "Nothing archived"
+      },
+      "pastEnd": {
+        "title": "Nothing on this page",
+        "description": "The list ends before this page.",
+        "action": "Go to the first page"
+      }
+    },
+    "dashboardEmpty": {
+      "period": {
+        "title": "Nothing in this period",
+        "description": "Try a longer one.",
+        "action": "Show all"
+      },
+      "filtered": {
+        "title": "Nothing matches",
+        "description": "Show the whole portfolio to see the rest.",
+        "action": "Show all"
+      },
+      "unconverted": {
+        "title": "Nothing to show in this currency",
+        "description": "There is no exchange rate to convert your money yet."
+      }
+    },
     "goToDashboard": "Go to Dashboard",
     "notFound": {
       "title": "Page not available",
@@ -114,7 +145,7 @@
         "archived": "{name} (archived)"
       },
       "noCards": {
-        "message": "You don't have any credit cards yet.",
+        "message": "You don't have any credit cards yet",
         "addCard": "Add a card"
       }
     },
@@ -526,13 +557,18 @@
       "legend": {
         "total": "Net worth",
         "yours": "Yours"
-      }
+      },
+      "emptyTitle": "Your net worth will show here",
+      "emptyDescription": "Add an account, income or an investment to start the line.",
+      "emptyAction": "Add account"
     },
     "composition": {
       "title": "Composition",
       "liabilities": "Liabilities",
       "cash": "Cash & bank",
-      "receivable": "Owed to you"
+      "receivable": "Owed to you",
+      "emptyTitle": "Nothing to split yet",
+      "emptyDescription": "You'll see what your money is made of."
     },
     "health": {
       "savingsRate": "Savings Rate",
@@ -556,7 +592,6 @@
     },
     "currencyFallback": "The dashboard requires a common currency. <bold>Showing values in {currency}.</bold>",
     "loadError": "Unable to load dashboard data. Please try again later.",
-    "noData": "No data available yet. Add financial entries or investment snapshots to see your overview.",
     "skippedCurrencies": "No stored rate for {currencies}, so anything held in them is left out of the figures below.",
     "shared": {
       "yours": "Yours",
@@ -590,16 +625,20 @@
     "monthlyChart": {
       "title": "Income vs Expenses",
       "tooltipIncome": "Income",
-      "tooltipExpenses": "Expenses"
+      "tooltipExpenses": "Expenses",
+      "emptyTitle": "No income or expenses yet",
+      "emptyDescription": "Add one and each month shows here.",
+      "emptyAction": "Add expense"
     },
     "currencyFallback": "The dashboard requires a common currency. <bold>Showing values in {currency}.</bold>",
     "skippedCurrencies": "No stored rate for {currencies}, so those amounts are left out of the totals below.",
     "loadError": "Unable to load financial dashboard data. Please try again later.",
-    "noData": "No data available yet. Add income or expense entries to see your financial overview.",
     "distribution": {
       "title": "Distribution",
       "byExpense": "Expenses",
-      "byIncome": "Income"
+      "byIncome": "Income",
+      "emptyExpense": "No expenses to split yet",
+      "emptyIncome": "No income to split yet"
     }
   },
   "income": {
@@ -620,7 +659,6 @@
       "category": "Category",
       "notes": "Notes",
       "actions": "Actions",
-      "empty": "No income entries found.",
       "emptyTitle": "Record your income",
       "emptyDescription": "Add your income sources to see your cash flow and savings rate.",
       "total": "{total, plural, one {# entry} other {# entries}}",
@@ -698,7 +736,6 @@
       "paymentMethod": "Method",
       "notes": "Notes",
       "actions": "Actions",
-      "empty": "No expenses found.",
       "emptyTitle": "Track your spending",
       "emptyDescription": "Log each expense to see where your money goes and how it trends over time.",
       "total": "{total, plural, one {# expense} other {# expenses}}",
@@ -836,7 +873,6 @@
       "currency": "Currency",
       "balance": "Balance",
       "actions": "Actions",
-      "empty": "No credit cards found.",
       "emptyTitle": "Track your credit cards",
       "emptyDescription": "Add a card to log its expenses, watch its balance, and reconcile statements over time."
     },
@@ -912,7 +948,7 @@
       "title": "Settlements",
       "add": "Add settlement",
       "addTitle": "Add settlement",
-      "empty": "No settlements yet.",
+      "empty": "No payments on this card yet",
       "loading": "Loading settlements...",
       "createSuccess": "Settlement recorded.",
       "createError": "Failed to record settlement.",
@@ -959,7 +995,7 @@
       "bucketLabel": "{currency} bucket",
       "lastReconciled": "Last reconciled: {period}",
       "notYetReconciled": "Not yet reconciled.",
-      "empty": "No recent statements to reconcile.",
+      "empty": "No statements to check right now",
       "loading": "Loading statements...",
       "statusReconciled": "Reconciled",
       "statusNotReconciled": "Not reconciled",
@@ -1030,8 +1066,7 @@
       "lastReconciled": "Last reconciled",
       "neverReconciled": "Never",
       "actions": "Actions",
-      "empty": "No accounts found.",
-      "emptyTitle": "Add your first account",
+      "emptyTitle": "Add an account",
       "emptyDescription": "Track your cash, bank, and wallet balances so your net worth reflects the money you actually hold.",
       "sectionCount": "{count, plural, one {# account} other {# accounts}}"
     },
@@ -1106,7 +1141,7 @@
       "sharedSubtitle": "Enter the balance the account actually shows. Renly posts one adjustment and divides it between the pot's owners in their shares.",
       "reconcileButton": "Reconcile",
       "loading": "Loading reconciliations...",
-      "empty": "This account hasn't been reconciled yet.",
+      "empty": "This account hasn't been reconciled yet",
       "table": {
         "date": "Date",
         "realBalance": "Real balance",
@@ -1164,7 +1199,7 @@
       "subtitle": "Money moved between this account and your others.",
       "transferButton": "New transfer",
       "loading": "Loading transfers...",
-      "empty": "No transfers yet.",
+      "empty": "No transfers yet",
       "table": {
         "date": "Date",
         "direction": "Movement",
@@ -1185,7 +1220,8 @@
         },
         "toAccount": {
           "label": "To",
-          "placeholder": "Select an account"
+          "placeholder": "Select an account",
+          "empty": "You need another account to move money to"
         },
         "date": {
           "label": "Date",
@@ -1258,10 +1294,9 @@
         "movement": "Movement",
         "notes": "Notes",
         "total": "{total, plural, one {# movement} other {# movements}}",
-        "empty": "No movements yet.",
-        "emptyFiltered": "No movements of this kind.",
         "emptyTitle": "Nothing has moved yet",
         "emptyDescription": "Income, expenses, transfers, card payments and anything a group records against this account will appear here.",
+        "emptyFiltered": "There are no movements of this kind. Clear the filter to see them all.",
         "readOnlyNote": "Movements are edited where they were created — Expenses, Income, the card they paid, this account's transfers, or the group they belong to.",
         "filteredNote": "The running balance is shown on the unfiltered ledger, where every movement between two rows is visible.",
         "amountIn": "Amount ({currency})",
@@ -1292,7 +1327,6 @@
       "nextBillingDate": "Next billing",
       "paymentMethod": "Payment method",
       "actions": "Actions",
-      "empty": "No subscriptions found.",
       "emptyTitle": "Keep tabs on your subscriptions",
       "emptyDescription": "Add your recurring subscriptions to see what's coming up on your payments calendar.",
       "paidFrom": "Paid from {account}"
@@ -1387,7 +1421,6 @@
       "label": "Label",
       "paymentMethod": "Payment method",
       "actions": "Actions",
-      "empty": "No payment obligations found.",
       "emptyTitle": "Plan your upcoming payments",
       "emptyDescription": "Record one-off or recurring obligations to see everything you owe on your payments calendar.",
       "paidOn": "Paid on {date}",
@@ -1484,7 +1517,8 @@
     "title": "Payments Calendar",
     "subtitle": "All your upcoming payments in one timeline — subscriptions, installments, payment obligations and credit-card due dates.",
     "skippedCurrencies": "No stored rate for {currencies}, so those amounts are shown as they were recorded.",
-    "empty": "Nothing due in {month}.",
+    "empty": "Nothing due in {month}",
+    "emptyDescription": "Subscriptions, installments and bills show here when they're due.",
     "noBuckets": "No active cards.",
     "monthLabel": "{month} {year}",
     "navigation": {
@@ -1528,7 +1562,6 @@
       "nextCuotaDate": "Next installment",
       "paymentMethod": "Payment method",
       "actions": "Actions",
-      "empty": "No installment plans found.",
       "emptyTitle": "Manage your installment plans",
       "emptyDescription": "Add a plan to track each payment and its upcoming due dates.",
       "paidFrom": "Paid from {account}"
@@ -1644,12 +1677,14 @@
     },
     "chart": {
       "title": "Portfolio Evolution",
-      "tooltipValue": "Value"
+      "tooltipValue": "Value",
+      "emptyTitle": "Your portfolio's value will show here",
+      "emptyDescription": "Add an investment and record a snapshot.",
+      "emptyAction": "Go to investments"
     },
     "currencyFallback": "The dashboard requires a common currency. <bold>Showing values in {currency}.</bold>",
     "skippedInvestments": "Some investments were excluded because their currency can't be converted: {names}.",
     "loadError": "Unable to load dashboard data. This may be caused by missing exchange rates or a temporary server issue. Please try again later.",
-    "noData": "No data available yet. Add snapshots to see your portfolio evolution.",
     "distribution": {
       "title": "Distribution",
       "byCategory": "By category",
@@ -1657,7 +1692,8 @@
       "unassigned": "Unassigned",
       "overAllocated": "Over target",
       "underAllocated": "Under target",
-      "overlapNote": "An investment can be in more than one collection."
+      "overlapNote": "An investment can be in more than one collection.",
+      "emptyTitle": "Nothing to split yet"
     },
     "investmentsTable": {
       "title": "Investments",
@@ -1666,7 +1702,8 @@
       "invested": "Invested",
       "gain": "Gain",
       "monthChange": "This month",
-      "hideInactive": "Hide inactive"
+      "hideInactive": "Hide inactive",
+      "emptyTitle": "No investments yet"
     },
     "toolbar": {
       "searchPlaceholder": "Search investments...",
@@ -1716,8 +1753,7 @@
       "ticker": "Ticker",
       "broker": "Broker",
       "actions": "Actions",
-      "empty": "No investments found.",
-      "emptyTitle": "Start building your portfolio",
+      "emptyTitle": "Build your portfolio here",
       "emptyDescription": "Add an investment — stocks, crypto, funds, real estate — to track its value, returns, and allocation over time.",
       "total": "{total, plural, one {# investment} other {# investments}}",
       "sectionCount": "{count, plural, one {# holding} other {# holdings}}",
@@ -1826,7 +1862,6 @@
       "noTarget": "—",
       "actions": "Actions",
       "noInvestments": "—",
-      "empty": "No collections found.",
       "emptyTitle": "Organize your investments into collections",
       "emptyDescription": "Collect investments by strategy, account, or goal to track allocation targets and see breakdowns on your dashboard."
     },
@@ -1845,7 +1880,8 @@
       "investments": {
         "label": "Investments",
         "placeholder": "Search investments...",
-        "empty": "No investments found."
+        "empty": "No investments found.",
+        "emptyList": "You have no investments yet"
       },
       "cancel": "Cancel",
       "cta": {
@@ -1900,9 +1936,11 @@
     },
     "grid": {
       "investment": "Investment",
-      "empty": "No snapshots found.",
-      "emptyTitle": "Track your portfolio's value over time",
-      "emptyDescription": "Snapshots are point-in-time values of your investments. Add an investment first, then record snapshots to chart how it evolves.",
+      "emptyTitle": "No snapshots yet",
+      "emptyDescription": "A snapshot is what an investment was worth on a date. You add it here, from the investment's own row, so start by adding an investment.",
+      "emptyAction": "Go to investments",
+      "unconvertedTitle": "These investments can't be converted",
+      "unconvertedDescription": "There is no exchange rate for their currency, so their values can't be shown here.",
       "addSnapshot": "Add snapshot",
       "actions": "Actions",
       "sectionCount": "{count, plural, one {# investment} other {# investments}}",
@@ -1992,7 +2030,6 @@
       "actions": "Actions",
       "openHub": "Open group",
       "memberOnly": "Only an admin can rename or delete this group.",
-      "empty": "No groups yet.",
       "emptyTitle": "Share money with the people you share a life with",
       "emptyDescription": "A group is just the people — a household, a couple, a trip. Create one, add who is in it, and nothing of yours becomes visible until you choose to share it.",
       "memberOnlyLabel": "Admin only"
@@ -3325,7 +3362,7 @@
         "hint": "Quick-access period buttons on the dashboard.",
         "format": "Format: 1M, 3M, 6M, 1Y, YTD. \"All\" is always added.",
         "invalidFormat": "Invalid format. Use NM (months), NY (years) or YTD.",
-        "emptyDefaultWithValues": "Leave all fields empty to use the defaults ({defaults}).",
+        "defaultsWhenEmpty": "Leave all fields empty to use the defaults ({defaults}).",
         "partialWarning": "Filling in at least one field replaces all defaults.\nOnce you fill in a field, only the presets you enter will be shown."
       },
       "dollarRate": {
@@ -3424,7 +3461,7 @@
       "heading": "Notifications",
       "markAll": "Mark all read",
       "seeAll": "See all",
-      "emptyDescription": "Activity in your groups shows up here."
+      "emptyDescription": "Activity in your groups shows up here"
     },
     "feed": {
       "empty": "Nothing yet",
@@ -3680,7 +3717,8 @@
       "unnamed": "Unnamed key",
       "created": "Created {date}",
       "lastUsed": "Last used {date}",
-      "empty": "No API keys yet. Create one to use with iOS Shortcuts or automations.",
+      "empty": "No API keys yet",
+      "emptyDescription": "Create one to use with iOS Shortcuts or automations.",
       "createSuccess": "API key created.",
       "createError": "Failed to create API key.",
       "revokeSuccess": "API key revoked.",
@@ -3983,7 +4021,8 @@
         "status": "Status",
         "back": "Choose another file",
         "importing": "Importing…",
-        "confirm": "{entity, select, investments {Import {count, plural, one {# investment} other {# investments}}} expenses {Import {count, plural, one {# expense} other {# expenses}}} income {Import {count, plural, one {# income entry} other {# income entries}}} snapshots {Import {count, plural, one {# snapshot} other {# snapshots}}} transactions {Import {count, plural, one {# transaction} other {# transactions}}} other {Import {count, plural, one {# record} other {# records}}}}"
+        "confirm": "{entity, select, investments {Import {count, plural, one {# investment} other {# investments}}} expenses {Import {count, plural, one {# expense} other {# expenses}}} income {Import {count, plural, one {# income entry} other {# income entries}}} snapshots {Import {count, plural, one {# snapshot} other {# snapshots}}} transactions {Import {count, plural, one {# transaction} other {# transactions}}} other {Import {count, plural, one {# record} other {# records}}}}",
+        "empty": "This file has no rows"
       },
       "status": {
         "valid": "Ready",
@@ -4152,7 +4191,8 @@
       "date": "Sent",
       "total": "{total, plural, one {# message} other {# messages}}"
     },
-    "empty": "No feedback yet."
+    "empty": "No feedback yet",
+    "emptyDescription": "What people send from the app shows here."
   },
   "feedback": {
     "title": "Send feedback",
@@ -4466,7 +4506,8 @@
       "sent": "Sent",
       "accepted": "Accepted",
       "actions": "Actions",
-      "empty": "No invites yet. Invite someone above to get started.",
+      "empty": "No invites yet",
+      "emptyDescription": "Invite someone above to get started.",
       "never": "—",
       "total": "{total, plural, one {# invite} other {# invites}}"
     },

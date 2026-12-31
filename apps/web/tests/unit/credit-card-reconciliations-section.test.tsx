@@ -1,5 +1,5 @@
 import { createElement, type ReactNode } from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -98,5 +98,28 @@ describe('the credit-card statements list', () => {
     expect(loadingLines()).toBeGreaterThan(0);
     await elapse(200);
     expect(loadingLines()).toBe(0);
+  });
+
+  it('opens on the loading line, never on the empty state', () => {
+    render(section());
+    expect(screen.queryByText(COPY.empty)).toBeNull();
+    expect(loadingLines()).toBeGreaterThan(0);
+  });
+
+  it('offers a retry after a failed load, which loads the statements again', async () => {
+    actions.fetchStatements.mockRejectedValueOnce(new Error('down'));
+    render(section());
+    await elapse(600);
+    // The empty state would claim there is nothing to check.
+    expect(screen.queryByText(COPY.empty)).toBeNull();
+    expect(screen.queryByText(COPY.notYetReconciled)).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent(messages.common.pagedList.loadError);
+
+    fireEvent.click(screen.getByRole('button', { name: messages.common.pagedList.retry }));
+    expect(screen.getByRole('group', { name: COPY.title })).toHaveFocus();
+    await elapse(600);
+    expect(actions.fetchStatements).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText(COPY.empty)).toBeTruthy();
   });
 });
