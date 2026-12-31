@@ -31,11 +31,14 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.985 0 0);
   --input-readonly: oklch(0.94 0 0);
-  /* The focus ring: the brand colour (the wordmark's and the brand button's), drawn
-     SOLID (`ring-ring`, never `ring-ring/<alpha>`). Clears WCAG 1.4.11's 3:1 on every surface a ring sits
-     on (~8.8:1 on background, ~8.1:1 on muted, ~7:1 on the sidebar's accent), where the old light grey at
-     half alpha measured 1.2:1. Hover borders use `border-3`, a light grey, not this. */
-  --ring: var(--brand);
+  /* Keyboard focus is two marks: a 1px LINE (`--ring`) and a soft 3px GLOW around it (`--ring-glow`).
+     The line carries the contrast, so it is solid: 3.36:1 on background and 3.06:1 at worst (a hovered
+     sidebar row), over WCAG 1.4.11's 3:1 on every surface it sits on (0.65 fails on muted). The glow is
+     decoration and never stands alone. A control with a border colours it (`border-ring ring-3
+     ring-ring-glow`); one without takes `focus-line` / `focus-line-inset`. `--ring` is never drawn as a
+     band of its own. Hover borders use `border-3`, a lighter grey, not this. */
+  --ring: oklch(0.64 0 0);
+  --ring-glow: oklch(0.87 0 0 / 50%);
   --chart-1: oklch(0.648 0.217 37.071);
   --chart-2: oklch(0.605 0.107 184.17);
   --chart-3: oklch(0.397 0.07 227.19);
@@ -174,6 +177,34 @@
 }
 
 /* Animations below are shared design-system animations: reusable affordances (focus-bump family, pulse-scale) + shared primitives like the Collapsible. App/dependency-specific one-offs live in apps/web/app/globals.css. */
+
+/*
+ * The focus line and its glow for a control with no border to colour (a ✕, a table cell, a sidebar row).
+ * `focus-line` draws both outside the control; `focus-line-inset` draws both inside it, for a control
+ * whose container would clip them. Each fills Tailwind's own ring slot, so it composes with a `shadow-*`
+ * and with the other slot; `cn()` merges them against `ring-*` / `inset-ring-*`. High contrast mode drops
+ * every shadow, so there each one is a plain outline.
+ */
+@utility focus-line {
+  --tw-ring-shadow: 0 0 0 1px var(--ring), 0 0 0 4px var(--ring-glow);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
+    var(--tw-ring-shadow), var(--tw-shadow);
+  @media (forced-colors: active) {
+    outline: 2px solid CanvasText;
+  }
+}
+
+@utility focus-line-inset {
+  --tw-inset-ring-shadow: inset 0 0 0 1px var(--ring), inset 0 0 0 4px var(--ring-glow);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow),
+    var(--tw-ring-shadow), var(--tw-shadow);
+  @media (forced-colors: active) {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+}
 
 /* Focus bump animation */
 @keyframes focus-bump {

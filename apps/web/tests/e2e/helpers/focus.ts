@@ -3,18 +3,19 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /*
  * Browser-side measurements for the focus-system specs.
  *
- * The ring is measured from what the browser actually painted, never from a copied token: the ring
- * colour is read off the focused element's computed `box-shadow`, the surfaces off the computed
- * backgrounds and the `:root` custom properties, and every colour goes through a 1×1 canvas so the
- * browser itself resolves whatever syntax it is written in (oklch, color-mix, an alpha) and composites
- * it over the surface beneath. That last part is the point — a half-alpha ring is exactly the defect,
- * and only compositing it over its surface sees it.
+ * Focus paints two marks: a 1px LINE (the control's border, or a 1px shadow where it has none) and a
+ * soft GLOW around it. The line is what has to be seen, so the line is what is measured; the glow only
+ * has to be there. Both are read from what the browser actually painted, never from a copied token: off
+ * the focused element's computed border and `box-shadow`, with the surfaces off the computed
+ * backgrounds and the `:root` custom properties. Every colour goes through a 1×1 canvas so the browser
+ * itself resolves whatever syntax it is written in (oklch, color-mix, an alpha) and composites it over
+ * the surface beneath: a half-alpha line is exactly the defect, and only compositing sees it.
  */
 
 // WCAG 1.4.11: a focus indicator needs 3:1 against the colours adjacent to it.
 export const RING_MIN_CONTRAST = 3;
 
-// The surfaces a ring can sit on, read from `:root` so a token change moves the check with it.
+// The surfaces a line can sit on, read from `:root` so a token change moves the check with it.
 export const RING_SURFACE_TOKENS = [
   '--background',
   '--card',
@@ -24,18 +25,21 @@ export const RING_SURFACE_TOKENS = [
   '--accent',
   '--input',
   '--sidebar',
+  '--sidebar-hover',
+  '--brand-subtle',
 ] as const;
 
 export interface RingReport {
-  ring: string;
+  line: string;
+  glow: string;
   contrasts: { surface: string; ratio: number }[];
 }
 
 /*
- * The focused element's ring against its own backdrop (every ancestor's background composited over
- * white, since the ring is drawn OUTSIDE the element) and against each token surface. Throws, rather
- * than reporting a number, when there is no ring to measure or a colour will not parse — a silent
- * fallback there would measure black and pass.
+ * The focused element's line against its own backdrop (every ancestor's background composited over
+ * white, the surface around the element) and against each token surface. Throws, rather than reporting
+ * a number, when the line or the glow is missing or a colour will not parse — a silent fallback there
+ * would measure black and pass.
  */
 export async function measureRing(target: Locator): Promise<RingReport> {
   // The ring transitions in (`transition-[border-color,box-shadow]`); measured mid-way it is a
@@ -93,8 +97,8 @@ export async function measureRing(target: Locator): Promise<RingReport> {
         } else current += char;
       }
       shadows.push(current.trim());
-      // A ring is a shadow with no offset and no blur, only a spread.
-      const ring = shadows
+      // A mark is a shadow with no offset and no blur, only a spread.
+      const marks = shadows
         .map((shadow) => {
           const lengths = [...shadow.matchAll(/(-?[\d.]+)px/g)].map((match) => Number(match[1]));
           const colour = shadow
@@ -103,7 +107,7 @@ export async function measureRing(target: Locator): Promise<RingReport> {
             .trim();
           return { lengths, colour };
         })
-        .find(
+        .filter(
           ({ lengths }) =>
             lengths.length === 4 &&
             lengths[0] === 0 &&
@@ -111,8 +115,14 @@ export async function measureRing(target: Locator): Promise<RingReport> {
             lengths[2] === 0 &&
             (lengths[3] ?? 0) > 0,
         );
-      if (!ring)
-        throw new Error(`no ring on the focused element: ${getComputedStyle(element).boxShadow}`);
+      const style = getComputedStyle(element);
+      const spread = ({ lengths }: { lengths: number[] }) => lengths[3] ?? 0;
+      const glow = marks.find((mark) => spread(mark) > 1);
+      if (!glow) throw new Error(`no glow on the focused element: ${style.boxShadow}`);
+      const thin = marks.find((mark) => spread(mark) === 1);
+      const bordered = style.borderTopStyle !== 'none' && parseFloat(style.borderTopWidth) > 0;
+      const line = thin?.colour ?? (bordered ? style.borderTopColor : null);
+      if (!line) throw new Error(`no line on the focused element: ${style.boxShadow}`);
 
       const backdrop: string[] = [];
       for (let node = element.parentElement; node; node = node.parentElement) {
@@ -128,10 +138,11 @@ export async function measureRing(target: Locator): Promise<RingReport> {
       ];
 
       return {
-        ring: ring.colour,
+        line,
+        glow: glow.colour,
         contrasts: surfaces.map(([surface, layers]) => ({
           surface,
-          ratio: Number(contrast(paint(layers), paint([...layers, ring.colour])).toFixed(2)),
+          ratio: Number(contrast(paint(layers), paint([...layers, line])).toFixed(2)),
         })),
       };
     },
@@ -142,9 +153,25 @@ export async function measureRing(target: Locator): Promise<RingReport> {
 // Asserts every measured contrast clears 3:1, naming the surfaces that do not.
 export function expectRingContrast(report: RingReport) {
   const failing = report.contrasts.filter(({ ratio }) => ratio < RING_MIN_CONTRAST);
-  expect(failing, `ring ${report.ring} below ${RING_MIN_CONTRAST}:1`).toEqual([]);
+  expect(failing, `focus line ${report.line} below ${RING_MIN_CONTRAST}:1`).toEqual([]);
   // The token list really was measured, not skipped.
   expect(report.contrasts).toHaveLength(RING_SURFACE_TOKENS.length + 1);
+}
+
+/*
+ * That keyboard focus on `target` shows, and shows as focus: none of the marks at rest or hovered, both
+ * once focused, the line at 3:1. `on` is where the marks are drawn when that is not the control itself.
+ */
+export async function expectVisibleFocus(page: Page, target: Locator, on: Locator = target) {
+  await target.scrollIntoViewIfNeeded();
+  await target.hover();
+  await expect(measureRing(on), 'no focus mark while hovered').rejects.toThrow(/no glow/);
+  await page.mouse.move(0, 0);
+  // A key press first, so the focus that follows counts as a keyboard one (:focus-visible).
+  await page.keyboard.press('Shift');
+  await target.focus();
+  expect(await target.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+  expectRingContrast(await measureRing(on));
 }
 
 // Presses Tab until `target` holds focus, so the focus is a KEYBOARD one (:focus-visible applies).

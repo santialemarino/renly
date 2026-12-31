@@ -444,7 +444,7 @@ export function CreditCardsTable({
                             event.stopPropagation();
                             setExpandedId(isExpanded ? null : card.id);
                           }}
-                          className="group/row-expand flex size-6 items-center justify-center cursor-pointer outline-none"
+                          className="group/row-expand flex size-6 items-center justify-center rounded-md cursor-pointer outline-none focus-visible:focus-line"
                         >
                           <span className="grid group-focus-visible/row-expand:animate-focus-bump">
                             <ChevronRight

@@ -109,7 +109,7 @@ export function IntegrationsShortcut({
 
       {/* Installation instructions */}
       <Collapsible open={instructionsOpen} onOpenChange={setInstructionsOpen}>
-        <CollapsibleTrigger className="group/button flex items-center gap-x-2 transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:outline-none text-paragraph-sm-medium text-muted-foreground">
+        <CollapsibleTrigger className="group/button flex items-center gap-x-2 rounded-sm outline-none transition-colors focus-visible:focus-line hover:text-foreground focus-visible:text-foreground text-paragraph-sm-medium text-muted-foreground">
           <ComboboxChevron
             open={instructionsOpen}
             className="group-focus-visible/button:text-foreground"

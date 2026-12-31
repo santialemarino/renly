@@ -72,7 +72,6 @@ export function FilterCombobox({
               'text-paragraph-sm font-normal',
               isAll ? 'text-muted-foreground' : 'text-foreground',
               'hover:border-border-3',
-              'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring',
               surface ? 'bg-background' : 'bg-input',
             )}
           >

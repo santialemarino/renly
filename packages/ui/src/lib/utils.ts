@@ -24,6 +24,10 @@ const customTwMerge = extendTailwindMerge({
         'text-paragraph-mini-medium',
         'text-paragraph-mini-semibold',
       ],
+      // The focus line and glow (index.css) fill the ring slots, so they replace a ring width and are
+      // replaced by one.
+      'ring-w': ['focus-line'],
+      'inset-ring-w': ['focus-line-inset'],
     },
   },
 });

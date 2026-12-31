@@ -1,10 +1,18 @@
-import { expect, request, test, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  request,
+  test,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
 import { API_BASE, apiToken } from './helpers/api';
 import { testMarker } from './helpers/factories';
 import {
   expectFocusCueDiffersFromHover,
   expectRingContrast,
+  expectVisibleFocus,
   measureRing,
   tabTo,
 } from './helpers/focus';
@@ -16,6 +24,34 @@ const SUBSCRIPTIONS = '/subscriptions';
 const PAYMENT_OBLIGATIONS = '/payment-obligations';
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
+
+// An expense of this spec's own: a list with no rows shows no search box or filters to focus.
+let api: APIRequestContext;
+let expenseId: number;
+
+test.beforeAll(async () => {
+  api = await request.newContext({
+    baseURL: API_BASE,
+    extraHTTPHeaders: { Authorization: `Bearer ${await apiToken()}` },
+  });
+  const created = await api.post('/expenses', {
+    data: {
+      date: new Date().toISOString().slice(0, 10),
+      amount: '1.00',
+      currency: 'USD',
+      notes: testMarker('focus'),
+      payment_method: 'cash',
+    },
+  });
+  expect(created.ok(), `seeding an expense failed with ${created.status()}`).toBe(true);
+  ({ id: expenseId } = (await created.json()) as { id: number });
+});
+
+test.afterAll(async () => {
+  const deleted = await api.delete(`/expenses/${expenseId}`);
+  expect(deleted.ok(), `removing the expense failed with ${deleted.status()}`).toBe(true);
+  await api.dispose();
+});
 
 /*
  * The quick-add awaits six reads and preloads five chunks before it opens anything, and a dev server
@@ -352,11 +388,11 @@ test.describe('the skip link (signed in)', () => {
 });
 
 /*
- * The default ring as the app's own controls draw it: the search field (the Input wrapper's
- * `focus-within` ring), a toolbar filter (a hand-styled outline trigger) and a dialog's Cancel (the
+ * The default focus as the app's own controls draw it: the search field (the Input wrapper's
+ * `focus-within`), a toolbar filter (a hand-styled outline trigger) and a dialog's Cancel (the
  * base Button, on the dialog surface). Each measured against its real backdrop and every token surface.
  */
-test('the default ring clears 3:1 on the app’s controls (signed in)', async ({ page }) => {
+test('the focus line clears 3:1 on the app’s controls (signed in)', async ({ page }) => {
   await page.setViewportSize(DESKTOP);
   await page.goto(EXPENSES);
 
@@ -383,11 +419,11 @@ test('the default ring clears 3:1 on the app’s controls (signed in)', async ({
 
 /*
  * One of each KIND of ✕ (packages/ui/src/lib/close-control.ts), each reached by Tab: its icon plays the
- * focus-bump, and a solid ring that clears 3:1 is painted — on the control itself, or, for a field's ✕,
+ * focus-bump, and the line (at 3:1) and glow are painted — on the control itself, or, for a field's ✕,
  * on the field it clears. `tests/unit/close-controls.test.ts` holds every ✕ in the code to one of these
  * kinds; this is where the paint is measured.
  */
-test.describe('every kind of ✕ shows a ring and a bump on keyboard focus (signed in)', () => {
+test.describe('every kind of ✕ shows a line and a bump on keyboard focus (signed in)', () => {
   async function expectCloseFocus(page: Page, control: Locator, ringOn: Locator = control) {
     await tabTo(page, control);
     expect(await control.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
@@ -395,7 +431,7 @@ test.describe('every kind of ✕ shows a ring and a bump on keyboard focus (sign
       await control.locator('svg').evaluate((element) => getComputedStyle(element).animationName),
     ).toBe('focus-bump');
     // Let the control's own transitions (a hint's opacity, a panel still sliding in) come to rest
-    // before the ring is read; one can be cancelled mid-way, so wait for none to be running.
+    // before the marks are read; one can be cancelled mid-way, so wait for none to be running.
     await expect.poll(() => ringOn.evaluate((element) => element.getAnimations().length)).toBe(0);
     expectRingContrast(await measureRing(ringOn));
   }
@@ -439,7 +475,7 @@ test.describe('every kind of ✕ shows a ring and a bump on keyboard focus (sign
     await expectCloseFocus(page, dismiss);
   });
 
-  test('field: the search box’s clear, ringed by the field', async ({ page }) => {
+  test('field: the search box’s clear, marked on the field', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto(EXPENSES);
     const search = page.locator('main [data-slot="input"]').first();
@@ -452,14 +488,9 @@ test.describe('every kind of ✕ shows a ring and a bump on keyboard focus (sign
     await expectCloseFocus(page, clear, search.locator('xpath=..'));
   });
 
-  test('chip: a selected item’s remove', async ({ page }) => {
+  test('chip: a selected item’s remove, marked on the chip', async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     const marker = testMarker('focus-chip');
-    const token = await apiToken();
-    const api = await request.newContext({
-      baseURL: API_BASE,
-      extraHTTPHeaders: { Authorization: `Bearer ${token}` },
-    });
     const created = await api.post('/investments', {
       data: { name: marker, category: 'stocks', base_currency: 'USD' },
     });
@@ -476,10 +507,226 @@ test.describe('every kind of ✕ shows a ring and a bump on keyboard focus (sign
       await page.keyboard.press('Escape');
       const remove = dialog.locator('[data-close-kind="chip"]');
       await expect(remove).toBeVisible();
-      await expectCloseFocus(page, remove);
+      await expectCloseFocus(page, remove, remove.locator('xpath=..'));
+      expect(await remove.evaluate((element) => getComputedStyle(element).boxShadow)).toBe('none');
+      // Nothing clips the glow, 3px outside the chip.
+      const clip = await remove.evaluate((element) => {
+        const chip = element.parentElement!.getBoundingClientRect();
+        let box = element.parentElement!.parentElement;
+        while (box && getComputedStyle(box).overflow !== 'hidden') box = box.parentElement;
+        const edge = box!.getBoundingClientRect();
+        return [chip.left - edge.left, chip.top - edge.top, edge.bottom - chip.bottom];
+      });
+      clip.forEach((room) => expect(room).toBeGreaterThanOrEqual(3));
+      // High contrast mode drops the glow; an outline stays.
+      await page.emulateMedia({ forcedColors: 'active' });
+      expect(
+        await remove
+          .locator('xpath=..')
+          .evaluate((element) => getComputedStyle(element).outlineStyle),
+      ).toBe('solid');
     } finally {
       await api.delete(`/investments/${id}`);
+    }
+  });
+});
+
+/*
+ * The controls that once showed nothing on keyboard focus, or only what hover shows. Each is hovered
+ * first (no mark), then focused from the keyboard (the line and the glow).
+ */
+test.describe('keyboard focus shows on the quiet controls (signed in)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    // The cookie notice covers the foot of the page, where some of these are.
+    await page.addInitScript(() => localStorage.setItem('cookie-consent-dismissed', 'true'));
+  });
+
+  test('sidebar rows, the open page’s row and Log out', async ({ page }) => {
+    await page.goto(EXPENSES);
+    const nav = page.getByTestId('sidebar-nav');
+    const row = nav.locator('a[data-sidebar][data-active="false"]').first();
+    await waitForHydration(row);
+    await expectVisibleFocus(page, row);
+    await expectVisibleFocus(page, nav.locator('a[data-sidebar][data-active="true"]').first());
+    await expectVisibleFocus(page, page.getByTestId('sidebar-logout'));
+    await expectVisibleFocus(
+      page,
+      page.getByTestId('currency-switcher').locator('button[aria-expanded]'),
+    );
+  });
+
+  test('the round toggle’s options', async ({ page }) => {
+    await page.goto('/localization');
+    const options = page.locator('main [data-slot="toggle-group-item"]');
+    await waitForHydration(options.first());
+    await expectVisibleFocus(page, options.and(page.locator('[data-state="off"]')).first());
+  });
+
+  test('the dashboard’s link cards', async ({ page }) => {
+    await page.goto('/dashboard');
+    const card = page.locator('main a:has(> [data-slot="card"])').first();
+    await waitForHydration(card);
+    await expectVisibleFocus(page, card, card.locator('[data-slot="card"]'));
+  });
+
+  test('the file drop areas', async ({ page }) => {
+    await page.goto('/data');
+    const areas = page.locator('main button:has(input[type="file"])');
+    await waitForHydration(areas.first());
+    await expect(areas).toHaveCount(2);
+    await expectVisibleFocus(page, areas.first());
+    await expectVisibleFocus(page, areas.last());
+  });
+
+  test('a sort header keeps an underline after the bump', async ({ page }) => {
+    const token = await apiToken();
+    const api = await request.newContext({
+      baseURL: API_BASE,
+      extraHTTPHeaders: { Authorization: `Bearer ${token}` },
+    });
+    const created = await api.post('/subscriptions', {
+      data: {
+        name: testMarker('focus-sort-header'),
+        amount: '9.99',
+        currency: 'USD',
+        billing_cycle: 'monthly',
+        next_billing_date: new Date().toISOString().slice(0, 10),
+      },
+    });
+    expect(created.ok(), `seeding a subscription failed with ${created.status()}`).toBe(true);
+    const { id } = (await created.json()) as { id: number };
+    try {
+      await page.goto(SUBSCRIPTIONS);
+      const header = page.locator('main th button').first();
+      await waitForHydration(header);
+      const look = async () => {
+        await header.evaluate((element) =>
+          Promise.all(
+            element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+          ),
+        );
+        return header.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return { underline: style.textDecorationColor, text: style.color };
+        });
+      };
+      await header.hover();
+      const hovered = await look();
+      expect(hovered.underline).not.toBe(hovered.text);
+      await page.mouse.move(0, 0);
+      await page.keyboard.press('Shift');
+      await header.focus();
+      const focused = await look();
+      expect(focused.underline).toBe(focused.text);
+    } finally {
+      await api.delete(`/subscriptions/${id}`);
       await api.dispose();
     }
+  });
+
+  test('a disclosure', async ({ page }) => {
+    await page.goto('/integrations');
+    const disclosure = page
+      .locator('main button[aria-controls][aria-expanded]:not([aria-haspopup])')
+      .first();
+    await waitForHydration(disclosure);
+    await expectVisibleFocus(page, disclosure);
+  });
+});
+
+test.describe('a field in error still shows focus (signed in)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+  });
+
+  // The border colour and whether a glow is painted, once any transition has finished.
+  const look = async (field: Locator) => {
+    await field.evaluate((element) =>
+      Promise.all(element.getAnimations().map((animation) => animation.finished)),
+    );
+    return field.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { border: style.borderTopColor, glow: / 3px(?!\d)/.test(style.boxShadow) };
+    });
+  };
+
+  test('the text area turns red, and red with a glow when focused', async ({ page }) => {
+    await page.goto(EXPENSES);
+    await page.getByTestId('sidebar-nav').waitFor();
+    const support = page.getByRole('button', { name: /^(Support|Soporte)$/ });
+    await waitForHydration(support);
+    await support.click();
+    await page.getByRole('button', { name: /^(Send feedback|Enviar comentarios)$/i }).click();
+    const dialog = page.getByRole('dialog');
+    const field = dialog.locator('textarea');
+    await expect(field).toBeVisible();
+    await dialog.locator('[data-slot="dialog-close"]').focus();
+    const valid = await look(field);
+    await dialog.locator('[data-slot="dialog-footer"] button').last().click();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await dialog.locator('[data-slot="dialog-close"]').focus();
+    const atRest = await look(field);
+    expect(atRest.border).not.toBe(valid.border);
+    expect(atRest.glow).toBe(false);
+    await field.focus();
+    expect(await look(field)).toEqual({ border: atRest.border, glow: true });
+  });
+
+  test('a form dropdown keeps its red border and gains a glow', async ({ page }) => {
+    await page.goto('/investments');
+    const add = page.getByTestId('entity-list-add');
+    await waitForHydration(add);
+    await add.click();
+    await page.getByRole('dialog').locator('[data-slot="dialog-footer"] button').last().click();
+    const field = page.getByRole('dialog').locator('button[role="combobox"][aria-invalid="true"]');
+    await expect(field.first()).toBeVisible();
+    await page.getByRole('dialog').locator('[data-slot="dialog-close"]').focus();
+    const atRest = await look(field.first());
+    expect(atRest.glow).toBe(false);
+    await page.keyboard.press('Shift');
+    await field.first().focus();
+    expect(await look(field.first())).toEqual({ border: atRest.border, glow: true });
+  });
+});
+
+test.describe('the calendar’s focused day (signed in)', () => {
+  test('opens on the chosen day, and looks the same pressed as tabbed to', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto(EXPENSES);
+    const add = page.getByTestId('entity-list-add');
+    await waitForHydration(add);
+    await add.click();
+    const trigger = page
+      .getByRole('dialog')
+      .locator('button[aria-haspopup="dialog"]:not([role="combobox"])')
+      .first();
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    // The form starts on today. Then a day of another month, which is where it opens next.
+    await expect(page.locator('.rdp-today button')).toBeFocused();
+    await page.locator('.rdp-button_previous').click();
+    const tenth = page.locator('td[data-day$="-10"]:not([data-outside]) button');
+    const picked = await tenth.locator('xpath=..').getAttribute('data-day');
+    await tenth.click();
+    // Gone, not only closing: reopened mid-exit it would be the same calendar, still on its way out.
+    await expect(page.locator('.rdp-root')).toHaveCount(0);
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const day = page.locator(`td[data-day="${picked}"] button`);
+    await expect(day).toBeFocused();
+
+    await page.keyboard.press('ArrowLeft');
+    const other = page.locator('td[data-focused="true"] button');
+    await expect(other).toBeFocused();
+    const byKeyboard = await measureRing(other);
+    expectRingContrast(byKeyboard);
+    const box = await day.boundingBox();
+    await page.mouse.move(box!.x + 5, box!.y + 5);
+    // Pressed and not released, since releasing picks the day and closes the calendar.
+    await page.mouse.down();
+    await expect(day).toBeFocused();
+    expect(await measureRing(day)).toEqual(byKeyboard);
+    await page.mouse.up();
   });
 });

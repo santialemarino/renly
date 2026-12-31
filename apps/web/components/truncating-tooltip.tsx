@@ -118,10 +118,7 @@ export function TruncatingTooltip({ text, className, side = 'top' }: TruncatingT
           tabIndex={focused || (truncated && !nested) ? 0 : undefined}
           aria-describedby={undefined}
           data-truncating-tooltip=""
-          className={cn(
-            'truncate rounded-xs outline-none focus-visible:ring-3 focus-visible:ring-ring',
-            className,
-          )}
+          className={cn('truncate rounded-xs outline-none focus-visible:focus-line', className)}
         >
           {text}
         </span>

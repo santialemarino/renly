@@ -6,7 +6,14 @@ import { CalendarDays } from 'lucide-react';
 import { useLocale } from 'next-intl';
 import type { Matcher } from 'react-day-picker';
 
-import { Button, Calendar, Popover, PopoverContent, PopoverTrigger } from '@repo/ui/components';
+import {
+  Button,
+  Calendar,
+  focusCalendarDay,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@repo/ui/components';
 import { cn } from '@repo/ui/lib';
 import { getDateFnsLocale } from '@/lib/i18n/locales';
 
@@ -91,13 +98,7 @@ const DatePickerInput = forwardRef<HTMLButtonElement, DatePickerInputProps>(
               'text-paragraph-sm font-normal',
               'transition-[border-color,box-shadow] duration-200 ease-in-out',
               surface ? 'bg-background' : 'bg-input',
-              // Default state: regular border, hover hint, brand ring on focus-visible.
               'border-border hover:border-border-3',
-              'focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring',
-              // Aria-invalid: red border, no ring (override Button's built-in aria-invalid:ring-3).
-              'aria-invalid:border-destructive aria-invalid:ring-0',
-              // Aria-invalid + focus-visible: red ring restored (compound variant wins via specificity).
-              'aria-invalid:focus-visible:border-destructive aria-invalid:focus-visible:ring-3 aria-invalid:focus-visible:ring-destructive/30',
               !isValidDate && 'text-muted-foreground',
               className,
             )}
@@ -108,10 +109,11 @@ const DatePickerInput = forwardRef<HTMLButtonElement, DatePickerInputProps>(
               : placeholder}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto" align="start">
+        <PopoverContent className="w-auto" align="start" onOpenAutoFocus={focusCalendarDay}>
           <Calendar
             brand
             mode="single"
+            defaultMonth={isValidDate ? date : undefined}
             selected={isValidDate ? date : undefined}
             onSelect={handleSelect}
             locale={dateFnsLocale}

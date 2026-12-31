@@ -49,7 +49,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           'transition-[border-color,box-shadow] duration-200 ease-in-out',
           brand
             ? 'focus-within:border-brand-interactive focus-within:ring-[3px] focus-within:ring-brand-interactive/30'
-            : 'focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring',
+            : 'focus-within:border-ring focus-within:ring-3 focus-within:ring-ring-glow',
           hasError &&
             'border-destructive focus-within:border-destructive focus-within:ring-destructive/30',
           containerClassName,
