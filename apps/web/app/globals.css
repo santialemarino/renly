@@ -184,7 +184,8 @@
 
 .shepherd-cancel-icon:hover,
 .shepherd-cancel-icon:focus-visible,
-.shepherd-has-title .shepherd-content .shepherd-cancel-icon:hover {
+.shepherd-has-title .shepherd-content .shepherd-cancel-icon:hover,
+.shepherd-has-title .shepherd-content .shepherd-cancel-icon:focus-visible {
   outline: none;
   color: var(--foreground);
 }
