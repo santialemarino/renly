@@ -9,7 +9,7 @@ import {
 
 import { API_BASE, apiToken } from './helpers/api';
 import { testMarker } from './helpers/factories';
-import { expectVisibleFocusLine, tabTo } from './helpers/focus';
+import { expectVisibleFocus, tabTo } from './helpers/focus';
 import { waitForHydration } from './helpers/hydration';
 
 /*
@@ -71,20 +71,24 @@ async function holdNavigation(page: Page, param: string) {
   return { release, seen: () => seen };
 }
 
-// Records where the fill's left edge is on every frame, from now on.
-async function recordFill(group: Locator) {
-  await group.evaluate((element) => {
+// Records where a sliding part's left edge is on every frame, from now on.
+async function recordLefts(group: Locator, part: string) {
+  await group.evaluate((element, testId) => {
     const lefts: number[] = [];
-    (window as unknown as { fillLefts: number[] }).fillLefts = lefts;
+    ((window as unknown as { lefts: Record<string, number[]> }).lefts ??= {})[testId] = lefts;
     const sample = () => {
-      const fill = element.querySelector('[data-testid="sliding-fill"]');
-      if (fill) lefts.push(Math.round(fill.getBoundingClientRect().left * 10) / 10);
+      const found = element.querySelector(`[data-testid="${testId}"]`);
+      if (found) lefts.push(Math.round(found.getBoundingClientRect().left * 10) / 10);
       requestAnimationFrame(sample);
     };
     sample();
-  });
+  }, part);
   return () =>
-    group.evaluate(() => (window as unknown as { fillLefts: number[] }).fillLefts.slice());
+    group.evaluate(
+      (_, testId) =>
+        (window as unknown as { lefts: Record<string, number[]> }).lefts[testId]!.slice(),
+      part,
+    );
 }
 
 const strictlyBetween = (values: number[], a: number, b: number) =>
@@ -125,7 +129,7 @@ test.describe('the sliding fill (signed in)', () => {
       expect(Math.abs(goal.x - start.x)).toBeGreaterThan(10);
 
       const navigation = await holdNavigation(page, param);
-      const lefts = await recordFill(group);
+      const lefts = await recordLefts(group, 'sliding-fill');
       await picked.click();
       // In place on the picked option while the page is still held.
       await expect.poll(async () => (await box(fill)).x).toBeCloseTo(goal.x, 0);
@@ -178,7 +182,9 @@ test.describe('the sliding fill (signed in)', () => {
   });
 
   for (const [name, route, selector, param] of URL_CONTROLS) {
-    test(`${name}: options never touch, and focus paints nothing outside one`, async ({ page }) => {
+    test(`${name}: focus outlines the control, and nothing is drawn over the next option`, async ({
+      page,
+    }) => {
       await page.goto(route);
       const group = page.locator(selector).first();
       const options = group.getByRole('radio');
@@ -190,36 +196,45 @@ test.describe('the sliding fill (signed in)', () => {
         expect(option.x - before.x - before.width).toBeGreaterThan(1.9);
       });
 
-      await expectVisibleFocusLine(page, group.locator('[data-state="off"]').first());
-      await page.keyboard.press('Shift');
+      const highlight = group.getByTestId('sliding-highlight');
       for (const option of await options.all()) {
-        await option.focus();
-        expect(await option.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
-        await option.evaluate((element) =>
-          Promise.all(
-            element.getAnimations({ subtree: true }).map((animation) => animation.finished),
-          ),
+        await expectVisibleFocus(page, option, group);
+        // The highlight is where the focus is, shown, and under the fill when that is the picked one.
+        await expect
+          .poll(async () => (await box(highlight)).x)
+          .toBeCloseTo((await box(option)).x, 0);
+        await expect(highlight.locator('span')).toHaveCSS('opacity', '1');
+        const marks = await option.evaluate((element) =>
+          [element, ...element.querySelectorAll('*')]
+            .map((node) => getComputedStyle(node))
+            .filter(
+              ({ boxShadow, outlineStyle }) =>
+                outlineStyle !== 'none' || /[1-9][\d.]*px/.test(boxShadow),
+            ),
         );
-        const { inside, outside } = await option.evaluate((element) => {
-          const marks = { inside: 0, outside: 0 };
-          for (const node of [element, ...element.querySelectorAll('*')]) {
-            const { boxShadow, outlineStyle, outlineWidth, outlineOffset } = getComputedStyle(node);
-            boxShadow
-              .split(/,(?![^(]*\))/)
-              .filter((shadow) => /[1-9][\d.]*px/.test(shadow))
-              .forEach((shadow) => (marks[shadow.includes('inset') ? 'inside' : 'outside'] += 1));
-            if (outlineStyle === 'none') continue;
-            const reach = parseFloat(outlineWidth) + parseFloat(outlineOffset);
-            marks[reach <= 0 ? 'inside' : 'outside'] += 1;
-          }
-          const { borderTopColor, borderTopWidth } = getComputedStyle(element);
-          if (parseFloat(borderTopWidth) > 0 && borderTopColor !== 'rgba(0, 0, 0, 0)')
-            marks.inside += 1;
-          return marks;
-        });
-        expect(inside).toBeGreaterThan(0);
-        expect(outside).toBe(0);
+        expect(marks).toHaveLength(0);
+        await option.evaluate((element) => (element as HTMLElement).blur());
+        await expect(highlight.locator('span')).toHaveCSS('opacity', '0');
       }
+    });
+
+    test(`${name}: the highlight slides with the arrows and the fill stays`, async ({ page }) => {
+      await page.goto(route);
+      const group = page.locator(selector).first();
+      const options = group.getByRole('radio');
+      await waitForHydration(options.first());
+      await tabTo(page, group.getByRole('radio', { checked: true }));
+      await page.keyboard.press('Home');
+      const highlight = group.getByTestId('sliding-highlight');
+      const [start, goal] = [await box(options.first()), await box(options.nth(1))];
+      await expect.poll(async () => (await box(highlight)).x).toBeCloseTo(start.x, 0);
+
+      const fills = await recordLefts(group, 'sliding-fill');
+      const lefts = await recordLefts(group, 'sliding-highlight');
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(async () => (await box(highlight)).x).toBeCloseTo(goal.x, 0);
+      expect(strictlyBetween(await lefts(), start.x, goal.x).length).toBeGreaterThan(1);
+      expect(new Set(await fills()).size).toBe(1);
     });
 
     test(`${name}: one Tab stop, arrows move and Enter picks`, async ({ page }) => {
@@ -305,7 +320,7 @@ test.describe('the sliding fill (signed in)', () => {
       const start = await box(fillIn(group));
       const target = group.locator('[data-state="off"]').first();
       const goal = await box(target);
-      const lefts = await recordFill(group);
+      const lefts = await recordLefts(group, 'sliding-fill');
       await target.click();
       await expect.poll(async () => (await box(fillIn(group))).x).toBeCloseTo(goal.x, 0);
       await page.waitForTimeout(300);
