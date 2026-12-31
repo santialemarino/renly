@@ -32,6 +32,7 @@ from app.models.shared_expense import SharedExpense, SharedExpenseSplit
 from app.models.shared_income import IncomeDestination, SharedIncome, SharedIncomeSplit
 from app.models.snapshot import InvestmentSnapshot
 from app.models.subscription import Subscription
+from app.models.task import Task, TaskRepeatFrom, TaskRepeatMonthBy, TaskRepeatUnit
 from app.models.transaction import Transaction, TransactionType
 from app.models.transfer import Transfer
 from app.models.user import User
@@ -98,6 +99,10 @@ __all__ = [
     "SharedIncomeSplit",
     "SplitMethod",
     "Subscription",
+    "Task",
+    "TaskRepeatFrom",
+    "TaskRepeatMonthBy",
+    "TaskRepeatUnit",
     "Transaction",
     "TransactionType",
     "Transfer",

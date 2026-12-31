@@ -59,6 +59,7 @@ _OWNER_MATCH_TABLES = (
     "notification_preferences",
     "push_subscriptions",
     "notes",
+    "tasks",
 )
 
 # The group tables, whose policy is the membership EXISTS-join through app_is_group_member() rather
@@ -146,6 +147,9 @@ async def seeded():
             note = (
                 await s.execute(text("INSERT INTO notes (user_id, client_id, body) VALUES (:u, gen_random_uuid(), 'note') RETURNING id"), {"u": uid})
             ).scalar_one()
+            task = (
+                await s.execute(text("INSERT INTO tasks (user_id, client_id, title) VALUES (:u, gen_random_uuid(), 'task') RETURNING id"), {"u": uid})
+            ).scalar_one()
             notification = (
                 await s.execute(
                     text("INSERT INTO notifications (user_id, event, payload) VALUES (:u, 'member_joined', '{}'::jsonb) RETURNING id"),
@@ -182,6 +186,7 @@ async def seeded():
             ids[key] = {
                 "user": uid,
                 "note": note,
+                "task": task,
                 "notification": notification,
                 "investment": inv,
                 "card": card,
@@ -277,43 +282,45 @@ async def test_with_check_blocks_cross_user_insert(seeded):
             await s.commit()
 
 
-# A note is reachable by its owner alone, verb by verb: another user's note cannot be read, edited or
+# A note or a task is reachable by its owner alone, verb by verb: another user's cannot be read, edited or
 # deleted even by primary key, and nobody can write one into somebody else's list or hand theirs over.
-class TestANoteBelongsToItsOwnerAlone:
+@pytest.mark.parametrize(("table", "row", "column"), [("notes", "note", "body"), ("tasks", "task", "title")], ids=["notes", "tasks"])
+class TestANoteOrTaskBelongsToItsOwnerAlone:
     @pytest.mark.asyncio
-    async def test_the_owner_reads_edits_and_deletes_their_own(self, seeded):
+    async def test_the_owner_reads_edits_and_deletes_their_own(self, seeded, table, row, column):
         a = seeded["ids"]["a"]
         async with seeded["sessionmaker"]() as s:
             set_session_user(s, a["user"])
-            assert (await s.execute(text("SELECT id FROM notes"))).scalars().all() == [a["note"]]
-            assert (await s.execute(text("UPDATE notes SET body = 'edited', done_at = NOW()"))).rowcount == 1
-            assert (await s.execute(text("DELETE FROM notes"))).rowcount == 1
+            assert (await s.execute(text(f"SELECT id FROM {table}"))).scalars().all() == [a[row]]
+            assert (await s.execute(text(f"UPDATE {table} SET {column} = 'edited', done_at = NOW()"))).rowcount == 1
+            assert (await s.execute(text(f"DELETE FROM {table}"))).rowcount == 1
             await s.rollback()
 
     @pytest.mark.asyncio
-    async def test_somebody_elses_is_untouchable(self, seeded):
+    async def test_somebody_elses_is_untouchable(self, seeded, table, row, column):
         a, b = seeded["ids"]["a"], seeded["ids"]["b"]
         async with seeded["sessionmaker"]() as s:
             set_session_user(s, a["user"])
-            assert (await s.execute(text("SELECT count(*) FROM notes WHERE id = :i"), {"i": b["note"]})).scalar_one() == 0
-            assert (await s.execute(text("UPDATE notes SET body = 'evil' WHERE id = :i"), {"i": b["note"]})).rowcount == 0
-            assert (await s.execute(text("DELETE FROM notes WHERE id = :i"), {"i": b["note"]})).rowcount == 0
+            assert (await s.execute(text(f"SELECT count(*) FROM {table} WHERE id = :i"), {"i": b[row]})).scalar_one() == 0
+            assert (await s.execute(text(f"UPDATE {table} SET {column} = 'evil' WHERE id = :i"), {"i": b[row]})).rowcount == 0
+            assert (await s.execute(text(f"DELETE FROM {table} WHERE id = :i"), {"i": b[row]})).rowcount == 0
             await s.rollback()
 
     @pytest.mark.parametrize(
         "statement",
         [
-            "INSERT INTO notes (user_id, client_id, body) VALUES (:b, gen_random_uuid(), 'evil')",
-            "UPDATE notes SET user_id = :b",
+            "INSERT INTO {table} (user_id, client_id, {column}) VALUES (:b, gen_random_uuid(), 'evil')",
+            "UPDATE {table} SET user_id = :b",
         ],
+        ids=["insert", "update"],
     )
     @pytest.mark.asyncio
-    async def test_none_can_be_written_for_somebody_else(self, seeded, statement):
+    async def test_none_can_be_written_for_somebody_else(self, seeded, table, row, column, statement):
         a, b = seeded["ids"]["a"], seeded["ids"]["b"]
         async with seeded["sessionmaker"]() as s:
             set_session_user(s, a["user"])
             with pytest.raises(DBAPIError, match="row-level security"):
-                await s.execute(text(statement), {"b": b["user"]})
+                await s.execute(text(statement.format(table=table, column=column)), {"b": b["user"]})
 
 
 # The per-transaction GUC must survive a mid-request COMMIT: services commit and then refresh/read,
