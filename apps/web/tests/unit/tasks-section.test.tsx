@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { TaskRow } from '@/app/(protected)/tasks/_components/task-row';
 import { TasksSection } from '@/app/(protected)/tasks/_components/tasks-section';
 import type { Task } from '@/lib/api/tasks';
 import { todayInTimezone } from '@/lib/utils/dates';
@@ -219,6 +220,14 @@ describe('"Move to today"', () => {
     expect(actions.moveTask).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps a move still being written through a fresh list', async () => {
+    hold('moveTask');
+    const view = render(page(TASKS));
+    await click(inRow(1, 'task-move'));
+    view.rerender(page([...TASKS]));
+    expect(sectionOf(1)).toBe('today');
+  });
+
   it('goes by the fresh list once it is read', async () => {
     const view = render(page(TASKS));
     await click(inRow(1, 'task-move'));
@@ -229,6 +238,39 @@ describe('"Move to today"', () => {
 });
 
 describe('ticking', () => {
+  // Filled in, as a done task shows it.
+  const isTicked = (id: number) =>
+    inRow(id, 'task-tick').firstElementChild!.classList.contains('bg-brand');
+
+  it.each([
+    ['stays on while the row closes up', false, true],
+    ['goes off when the row has to come back', true, false],
+  ])('the tick %s', async (_, cameBack, ticked) => {
+    render(
+      <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+        <TaskRow task={task(1, null)} day={null} onTick={async () => cameBack} onDelete={vi.fn()} />
+      </NextIntlClientProvider>,
+    );
+    expect(isTicked(1)).toBe(false);
+    await click(inRow(1, 'task-tick'));
+    expect(isTicked(1)).toBe(ticked);
+  });
+
+  it('keeps the tick on through a double click, and takes it off if it fails', async () => {
+    motionMock.slow = true;
+    const answer = hold('markTaskDone');
+    render(page([task(1, null), task(2, null)]));
+    const button = inRow(1, 'task-tick');
+    await act(async () => {
+      button.click();
+      button.click();
+    });
+    expect(isTicked(1)).toBe(true);
+    expect(actions.markTaskDone).toHaveBeenCalledTimes(1);
+    await answer('failed');
+    expect(isTicked(1)).toBe(false);
+  });
+
   it('takes the task and its empty section off at once, and brings both back if it fails', async () => {
     const answer = hold('markTaskDone');
     render(page([task(1, '2020-01-01'), task(2, null)]));

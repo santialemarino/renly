@@ -148,10 +148,11 @@ export function TasksSection({
     return name === 'earlier' ? fmt.date(dueOn, DAY_FORMAT) : null;
   }
 
-  async function handleTick({ id, repeat }: Task) {
+  // Answers whether the task had to come back.
+  async function handleTick({ id, repeat }: Task): Promise<boolean> {
     const copy = tab === 'done' ? 'putBack' : 'done';
     const result = await leave(id, () => (tab === 'done' ? putTaskBack(id) : markTaskDone(id)));
-    if (result === null) return;
+    if (result === null) return false;
     if (result === 'failed') {
       toast.error(t(`${copy}.error`));
     } else if (result === 'gone') {
@@ -161,6 +162,7 @@ export function TasksSection({
       toast.success(t(stopped ? 'putBack.once' : `${copy}.success`), { id: 'task-moved' });
     }
     refresh();
+    return result === 'failed';
   }
 
   function setMove(id: number, move: { day: string; written: boolean } | null) {

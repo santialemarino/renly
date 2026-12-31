@@ -13,8 +13,8 @@ interface TaskRowProps {
   task: Task;
   // The day it is for, where the section doesn't say it.
   day: string | null;
-  // Done, or put back. Settles once it is written.
-  onTick: () => Promise<void>;
+  // Done, or put back. Answers whether the row had to come back.
+  onTick: () => Promise<boolean>;
   // Only for a task whose day went by.
   onMoveToToday?: () => void;
   // Only for a task to do.
@@ -25,15 +25,14 @@ interface TaskRowProps {
 // One task: the tick, its text, its day where that is not said above, and what can be done with it.
 export function TaskRow({ task, day, onTick, onMoveToToday, onEdit, onDelete }: TaskRowProps) {
   const t = useTranslations('tasks');
-  // The tick answers the press, on a row already leaving. Off again if the row had to come back.
+  // The tick answers the press, on a row already leaving. Off again only if the row had to come back.
   const [ticking, setTicking] = useState(false);
 
   const isDone = task.doneAt !== null;
 
   async function handleTick() {
     setTicking(true);
-    await onTick();
-    setTicking(false);
+    if (await onTick()) setTicking(false);
   }
 
   return (
