@@ -1,6 +1,6 @@
 import asyncio
 import os
-from datetime import date
+from datetime import date, datetime
 from uuid import uuid4
 
 import httpx
@@ -103,7 +103,7 @@ class TestASaveIsStoredOnce:
     async def test_the_same_save_again_returns_the_same_task_unchanged(self, api):
         client_id = uuid4()
         first = await _saved(api, "call the bank", client_id=client_id, due_on="2026-07-06")
-        fields = {"client_id": str(client_id), "title": "call the bank", "due_on": "2026-07-06", "done_at": None}
+        fields = {"client_id": str(client_id), "title": "call the bank", "due_on": "2026-07-06", "done_at": None, "repeat": None}
         assert first == {**fields, "id": first["id"], "created_at": first["created_at"], "updated_at": first["updated_at"]}
         assert await _saved(api, "call the bank", client_id=client_id, due_on="2026-07-06") == first
         assert await _listed(api) == ([first["id"]], 1)
@@ -113,7 +113,7 @@ class TestASaveIsStoredOnce:
         client_id = uuid4()
         first = await _saved(api, "call the bank", client_id=client_id)
         done = (await _call(api, "POST", f"/tasks/{first['id']}/done")).json()
-        assert done["done_at"] is not None
+        assert done["done_at"] is not None and done.pop("next") is None
         assert await _saved(api, "call the school", client_id=client_id, due_on="2026-07-06") == done
         assert await _listed(api, done=True) == ([first["id"]], 1)
 
@@ -122,7 +122,7 @@ class TestASaveIsStoredOnce:
     async def test_a_late_attempt_does_not_undo_an_edit(self, api):
         client_id = uuid4()
         first = await _saved(api, "call the bank", client_id=client_id)
-        edit = {"title": "call the school", "due_on": "2026-07-06"}
+        edit = {"title": "call the school", "due_on": "2026-07-06", "repeat": None}
         edited = (await _call(api, "PUT", f"/tasks/{first['id']}", json=edit)).json()
         assert await _saved(api, "call the bank", client_id=client_id) == edited
         assert (edited["title"], edited["due_on"]) == ("call the school", "2026-07-06")
@@ -236,18 +236,18 @@ class TestEditMoveAndDelete:
         task = await _saved(api, "before", due_on="2026-07-06")
         done = (await _call(api, "POST", f"/tasks/{task['id']}/done")).json()
         for due_on in ("2026-07-07", None):
-            edited = (await _call(api, "PUT", f"/tasks/{task['id']}", json={"title": " after\nall ", "due_on": due_on})).json()
-            assert edited == {**done, "title": "after all", "due_on": due_on, "updated_at": edited["updated_at"]}
+            edited = (await _call(api, "PUT", f"/tasks/{task['id']}", json={"title": " after\nall ", "due_on": due_on, "repeat": None})).json()
+            assert edited == {**task, "done_at": done["done_at"], "title": "after all", "due_on": due_on, "updated_at": edited["updated_at"]}
 
     @pytest.mark.asyncio
     async def test_a_move_changes_the_day_alone(self, api):
         task = await _saved(api, "before", due_on="2026-07-06")
-        edited = (await _call(api, "PUT", f"/tasks/{task['id']}", json={"title": "edited elsewhere", "due_on": "2026-07-06"})).json()
+        edited = (await _call(api, "PUT", f"/tasks/{task['id']}", json={"title": "edited elsewhere", "due_on": "2026-07-06", "repeat": None})).json()
         for due_on in ("2026-07-07", None):
             moved = (await _call(api, "PUT", f"/tasks/{task['id']}/day", json={"due_on": due_on})).json()
             assert moved == {**edited, "due_on": due_on, "updated_at": moved["updated_at"]}
 
-    @pytest.mark.parametrize(("suffix", "body"), [("", {"title": "after"}), ("/day", {})], ids=["edit", "move"])
+    @pytest.mark.parametrize(("suffix", "body"), [("", {"title": "after", "repeat": None}), ("/day", {})], ids=["edit", "move"])
     @pytest.mark.asyncio
     async def test_leaving_the_day_out_is_refused_and_does_not_clear_it(self, api, suffix, body):
         task = await _saved(api, "before", due_on="2026-07-06")
@@ -273,7 +273,8 @@ class TestSomebodyElses:
         theirs = await _saved(api, "theirs", user="b")
         if suffix == "/put-back":
             theirs = (await _call(api, "POST", f"/tasks/{theirs['id']}/done", user="b")).json()
-        kwargs = {"json": {"title": "evil", "due_on": "2026-07-06"}} if method == "PUT" else {}
+            del theirs["next"]
+        kwargs = {"json": {"title": "evil", "due_on": "2026-07-06", "repeat": None}} if method == "PUT" else {}
         answers = [await _call(api, method, f"/tasks/{task_id}{suffix}", **kwargs) for task_id in (theirs["id"], _MISSING_ID)]
         assert [(r.status_code, r.json()) for r in answers] == [(404, {"detail": "Task not found", "code": "not_found"})] * 2
         page = (await _call(api, "GET", user="b", params={"done": suffix == "/put-back"})).json()
@@ -288,8 +289,9 @@ class TestSomebodyElses:
         await _call(api, "POST", f"/tasks/{done['id']}/done", user="b")
         async with api["admin"]() as s:
             await task_repository.update_details(s, to_do["id"], a, title="evil", due_on=None)
+            await task_repository.update_with_repeat(s, to_do["id"], a, title="evil", due_on=None, repeat=None, series=None)
             await task_repository.update_day(s, to_do["id"], a, date(2026, 7, 6))
-            await task_repository.mark_done(s, to_do["id"], a)
+            await task_repository.mark_done(s, to_do["id"], a, datetime(2026, 7, 6))
             await task_repository.put_back(s, done["id"], a)
             await s.commit()
             rows = (await s.execute(text("SELECT title, due_on, done_at IS NULL FROM tasks WHERE user_id = :b ORDER BY id"), {"b": b})).all()
@@ -307,7 +309,7 @@ class TestWhoMayCall:
         headers = {"Authorization": f"Bearer {raw_key}"}
         # The key itself works, on an endpoint that takes one.
         assert (await api["client"].get("/settings", headers=headers)).status_code == 200
-        body = {"client_id": str(uuid4()), "title": "x", "due_on": None}
+        body = {"client_id": str(uuid4()), "title": "x", "due_on": None, "repeat": None}
         refused = await api["client"].request(method, path, headers=headers, json=body)
         assert (refused.status_code, refused.json()["code"]) == (401, "invalid_auth_token")
 
@@ -318,7 +320,7 @@ async def test_a_title_the_table_cannot_hold_is_a_validation_error(api, title):
     task = await _saved(api)
     responses = [
         await _call(api, "POST", json={"client_id": str(uuid4()), "title": title}),
-        await _call(api, "PUT", f"/tasks/{task['id']}", json={"title": title, "due_on": None}),
+        await _call(api, "PUT", f"/tasks/{task['id']}", json={"title": title, "due_on": None, "repeat": None}),
     ]
     assert [(r.status_code, r.json()["code"]) for r in responses] == [(422, "validation_error")] * 2
     assert await _listed(api) == ([task["id"]], 1)

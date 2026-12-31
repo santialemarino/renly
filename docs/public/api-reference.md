@@ -1145,20 +1145,41 @@ What you have to do, on a day or on no day in particular. A task is to do until 
 | Method   | Path                   | Description                                                                                                                                                             |
 | -------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET`    | `/tasks`               | One page of your tasks. By default the ones to do, by day, with no day last and the oldest first inside a day; with `done=true` the done ones, the last one done first. |
-| `POST`   | `/tasks`               | Save a task. Body: `client_id`, `title`, and optionally `due_on`. Returns `201` with the task.                                                                          |
-| `PUT`    | `/tasks/{id}`          | Replace the title and the day. Body: `title`, `due_on`, both required.                                                                                                  |
+| `POST`   | `/tasks`               | Save a task. Body: `client_id`, `title`, and optionally `due_on` and `repeat`. Returns `201` with the task.                                                             |
+| `PUT`    | `/tasks/{id}`          | Replace the title, the day and how it repeats. Body: `title`, `due_on`, `repeat`, all required.                                                                         |
 | `PUT`    | `/tasks/{id}/day`      | Move a task to another day, leaving its title as it is. Body: `due_on`, required.                                                                                       |
-| `DELETE` | `/tasks/{id}`          | Delete a task for good. Returns `204`.                                                                                                                                  |
-| `POST`   | `/tasks/{id}/done`     | Mark a task done. Idempotent: one already done keeps its first `done_at`.                                                                                               |
+| `DELETE` | `/tasks/{id}`          | Delete a task for good. Of a repeating one, only this time by default; with `scope=all`, this and all the next ones. Returns `204`.                                     |
+| `POST`   | `/tasks/{id}/done`     | Mark a task done, and add the next time of a repeating one. Returns the task with `next`. Idempotent: one already done keeps its first `done_at`.                       |
 | `POST`   | `/tasks/{id}/put-back` | Make a done task to do again, clearing `done_at`. Idempotent.                                                                                                           |
 
 **Title:** one line of 1 to 500 characters. Whitespace around it is trimmed, and each line break inside it becomes a space, so pasted text keeps its words; the length is measured after that. A title that is blank or too long, or that carries a NUL character, is a `422`.
 
-**Day:** `due_on` is a date (`YYYY-MM-DD`), past or future, or `null` for no day. The two `PUT`s refuse a body without it with a `422`, so leaving it out never clears the day.
+**Day:** `due_on` is a date (`YYYY-MM-DD`), past or future, or `null` for no day. The two `PUT`s refuse a body without it with a `422`, so leaving it out never clears the day. `PUT /tasks/{id}` asks for `repeat` in the same way.
 
-**Retrying a save:** `client_id` works as it does for [notes](#notes): a UUID you generate for one exact task and send again on every retry of it. Saving under one you already used returns the task already saved, as it is now, whatever title and day the request carries.
+**Repeating:** `repeat` is `null` for a one-off, or:
 
-**Response fields:** `id`, `client_id`, `title`, `due_on` (null for no day), `done_at` (null while to do), `created_at`, `updated_at`. An id that isn't yours answers `404`, the same as one that doesn't exist.
+| Field      | Description                                                                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `every`    | How many units between one time and the next, 1 to 999.                                                                                                                                                                              |
+| `unit`     | `day`, `week`, `month` or `year`.                                                                                                                                                                                                    |
+| `weekdays` | Weekdays from 1 (Monday) to 7 (Sunday), each once. Required by a weekly rule counted from the planned day, refused by any other.                                                                                                     |
+| `month_by` | `day` for the same day number, `weekday` for the same weekday of the month ("first Monday"; a fifth one means the last). Required by a monthly rule, refused by any other; a rule counted from the day it was done takes only `day`. |
+| `from`     | What the next time is counted from: `due`, the planned day (the default), or `done`, the day it was done.                                                                                                                            |
+| `until`    | The last day it may fall on. Not together with `times`.                                                                                                                                                                              |
+| `times`    | How many times in all, 1 to 999, the first included. Not together with `until`; with neither, it never ends.                                                                                                                         |
+
+Responses add `position` (which of the `times` this one is, from 1; null without `times`) and `next_on` (the day of the next time if this one were done today; null when it is the last, or done). A half rule, or one mixing parts that don't go together, is a `422`.
+
+- **It needs a day.** Saved with `due_on` null, it gets today in your timezone. Moving one to no day with `PUT /tasks/{id}/day` is a `422` (`task_repeat_needs_day`).
+- **The next day** is the first one of the pattern after both the day of the pattern this time stands for and today, so missed times never pile up. Moving a time does not change the day it stands for: a Monday brought forward to Friday is followed by the next Monday, not by the same one. In a month without its day number it falls on the last day, and goes back to its own day after it. Counted from `done`, it is that long after the day it was done.
+- **Editing:** another title or day, with the same `repeat` sent back, changes only this time. Other settings start the pattern again from the task's day and the count from 1; an `until` before that day is a `422` (`task_repeat_ends_before_start`). The settings of a done task can't be changed: `409` (`task_repeat_locked`).
+- **Done** returns the task with `next`, the task to do that followed it, or null for a one-off or the last time. However many times it is sent, one next task is created.
+- **Put back** removes the next task if it is still to do and unchanged, and this one repeats again. Otherwise the series went on without it, and it comes back as a one-off, with `repeat` null.
+- **Delete** with `scope=this` (the default) puts the next time in its place, unless it was the last; the time skipped still counts towards `times`. With `scope=all` nothing follows. The done ones are kept either way, and deleting a done one deletes only it.
+
+**Retrying a save:** `client_id` works as it does for [notes](#notes): a UUID you generate for one exact task and send again on every retry of it. Saving under one you already used returns the task already saved, as it is now, whatever else the request carries.
+
+**Response fields:** `id`, `client_id`, `title`, `due_on` (null for no day), `done_at` (null while to do), `repeat` (null for a one-off), `created_at`, `updated_at`. An id that isn't yours answers `404`, the same as one that doesn't exist.
 
 ---
 

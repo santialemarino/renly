@@ -40,17 +40,17 @@ def repeat_choice_of(task: Task) -> RepeatChoice | None:
 # Finds the day of the time after this one, were it done today; `remaining` counts the times left, this one
 # included. Returns: None when this is the last.
 #
-# Counted from the planned day, it is the first day of the pattern after both `planned` and `today`, so days
-# missed never pile up. It is after the anchor too: that is the day of the first time, which is therefore
-# not offered again when that first time was moved earlier.
-def next_repeat_day(choice: RepeatChoice, *, anchor: date_type, remaining: int | None, planned: date_type, today: date_type) -> date_type | None:
+# Counted from the planned day, it is the first day of the pattern after both `repeat_on`, the pattern's own
+# day this time stands for, and `today`, so days missed never pile up. The day this time was moved to does not
+# count: brought forward, it would come back on its own day, and put off, it could skip the one after.
+def next_repeat_day(choice: RepeatChoice, *, anchor: date_type, remaining: int | None, repeat_on: date_type, today: date_type) -> date_type | None:
     if remaining is not None and remaining <= 1:
         return None
     try:
         if choice.counted_from == TaskRepeatFrom.done:
             day = _step(choice, today)
         else:
-            day = _first_match_after(choice, anchor, max(planned, today, anchor))
+            day = _first_match_after(choice, anchor, max(repeat_on, today))
     except (OverflowError, ValueError):
         # Past the year 9999, the last a date can hold: there is no next day.
         return None
