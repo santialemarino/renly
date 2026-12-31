@@ -128,6 +128,9 @@ from app.domain.errors import (
     SharedSplitPercentagesError,
     SharedSplitSharesError,
     SharedSplitTotalError,
+    TaskRepeatEndsBeforeStartError,
+    TaskRepeatLockedError,
+    TaskRepeatNeedsDayError,
     TransferAmountRequiredError,
     TransferAmountsMustMatchError,
     TransferBeforeAccountOpenedError,
@@ -184,6 +187,7 @@ from app.domain.shared_flow import (
     minimise_transfers,
     plan_waterfall,
 )
+from app.domain.task_repeat import RepeatChoice, next_repeat_day, repeat_choice_of
 
 __all__ = [
     "AccountCardExclusivityError",
@@ -290,6 +294,7 @@ __all__ = [
     "PushNotConfiguredError",
     "ReconciliationOwnedEntryError",
     "ReconciliationPeriodMismatchError",
+    "RepeatChoice",
     "ReverseResult",
     "SCOPE_PRIVATE",
     "SCOPE_SHARED",
@@ -318,6 +323,9 @@ __all__ = [
     "SharedSplitSharesError",
     "SharedSplitTotalError",
     "SplitEntry",
+    "TaskRepeatEndsBeforeStartError",
+    "TaskRepeatLockedError",
+    "TaskRepeatNeedsDayError",
     "TransferAmountRequiredError",
     "TransferAmountsMustMatchError",
     "TransferBeforeAccountOpenedError",
@@ -350,6 +358,7 @@ __all__ = [
     "is_supported",
     "is_valuation_overdue",
     "minimise_transfers",
+    "next_repeat_day",
     "opening_units",
     "ownership_percentages",
     "period_end_containing",
@@ -358,6 +367,7 @@ __all__ = [
     "plan_waterfall",
     "quantize",
     "reconciliation_refusal",
+    "repeat_choice_of",
     "replay_units",
     "series_interval",
     "share_values",

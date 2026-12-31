@@ -1,7 +1,7 @@
 # Business logic for notes.
 #
-# Every write is one owner-scoped statement, then a read of the row inside the same transaction. Nothing
-# is loaded before it is written, so a note deleted meanwhile is a 404 and never a failed update.
+# Every write but a delete is one owner-scoped statement, then a read of the row inside the same transaction.
+# The row is not loaded before it is updated, so a note deleted meanwhile is a 404 and never a failed update.
 
 from uuid import UUID
 
@@ -19,9 +19,13 @@ async def list_notes(session: AsyncSession, user: User, *, done: bool, page: int
 
 
 # Saves a note once per client id: another attempt returns the note already saved, as it is now.
+# One deleted just after it stopped the insert is saved again, by a second insert.
 async def create_note(session: AsyncSession, user: User, *, client_id: UUID, body: str) -> Note:
     await note_repository.insert_once(session, user.id, client_id, body)
     note = await note_repository.get_by_client_id(session, client_id, user.id)
+    if note is None:
+        await note_repository.insert_once(session, user.id, client_id, body)
+        note = await note_repository.get_by_client_id(session, client_id, user.id)
     await session.commit()
     return note
 

@@ -1587,6 +1587,36 @@ class SharedSplitTotalError(DomainError):
         return {"stated": str(self.stated), "expected": str(self.expected)}
 
 
+# A repeating task would end before the first of its times. Mapped to 422.
+class TaskRepeatEndsBeforeStartError(DomainError):
+    code = "task_repeat_ends_before_start"
+    status_code = 422
+
+    def __init__(self) -> None:
+        self.message = "The day it stops repeating cannot be before the day of the task."
+        super().__init__(self.message)
+
+
+# A done task keeps the rule it was done with: the times after it already follow that one. Mapped to 409.
+class TaskRepeatLockedError(DomainError):
+    code = "task_repeat_locked"
+    status_code = 409
+
+    def __init__(self) -> None:
+        self.message = "How a done task repeats cannot be changed. Put it back first."
+        super().__init__(self.message)
+
+
+# The day of a repeating task was cleared; its pattern has to start and go on from one. Mapped to 422.
+class TaskRepeatNeedsDayError(DomainError):
+    code = "task_repeat_needs_day"
+    status_code = 422
+
+    def __init__(self) -> None:
+        self.message = "A repeating task needs a day. Stop repeating it first to leave it with none."
+        super().__init__(self.message)
+
+
 # A transfer is dated before one of its accounts existed. The balance union bounds each leg by its own
 # account's opening_date (opening_balance already IS the balance at that date), so a transfer dated
 # before the later-opening account would be counted on one leg and dropped on the other — money would

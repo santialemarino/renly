@@ -1,9 +1,11 @@
 # Base request model with automatic string normalization.
 # All request schemas inherit from this to ensure consistent input handling.
 
-from typing import Any
+import re
+from datetime import date as date_type
+from typing import Annotated, Any
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, BeforeValidator, model_validator
 
 from app.domain.currency import SUPPORTED_CURRENCIES, is_supported
 from app.domain.reconciliation import SYSTEM_EXPENSE_CATEGORIES, SYSTEM_INCOME_CATEGORIES
@@ -81,3 +83,18 @@ def refuse_nul(value: str) -> str:
     if "\x00" in value:
         raise ValueError("The text cannot contain a NUL character.")
     return value
+
+
+_DATE_TEXT = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+# Refuses what pydantic would also read as a day but the API does not document: a Unix timestamp, as a number
+# or as text (0 is 1970-01-01), and a date with a time.
+def _only_date_text(value: Any) -> Any:
+    if type(value) is date_type or (isinstance(value, str) and _DATE_TEXT.fullmatch(value)):
+        return value
+    raise ValueError("Use a date as YYYY-MM-DD.")
+
+
+# A day in a request body, written YYYY-MM-DD and no other way.
+DateText = Annotated[date_type, BeforeValidator(_only_date_text)]

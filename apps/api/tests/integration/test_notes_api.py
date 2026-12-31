@@ -166,6 +166,26 @@ class TestASaveIsStoredOnce:
         assert len({(note["body"], note["created_at"]) for note in notes}) == 1
         assert await _listed(api) == ([notes[0]["id"]], 1)
 
+    # The first save is in the table when the retry's insert meets it, and gone when the retry reads it.
+    @pytest.mark.asyncio
+    async def test_a_retry_saves_it_again_when_the_first_is_deleted_under_it(self, api, monkeypatch):
+        client_id = uuid4()
+        first = await _saved(api, "first", client_id=client_id)
+        insert_once, deleted = note_repository.insert_once, []
+
+        async def insert_then_lose_it(*args, **kwargs):
+            await insert_once(*args, **kwargs)
+            if not deleted:
+                async with api["admin"]() as s:
+                    result = await s.execute(text("DELETE FROM notes WHERE id = :id RETURNING id"), {"id": first["id"]})
+                    deleted.append(result.scalar_one())
+                    await s.commit()
+
+        monkeypatch.setattr(note_repository, "insert_once", insert_then_lose_it)
+        again = await _saved(api, "second", client_id=client_id)
+        assert (deleted, again["body"]) == ([first["id"]], "second") and again["id"] != first["id"]
+        assert await _listed(api) == ([again["id"]], 1)
+
 
 class TestDoneAndBack:
     @pytest.mark.asyncio
