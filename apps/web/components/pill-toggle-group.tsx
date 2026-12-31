@@ -61,7 +61,7 @@ export function PillToggleGroup({
       variant="outline"
       size="sm"
       // In spacing units, and only to keep the group from joining its options: the track sets the gap.
-      spacing={1}
+      spacing={0.5}
       className={cn(SEGMENTED_TRACK, 'shrink-0 data-[size=sm]:rounded-full', className)}
     >
       {items.map((item) => (

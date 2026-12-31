@@ -185,25 +185,56 @@ test.describe('the sliding fill (signed in)', () => {
       await waitForHydration(options.first());
       const [track, fill] = [await box(group), await box(fillIn(group))];
       expect(track.height).toBe(36);
-      expect(fill.y - track.y).toBeGreaterThanOrEqual(4);
-      expect(track.y + track.height - fill.y - fill.height).toBeGreaterThanOrEqual(4);
+      expect(fill.y - track.y).toBeGreaterThanOrEqual(2);
+      expect(track.y + track.height - fill.y - fill.height).toBeGreaterThanOrEqual(2);
       const boxes = await Promise.all((await options.all()).map(box));
       expect(boxes.length).toBeGreaterThan(1);
       boxes.slice(1).forEach((option, index) => {
         const before = boxes[index]!;
-        expect(option.x - before.x - before.width).toBeGreaterThan(3.9);
+        expect(option.x - before.x - before.width).toBeGreaterThan(1.9);
       });
-      // The focused option's line is its border, and its glow stays in the gap.
+      // The focused option's line and glow are inside it.
       const other = group.locator('[aria-pressed="false"], [data-state="off"]').first();
       await expectVisibleFocus(page, other);
       const marks = await other.evaluate((element) => {
         const { boxShadow } = getComputedStyle(element);
         return boxShadow.split(/,(?![^(]*\))/).filter((mark) => /[1-9][\d.]*px/.test(mark));
       });
-      expect(marks.length).toBe(1);
-      expect(marks[0]).toMatch(/ 3px$/);
+      expect(marks.length).toBe(2);
+      expect(marks.filter((mark) => !mark.includes('inset'))).toEqual([]);
     });
   }
+
+  test('looks the same in both controls', async ({ page }) => {
+    const looks = [];
+    for (const [, route, selector] of URL_CONTROLS) {
+      await page.goto(route);
+      const group = page.locator(selector).first();
+      await expect(fillIn(group)).toHaveCount(1);
+      looks.push(
+        await group.evaluate((element) => {
+          const pick = (target: Element | null, names: string[]) => {
+            const style = getComputedStyle(target!);
+            return names.map((name) => `${name}: ${style.getPropertyValue(name)}`);
+          };
+          const text = ['color', 'font-size', 'font-weight', 'line-height'];
+          return [
+            ...pick(element, ['height', 'padding', 'column-gap', 'background-color', 'border']),
+            ...pick(element, ['border-radius', 'box-shadow']),
+            ...pick(element.querySelector('[aria-pressed="false"], [data-state="off"]'), [
+              ...text,
+              'height',
+              'background-color',
+              'border-radius',
+            ]),
+            ...pick(element.querySelector('[aria-pressed="true"], [data-state="on"]'), text),
+          ];
+        }),
+      );
+    }
+    expect(looks).toHaveLength(2);
+    expect(looks[0]).toEqual(looks[1]);
+  });
 
   test('is as tall as the filters beside it', async ({ page }) => {
     await page.goto(SNAPSHOTS);
