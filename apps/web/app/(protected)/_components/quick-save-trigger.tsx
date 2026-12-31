@@ -13,12 +13,14 @@ const VARIANTS = {
   sidebar: {
     variant: 'outline',
     size: 'lg',
-    className: 'hidden md:flex w-full relative [&_svg]:size-5 text-paragraph-medium',
+    className: 'hidden md:flex w-full relative gap-2 [&_svg]:size-5 text-paragraph-medium',
   },
   bar: { variant: 'ghost', size: 'icon-lg', className: 'ml-auto [&_svg]:size-5' },
-  // Below `md` the top bar's button is always on screen, so the page's would be a second one.
-  page: { variant: 'default', size: 'default', className: 'hidden md:inline-flex' },
-  empty: { variant: 'outline', size: 'lg', className: 'mt-1' },
+  // Below `md` the top bar's button is always on screen, so the page's would be a second one. 36px, as
+  // every control in a list's toolbar row.
+  page: { variant: 'default', size: 'lg', className: 'hidden md:inline-flex' },
+  // As the button of every other empty state.
+  empty: { variant: 'outline', size: 'default', className: '' },
 } as const;
 
 const noChanges = () => () => {};
@@ -46,7 +48,7 @@ export function QuickSaveTrigger({ variant }: QuickSaveTriggerProps) {
       aria-haspopup="dialog"
       aria-keyshortcuts={apple === null ? undefined : `${apple ? 'Meta' : 'Control'}+${keys}`}
       data-testid={`quick-save-${variant}`}
-      className={cn('gap-2', className)}
+      className={className}
     >
       <SquarePen />
       <span className={cn(variant === 'bar' && 'sr-only')}>{t('new.title')}</span>

@@ -67,7 +67,7 @@ export function TableSectionRow({ section, colSpan, countLabel, tabIndex }: Tabl
       <TableCell
         colSpan={colSpan}
         tabIndex={linked ? undefined : tabIndex}
-        className="bg-muted/40 py-2 outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
+        className="bg-muted/40 py-2 outline-none focus-visible:focus-line-inset"
       >
         {/*
          * STICKY to the left, and the whole content left-grouped rather than the figures pushed to

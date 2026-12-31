@@ -11,8 +11,9 @@ interface SortableTableHeadProps<T extends string> {
   className?: string;
 }
 
-// Sortable column header: the shared sort-button treatment (hover color shift + icon
-// focus-bump via the group/sort focusable group) wrapping the column's SortIcon.
+// Sortable column header: the shared sort-button treatment (hover color shift; on keyboard focus an
+// underline that stays plus the icon's focus-bump, via the group/sort focusable group) wrapping the
+// column's SortIcon.
 export function SortableTableHead<T extends string>({
   label,
   column,
@@ -26,7 +27,7 @@ export function SortableTableHead<T extends string>({
       <button
         type="button"
         onClick={() => onSort(column)}
-        className="group/sort flex items-center gap-x-1 hover:text-foreground transition-colors focus-visible:outline-none"
+        className="group/sort flex items-center gap-x-1 underline decoration-transparent underline-offset-4 outline-none hover:text-foreground focus-visible:text-foreground focus-visible:decoration-current transition-colors"
       >
         {label}
         <SortIcon active={sortBy === column} order={sortOrder} />

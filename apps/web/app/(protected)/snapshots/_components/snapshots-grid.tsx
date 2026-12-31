@@ -51,9 +51,8 @@ import { moveInGrid, resolveGridPosition, type GridPosition } from '@/lib/utils/
 // A quantity is stored to six decimals (a fraction of a coin), and the hint shows all of them.
 const QUANTITY_DECIMALS = 6;
 
-// The focus ring of a cell that is itself the grid's stop; inset, so the scroll container never clips it.
-const CELL_FOCUS =
-  'outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring';
+// The focus line of a cell that is itself the grid's stop; inset, so the scroll container never clips it.
+const CELL_FOCUS = 'outline-none focus-visible:focus-line-inset';
 
 // A hint line as a sentence, so the lines read apart when a screen reader joins them into one description.
 function sentence(line: string): string {
@@ -495,7 +494,7 @@ export function SnapshotsGrid({ grid, currency, emptyKind }: SnapshotsGridProps)
                   type="button"
                   tabIndex={tabIndexAt(0, 0)}
                   onClick={handleSortChange}
-                  className="group/sort flex items-center gap-x-1 hover:text-foreground transition-colors focus-visible:outline-none"
+                  className="group/sort flex items-center gap-x-1 underline decoration-transparent underline-offset-4 outline-none hover:text-foreground focus-visible:text-foreground focus-visible:decoration-current transition-colors"
                 >
                   {t('grid.investment')}
                   <SortIcon active={isSortActive} order={sortOrder} />

@@ -37,6 +37,9 @@ export default defineConfig({
           name: 'jsdom',
           environment: 'jsdom',
           include: ['tests/unit/**/*.test.tsx'],
+          // packages/ui pins its own React, and Radix required from it would bring that second copy.
+          // Bundled through Vite, it takes the one `dedupe` keeps.
+          server: { deps: { inline: [/@radix-ui/] } },
           setupFiles: ['./tests/setup-jsdom.ts'],
         },
       },

@@ -186,9 +186,8 @@ function CalendarDayButton({
       className={cn(
         'relative z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal transition-all duration-200 [&>span]:text-xs [&>span]:opacity-70',
         'group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-20',
-        brand
-          ? 'group-data-[focused=true]/day:border-brand-interactive group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-brand-interactive/30'
-          : 'group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring',
+        // The focused day looks the same however focus got there: a mouse press is not `:focus-visible`.
+        'focus-visible:focus-line group-data-[focused=true]/day:focus-line',
         'data-[range-middle=true]:text-foreground',
         brand
           ? [
@@ -212,4 +211,19 @@ function CalendarDayButton({
   );
 }
 
-export { Calendar, CalendarDayButton };
+/*
+ * For the `onOpenAutoFocus` of the popover a calendar opens in: focus goes to the calendar's one Tab stop
+ * among its days (the chosen day, else today) rather than to "Previous month", the first control. With
+ * no day to focus the popover's default stands. Not `autoFocus`, which runs before the popover's focus
+ * scope exists and is taken back by the dialog around it.
+ */
+function focusCalendarDay(event: Event) {
+  const day = (event.currentTarget as HTMLElement).querySelector<HTMLElement>(
+    '[data-slot=calendar] td button[tabindex="0"]',
+  );
+  if (!day) return;
+  event.preventDefault();
+  day.focus({ preventScroll: true });
+}
+
+export { Calendar, CalendarDayButton, focusCalendarDay };

@@ -177,6 +177,15 @@ describe('the note box button', () => {
 describe('with two modules', () => {
   const both = ['money', 'sample'];
 
+  it('marks keyboard focus on the switcher and on each module in it', () => {
+    render(sidebar(both));
+    const switcher = screen.getByTestId('module-switcher');
+    const links = within(screen.getByTestId('module-list')).getAllByRole('link');
+    expect(links).toHaveLength(2);
+    for (const control of [switcher, ...links])
+      expect(control).toHaveClass('focus-visible:focus-line-inset');
+  });
+
   it('shows the switcher, with a link to each module and the current one marked', () => {
     render(sidebar(both));
     expect(screen.getByTestId('module-switcher')).toHaveTextContent('Money');

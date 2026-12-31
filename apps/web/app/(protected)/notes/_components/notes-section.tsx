@@ -181,7 +181,9 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
         <SegmentedPills
           value={tab}
           options={NOTES_TABS}
-          onChange={(next) => navigate({ tab: next === 'done' ? next : null, page: null })}
+          onChange={(next, showPick) =>
+            navigate({ tab: next === 'done' ? next : null, page: null }, showPick)
+          }
           label={t('tabs.label')}
           labelFor={(option) => t(`tabs.${option}`)}
         />

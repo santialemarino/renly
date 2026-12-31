@@ -86,7 +86,7 @@ export function CurrencySwitcher({
       }))}
       value={activeCurrency}
       onValueChange={handleChange}
-      itemClassName="flex-1 text-paragraph-xs font-mono"
+      itemClassName="flex-1 px-1.5 text-paragraph-xs font-mono"
       className="w-full border-brand-border-subtle shadow-none"
     />
   );
@@ -104,7 +104,7 @@ export function CurrencySwitcher({
       aria-expanded={!collapsed}
       aria-controls={contentId}
       onClick={handleToggleCollapse}
-      className="group/currency-collapse shrink-0 cursor-pointer focus-visible:outline-none"
+      className="group/currency-collapse shrink-0 rounded-sm cursor-pointer outline-none focus-visible:focus-line"
     >
       <ChevronRight
         className={cn(

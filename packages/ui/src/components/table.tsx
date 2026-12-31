@@ -44,7 +44,7 @@ function Table({ className, label, ...props }: React.ComponentProps<'table'> & {
       role={overflowing ? 'region' : undefined}
       aria-label={overflowing ? label : undefined}
       tabIndex={overflowing ? 0 : undefined}
-      className="relative w-full has-[[data-table-empty]]:@container overflow-x-auto outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
+      className="relative w-full has-[[data-table-empty]]:@container overflow-x-auto outline-none focus-visible:focus-line-inset"
     >
       <table
         data-slot="table"

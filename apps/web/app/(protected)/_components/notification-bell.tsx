@@ -36,7 +36,7 @@ const SIDEBAR_SELECTOR = '[data-slot="sidebar-container"]';
 const READ_HERE = 'pending';
 
 const TRIGGER_CLASS =
-  'group/bell relative grid size-8 shrink-0 place-items-center rounded-lg outline-none hover:bg-sidebar-hover focus-visible:bg-sidebar-hover focus-visible:ring-3 focus-visible:ring-ring transition-colors';
+  'group/bell relative grid size-8 shrink-0 place-items-center rounded-lg outline-none hover:bg-sidebar-hover focus-visible:bg-sidebar-hover focus-visible:focus-line transition-colors';
 
 /*
  * How far right of the bell the popover must open for its left edge to clear the sidebar: the distance
@@ -302,7 +302,7 @@ function NotificationPanel({
             onClick={onMarkAll}
             disabled={isRefreshing}
             className={cn(
-              'rounded-md px-1 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-50 transition-colors',
+              'rounded-md px-1 outline-none hover:text-foreground focus-visible:focus-line disabled:opacity-50 transition-colors',
               'text-paragraph-xs text-muted-foreground',
             )}
           >
@@ -335,7 +335,7 @@ function NotificationPanel({
         href={ROUTES.notifications}
         onClick={onSeeAll}
         data-testid="notification-see-all"
-        className="px-1 py-1 rounded-md outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring text-center text-paragraph-xs text-muted-foreground transition-colors"
+        className="px-1 py-1 rounded-md outline-none hover:text-foreground focus-visible:focus-line text-center text-paragraph-xs text-muted-foreground transition-colors"
       >
         {t('bell.seeAll')}
       </Link>

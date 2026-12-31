@@ -90,7 +90,7 @@ function DialogContent({
         onCloseAutoFocus={returnFocus.onCloseAutoFocus}
       >
         {children}
-        {/* The `surface` close (lib/close-control): the solid ring and the icon's focus-bump on keyboard
+        {/* The `surface` close (lib/close-control): the focus line and the icon's focus-bump on keyboard
             focus, like every other button. Placed so the icon sits where it always has. */}
         {showCloseButton && (
           <DialogPrimitive.Close

@@ -85,8 +85,8 @@ export function IncomeToolbar({
    * 'all' clears the param rather than writing it, so the default view has a clean URL and a shared
    * link cannot pin somebody into a narrower list than they meant to send.
    */
-  function handleScopeFilterChange(next: ListScope) {
-    navigate({ scope: next === 'all' ? null : next });
+  function handleScopeFilterChange(next: ListScope, showPick: () => void) {
+    navigate({ scope: next === 'all' ? null : next }, showPick);
   }
 
   return (

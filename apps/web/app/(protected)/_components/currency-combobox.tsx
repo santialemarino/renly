@@ -214,7 +214,7 @@ export function CurrencyCombobox({
   const clearable = !!onClear && !!value && !disabled;
 
   return (
-    // The `field` clear's ring is drawn here, around the trigger it sits over (FIELD_CLEAR_RING).
+    // The `field` clear's focus line is drawn here, around the trigger it sits over (FIELD_CLEAR_RING).
     <div
       className={cn(
         'relative w-full min-w-0 rounded-lg transition-[box-shadow] duration-200',
@@ -253,14 +253,14 @@ export function CurrencyCombobox({
               if (match) onChange(match.code);
             }}
             className={cn(
-              'w-full min-w-0 justify-between px-3 group shadow-xs hover:border-border-3 has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring text-paragraph-sm font-normal',
+              'w-full min-w-0 justify-between px-3 group shadow-xs hover:border-border-3 text-paragraph-sm font-normal',
               // Same affordance as every other dropdown trigger (Select, category, etc.): shadow-xs,
               // px-3, the text-paragraph-sm token, a hover border highlight, and a muted fill on hover
               // (Button's outline base supplies hover:bg-muted / aria-expanded:bg-muted once the
               // static-bg override is dropped).
               surface ? 'bg-background' : 'bg-input',
               hasError &&
-                'border-destructive hover:border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20',
+                'border-destructive hover:border-destructive focus-visible:border-destructive focus-visible:ring-destructive/30',
             )}
           >
             {value ? (

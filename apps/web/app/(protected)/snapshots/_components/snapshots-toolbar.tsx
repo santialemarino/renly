@@ -67,12 +67,12 @@ export function SnapshotsToolbar({ collections, showScope }: SnapshotsToolbarPro
   }
 
   // Both clear the param on their default value, so the ordinary view has a clean URL.
-  function handleScopeChange(next: ListScope) {
-    navigate({ scope: next === 'all' ? null : next });
+  function handleScopeChange(next: ListScope, showPick: () => void) {
+    navigate({ scope: next === 'all' ? null : next }, showPick);
   }
 
-  function handleIntervalChange(next: SnapshotGridInterval) {
-    navigate({ interval: next === 'monthly' ? null : next });
+  function handleIntervalChange(next: SnapshotGridInterval, showPick: () => void) {
+    navigate({ interval: next === 'monthly' ? null : next }, showPick);
   }
 
   return (

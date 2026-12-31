@@ -3,13 +3,13 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { CLOSE_CONTROL } from '@repo/ui/lib';
+import { CHIP_REMOVE_RING, CLOSE_CONTROL, FIELD_CLEAR_RING } from '@repo/ui/lib';
 
 /*
  * Every ✕ — a control that closes, dismisses, clears or removes — is one of the four kinds in
  * `packages/ui/src/lib/close-control.ts`, and takes that kind's classes from there rather than styling
  * itself. The population is derived: every lucide `X` / `XIcon` rendered as JSX in the app and in
- * `packages/ui`. What these cannot see is the paint (does the ring clear 3:1, does the icon bump);
+ * `packages/ui`. What these cannot see is the paint (does the line clear 3:1, does the icon bump);
  * `tests/e2e/focus-system.auth.spec.ts` measures one of each kind in the browser.
  */
 
@@ -101,6 +101,15 @@ describe('every ✕ is one of the close-control kinds', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('marks focus on every kind, a field’s or a chip’s ✕ through what holds it', () => {
+    const marked = KINDS.filter((kind) =>
+      CLOSE_CONTROL[kind as keyof typeof CLOSE_CONTROL].button.includes('focus-visible:focus-line'),
+    );
+    expect(marked).toEqual(KINDS.filter((kind) => !['field', 'chip'].includes(kind)));
+    expect(FIELD_CLEAR_RING).toContain(':focus-line');
+    expect(CHIP_REMOVE_RING).toMatch(/:border-ring .*:ring-3 .*:ring-ring-glow$/);
+  });
+
   it('names the kind on the control and takes that kind’s button classes', () => {
     const controls = SOURCES.flatMap(([path, source]) =>
       openingTags(source, /<[A-Z][\w.]*\b|<button\b/g)
@@ -130,7 +139,7 @@ describe('every ✕ is one of the close-control kinds', () => {
 
   it('leaves a ✕ used as a row action to the row action button', () => {
     // A row action (the group invite's revoke) is a RowActionButton like its siblings — a ghost icon
-    // button with the default ring — not a close control.
+    // button with the default focus — not a close control.
     const offenders = withX.flatMap(([path, source, names]) =>
       [...source.matchAll(iconPropOf(names))]
         .filter((match) => {
