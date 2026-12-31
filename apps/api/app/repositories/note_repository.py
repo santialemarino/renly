@@ -40,17 +40,11 @@ async def get_by_client_id(session: AsyncSession, client_id: UUID, user_id: int)
     return result.scalar_one_or_none()
 
 
-# Insert a note, or give the one already saved under this client id the new text, touching nothing else.
-# One statement, so two simultaneous retries both succeed. The same text again changes nothing at all.
-async def upsert(session: AsyncSession, user_id: int, client_id: UUID, body: str) -> None:
+# Insert a note, unless one is already saved under this client id: that one is left exactly as it is.
+# One statement, so two simultaneous attempts both succeed and the first one's text stays.
+async def insert_once(session: AsyncSession, user_id: int, client_id: UUID, body: str) -> None:
     stmt = insert(Note).values(user_id=user_id, client_id=client_id, body=body)
-    await session.execute(
-        stmt.on_conflict_do_update(
-            constraint="notes_client_id_once",
-            set_={"body": stmt.excluded.body},
-            where=Note.body != stmt.excluded.body,
-        )
-    )
+    await session.execute(stmt.on_conflict_do_nothing(constraint="notes_client_id_once"))
 
 
 # Replace a note's text, scoped to its owner.
@@ -78,11 +72,11 @@ class NoteRepository:
     delete = staticmethod(delete)
     get_by_client_id = staticmethod(get_by_client_id)
     get_by_id = staticmethod(get_by_id)
+    insert_once = staticmethod(insert_once)
     list_by_user = staticmethod(list_by_user)
     mark_done = staticmethod(mark_done)
     put_back = staticmethod(put_back)
     update_body = staticmethod(update_body)
-    upsert = staticmethod(upsert)
 
 
 # Singleton used by services to access note persistence.

@@ -106,14 +106,22 @@ class TestASaveIsStoredOnce:
         assert await _listed(api) == ([first["id"]], 1)
 
     @pytest.mark.asyncio
-    async def test_the_newest_text_wins_and_nothing_else_moves(self, api):
+    async def test_another_text_under_a_used_id_changes_nothing(self, api):
         client_id = uuid4()
-        first = await _saved(api, "mil", client_id=client_id)
+        first = await _saved(api, "milk", client_id=client_id)
         done = (await _call(api, "POST", f"/notes/{first['id']}/done")).json()
-        again = await _saved(api, "milk", client_id=client_id)
-        assert again == {**done, "body": "milk", "updated_at": again["updated_at"]}
-        assert done["done_at"] is not None and again["updated_at"] > done["updated_at"]
+        assert done["done_at"] is not None
+        assert await _saved(api, "milk and eggs", client_id=client_id) == done
         assert await _listed(api, done=True) == ([first["id"]], 1)
+
+    # An attempt given up on can still arrive, long after the person went on from it.
+    @pytest.mark.asyncio
+    async def test_a_late_attempt_does_not_undo_an_edit(self, api):
+        client_id = uuid4()
+        first = await _saved(api, "milk", client_id=client_id)
+        edited = (await _call(api, "PUT", f"/notes/{first['id']}", json={"body": "milk and eggs"})).json()
+        assert await _saved(api, "milk", client_id=client_id) == edited
+        assert edited["body"] == "milk and eggs"
 
     @pytest.mark.asyncio
     async def test_two_people_using_one_client_id_each_keep_their_own(self, api):
@@ -124,13 +132,13 @@ class TestASaveIsStoredOnce:
 
     # The first save is held open, uncommitted, until the retry is seen waiting on it, so the two are
     # truly simultaneous: the retry has already found no note to read when it meets the constraint.
-    @pytest.mark.parametrize("retried", ["same text", "newer text"])
+    @pytest.mark.parametrize("retried", ["same text", "another text"])
     @pytest.mark.asyncio
     async def test_a_retry_that_meets_the_first_save_in_flight_succeeds(self, api, retried):
         client_id = uuid4()
         async with api["app"]() as first, api["admin"]() as watcher:
             set_session_user(first, api["ids"]["a"])
-            await note_repository.upsert(first, api["ids"]["a"], client_id, "same text")
+            await note_repository.insert_once(first, api["ids"]["a"], client_id, "same text")
             holder = (await first.execute(text("SELECT pg_backend_pid()"))).scalar_one()
             retry = asyncio.create_task(_saved(api, retried, client_id=client_id))
             try:
@@ -147,7 +155,7 @@ class TestASaveIsStoredOnce:
                 note = await asyncio.wait_for(retry, 10)
             finally:
                 retry.cancel()
-        assert note["body"] == retried
+        assert note["body"] == "same text"
         assert await _listed(api) == ([note["id"]], 1)
 
     @pytest.mark.asyncio
@@ -155,7 +163,7 @@ class TestASaveIsStoredOnce:
         client_id = uuid4()
         notes = await asyncio.gather(*(_saved(api, f"text {n}", client_id=client_id) for n in range(8)))
         assert len({note["id"] for note in notes}) == 1
-        assert len({note["created_at"] for note in notes}) == 1
+        assert len({(note["body"], note["created_at"]) for note in notes}) == 1
         assert await _listed(api) == ([notes[0]["id"]], 1)
 
 

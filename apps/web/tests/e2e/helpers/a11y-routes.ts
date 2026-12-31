@@ -37,13 +37,22 @@ export const ADMIN_ROUTES: readonly string[] = PROTECTED_ROUTES.filter(
 );
 
 /*
- * Signed in: every protected route but the admin ones, plus the public pages (their header changes for
+ * The pages of a module that is off by default and only an admin may turn on. Anyone else gets the
+ * not-found page, so `notes.auth.spec.ts` scans them, as the admin account with the module on. They are
+ * scanned there rather than in the admin sweep because that spec also turns the module off, and the two
+ * must not run at once.
+ */
+export const DAY_ROUTES: readonly string[] = [ROUTES.notes];
+
+/*
+ * Signed in: every protected route but the admin and "Your day" ones, plus the public pages (their header changes for
  * a signed-in visitor) and the invite landing, the one auth route that does not send a signed-in
  * visitor away.
  */
 export const SIGNED_IN_ROUTES: readonly string[] = [
   ...PROTECTED_ROUTES.filter(
-    (route) => !ADMIN_ROUTES.includes(route) && !(route in A11Y_SWEEP_SKIPS),
+    (route) =>
+      !ADMIN_ROUTES.includes(route) && !DAY_ROUTES.includes(route) && !(route in A11Y_SWEEP_SKIPS),
   ),
   ...PUBLIC_ROUTES,
   ROUTES.auth.joinGroup,

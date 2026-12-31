@@ -97,8 +97,9 @@ pnpm test:e2e        # Playwright E2E
     stays total when notes share an instant, what the body CHECKs and the per-user `client_id` refuse, and
     the backup round trip, which adds only the notes an account is missing.
   - `test_notes_api.py` — the two `RLS_TEST_*` vars. The notes endpoints over HTTP with real tokens: a retried
-    save stores one note even when it meets the first one in flight (seen waiting on its lock), done and
-    put-back repeat as no-ops, somebody else's note is a 404, and a personal API key is refused.
+    save stores one note, and never changes it, even when it meets the first one in flight (seen waiting on
+    its lock), done and put-back repeat as no-ops, somebody else's note is a 404, and a personal API key is
+    refused.
   - `test_shared_flow_queries.py` — `LEDGER_TEST_DATABASE_URL` (the BYPASSRLS admin role, `renly_admin`). The three queries
     whose whole correctness lives in the SQL: the `/expenses` UNION (does it return the caller's
     SHARE or the whole expense, and is its page order total across two tables whose ids collide), the

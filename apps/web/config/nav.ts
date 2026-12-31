@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Rows3,
   SlidersHorizontal,
+  StickyNote,
   Table2,
   TrendingUp,
   UserCog,
@@ -121,6 +122,12 @@ export const MONEY_MENU: NavMenu = {
   ],
 };
 
+/** The menu of "Your day". Notes is its home until the module has a page of its own to open on. */
+export const DAY_MENU: NavMenu = {
+  home: { key: 'notes', href: ROUTES.notes, icon: StickyNote },
+  groups: [],
+};
+
 /*
  * Bell belongs to Notifications, and Alerts & Limits takes Gauge — it configures dashboard health
  * INDICATORS and account caps, so a bell there was promising something it never did. The item opens
@@ -150,14 +157,15 @@ export const ADMIN_GROUP = [
  * Every nav key the sidebar renders, in one list, for the parity test that asserts each one resolves
  * to a `sidebar.nav.*` label in both locales.
  *
- * The four literals are the items that are not part of a group: the global quick-add above the nav,
- * the top-level Dashboard, and the two in the footer's Support group (one link and one dialog action).
+ * The literals are the items that are not part of a group: the global quick-add above the nav, each
+ * module's home, and the two in the footer's Support group (one link and one dialog action).
  * They are listed by hand because they are rendered by hand — and listing them here is what keeps them
  * inside the guard.
  */
 export const SIDEBAR_NAV_KEYS: string[] = [
   'quickAdd',
   'dashboard',
+  'notes',
   'help',
   'sendFeedback',
   ...FINANCES_GROUP.map((item) => item.key),
