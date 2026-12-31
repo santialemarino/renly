@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isIsoDate } from '@/lib/utils/dates';
+import { addDays, isIsoDate } from '@/lib/utils/dates';
 
 /*
  * The date a guided flow is priced at arrives from a URL, which means it arrives from anywhere. It is
@@ -27,5 +27,17 @@ describe('isIsoDate', () => {
     expect(isIsoDate('2026-08-28T00:00:00Z')).toBe(false);
     expect(isIsoDate('')).toBe(false);
     expect(isIsoDate('nonsense')).toBe(false);
+  });
+});
+
+describe('addDays', () => {
+  it.each([
+    ['2026-12-31', 1, '2027-01-01'],
+    ['2028-02-28', 1, '2028-02-29'],
+    ['2026-03-01', -1, '2026-02-28'],
+    // The day the clocks change in New York has 23 hours.
+    ['2026-03-07', 2, '2026-03-09'],
+  ])('%s and %i days is %s', (from, days, to) => {
+    expect(addDays(from, days)).toBe(to);
   });
 });

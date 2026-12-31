@@ -14,6 +14,7 @@ import {
   Landmark,
   LayoutDashboard,
   ListChecks,
+  ListTodo,
   Puzzle,
   Receipt,
   RefreshCw,
@@ -68,9 +69,10 @@ export interface NavGroup {
   subgroup?: { key: string; icon: LucideIcon; items: readonly NavItem[]; advanced?: boolean };
 }
 
-/** A menu: the top-level link, then its groups. */
+/** A menu: the page it opens on and any others beside it, all top-level links, then its groups. */
 export interface NavMenu {
   home: NavItem;
+  links?: readonly NavItem[];
   groups: readonly NavGroup[];
 }
 
@@ -125,6 +127,7 @@ export const MONEY_MENU: NavMenu = {
 /** The menu of "Your day". Notes is its home until the module has a page of its own to open on. */
 export const DAY_MENU: NavMenu = {
   home: { key: 'notes', href: ROUTES.notes, icon: StickyNote },
+  links: [{ key: 'tasks', href: ROUTES.tasks, icon: ListTodo }],
   groups: [],
 };
 
@@ -158,14 +161,15 @@ export const ADMIN_GROUP = [
  * to a `sidebar.nav.*` label in both locales.
  *
  * The literals are the items that are not part of a group: the global quick-add above the nav, each
- * module's home, and the two in the footer's Support group (one link and one dialog action).
- * They are listed by hand because they are rendered by hand — and listing them here is what keeps them
- * inside the guard.
+ * module's home and the links beside it, and the two in the footer's Support group (one link and one dialog
+ * action). They are listed by hand because they are rendered by hand — and listing them here is what keeps
+ * them inside the guard.
  */
 export const SIDEBAR_NAV_KEYS: string[] = [
   'quickAdd',
   'dashboard',
   'notes',
+  'tasks',
   'help',
   'sendFeedback',
   ...FINANCES_GROUP.map((item) => item.key),

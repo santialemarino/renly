@@ -34,6 +34,11 @@ export const CREDIT_CARD_NAME_MAX = 100;
 // The longest note the API saves, in characters. `notes-cap.cross-app.test.ts` holds it to the API's.
 export const NOTE_BODY_MAX = 10_000;
 
+// --- DB constraints (tasks) ---
+
+// The longest task the API saves, in characters, held to the API's by the same test.
+export const TASK_TITLE_MAX = 500;
+
 // --- API query limits ---
 
 // The API's `SEARCH_MAX_LENGTH` on every list `search` parameter: the longest column any search matches.

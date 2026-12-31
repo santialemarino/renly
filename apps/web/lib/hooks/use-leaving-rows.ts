@@ -4,7 +4,8 @@ import { useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 interface LeavingRowsOptions<Row> {
-  // The server's list for the tab shown, in the order the rows are on screen.
+  // The server's list for the tab shown, in the order the rows are on screen. The same array until the list
+  // changes: a new one on every render never settles ("Too many re-renders").
   rows: Row[];
   tab: string;
   // Finds a row's element inside the section. The element has to take focus from script.

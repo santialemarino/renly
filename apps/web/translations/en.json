@@ -414,6 +414,7 @@
       "snapshots": "Snapshots",
       "groups": "Groups",
       "notes": "Notes",
+      "tasks": "Tasks",
       "preferences": "Preferences",
       "alerts": "Alerts & Limits",
       "notifications": "Notifications",
@@ -3333,6 +3334,114 @@
       "deleting": "Deleting...",
       "success": "Note deleted.",
       "error": "Couldn't delete the note. Try again."
+    }
+  },
+  "tasks": {
+    "metadata": {
+      "title": "Tasks",
+      "description": "Everything you have to do"
+    },
+    "title": "Tasks",
+    "subtitle": "Everything you have to do.",
+    "tabs": {
+      "label": "Which tasks to show",
+      "todo": "To do",
+      "done": "Done"
+    },
+    "count": "{count, plural, one {# task} other {# tasks}}",
+    "empty": {
+      "todo": {
+        "title": "Nothing to do",
+        "description": "The tasks you add show up here, each under its day."
+      },
+      "done": {
+        "title": "Nothing done yet",
+        "description": "When you finish a task, tick it off and it moves here."
+      }
+    },
+    "sections": {
+      "earlier": "Earlier",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "none": "No day"
+    },
+    "repeats": "Repeats",
+    "plannedFor": "For {day}",
+    "actions": {
+      "done": "Mark as done",
+      "putBack": "Put back in To do",
+      "moveToToday": "Move to today",
+      "edit": "Edit",
+      "delete": "Delete"
+    },
+    "done": {
+      "success": "Moved to Done.",
+      "error": "Couldn't mark the task as done. Try again."
+    },
+    "putBack": {
+      "success": "Back in To do.",
+      "once": "Back in To do. It no longer repeats.",
+      "error": "Couldn't put the task back. Try again."
+    },
+    "move": {
+      "success": "Moved to today.",
+      "error": "Couldn't move the task to today. Try again."
+    },
+    "gone": "That task no longer exists.",
+    "form": {
+      "title": {
+        "label": "Task",
+        "placeholder": "Enter the task"
+      },
+      "day": {
+        "label": "Day",
+        "quick": "Quick picks",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "none": "No day",
+        "placeholder": "Pick a day",
+        "needed": "A task that repeats needs a day."
+      },
+      "cancel": "Cancel",
+      "cta": {
+        "label": "Save",
+        "loading": "Saving..."
+      },
+      "discard": {
+        "cancel": "Keep editing",
+        "confirm": "Discard"
+      }
+    },
+    "new": {
+      "title": "New task",
+      "success": "Task saved.",
+      "error": "Couldn't save the task. Your text is still here: try again.",
+      "leftError": "Couldn't save the task \"{task}\".",
+      "discard": {
+        "title": "Discard task",
+        "description": "This task hasn't been saved. Are you sure you want to discard it?"
+      }
+    },
+    "edit": {
+      "title": "Edit task",
+      "success": "Task updated.",
+      "error": "Couldn't save the task. Your text is still here: try again.",
+      "gone": "That task no longer exists, so it can't be saved. Copy your text before closing.",
+      "leftError": "Couldn't save your changes to the task \"{task}\".",
+      "discard": {
+        "title": "Discard changes",
+        "description": "Your changes to this task haven't been saved. Are you sure you want to discard them?"
+      }
+    },
+    "delete": {
+      "title": "Delete task",
+      "description": "Are you sure you want to delete \"{task}\"? This action cannot be undone.",
+      "onceDescription": "Are you sure you want to delete \"{task}\" just this time? The next one takes its place.",
+      "cancel": "Cancel",
+      "confirm": "Delete",
+      "deleting": "Deleting...",
+      "success": "Task deleted.",
+      "error": "Couldn't delete the task. Try again."
     }
   },
   "preferences": {
