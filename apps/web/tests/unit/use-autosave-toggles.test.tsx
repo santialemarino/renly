@@ -189,6 +189,17 @@ describe('useAutosaveToggles', () => {
     hook.unmount();
     expect(calls.map(({ key, value }) => [key, value])).toEqual([['a', true]]);
   });
+
+  it('tells the caller once every burst written at the unmount has ended', async () => {
+    const { calls, onSettled, hook } = setup();
+    act(() => hook.result.current.toggles.set('a', true));
+    act(() => hook.result.current.toggles.set('b', true));
+    hook.unmount();
+    await answer(calls[0]!);
+    expect(onSettled).not.toHaveBeenCalled();
+    await answer(calls[1]!, new Error('network'));
+    expect(onSettled).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('autosaveErrorMessage', () => {

@@ -43,7 +43,8 @@ import { ModuleSwitcher } from '@/app/(protected)/_components/module-switcher';
 import { NAV_ITEM_STYLES } from '@/app/(protected)/_components/nav-item-styles';
 import { NotificationBell } from '@/app/(protected)/_components/notification-bell';
 import { QuickAddTrigger } from '@/app/(protected)/_components/quick-add-trigger';
-import { userSignOut } from '@/auth';
+import { useQuickSave } from '@/app/(protected)/_components/quick-save-context';
+import { QuickSaveTrigger } from '@/app/(protected)/_components/quick-save-trigger';
 import { Brand } from '@/components/brand';
 import { TruncatingTooltip } from '@/components/truncating-tooltip';
 import {
@@ -52,12 +53,12 @@ import {
   SIDEBAR_EXPANDED_COOKIE,
 } from '@/config/constants';
 import { ADMIN_GROUP, SETTINGS_GROUP, type NavItem } from '@/config/nav';
-import { ALL_ROUTE_PATHS, LOGIN_ROUTE, ROUTES } from '@/config/routes';
+import { ALL_ROUTE_PATHS, ROUTES } from '@/config/routes';
 import type { AppNotification } from '@/lib/api/notifications';
 import type { SignupMode } from '@/lib/auth-api';
 import { ANIMATION_DEFAULT, ANIMATION_FAST } from '@/lib/constants/animations';
 import { useNavigationPending } from '@/lib/hooks/use-navigation-pending';
-import { usePendingRouter } from '@/lib/hooks/use-pending-router';
+import { useSignOut } from '@/lib/hooks/use-sign-out';
 import { hasAdvancedItems, moduleForPath, resolveModules, settingsSections } from '@/lib/modules';
 
 // Every known route path, for the active-state check below: a sub-path that is itself a distinct
@@ -282,7 +283,8 @@ export function AppSidebar({
   const t = useTranslations('sidebar');
   const pathname = usePathname();
   const { pendingPathname } = useNavigationPending();
-  const router = usePendingRouter();
+  const signOut = useSignOut();
+  const quickSave = useQuickSave();
   const { setOpenMobile } = useSidebar();
   const [loggingOut, setLoggingOut] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -377,8 +379,7 @@ export function AppSidebar({
 
   async function handleLogout() {
     setLoggingOut(true);
-    await userSignOut();
-    router.push(LOGIN_ROUTE);
+    await signOut();
   }
 
   // Toggle a newcomer's "Show more"/"Show fewer" choice. Client state drives the reveal animation;
@@ -430,15 +431,17 @@ export function AppSidebar({
             currently active, which is what the same fill means one line below. Its label is centred
             like every other Add button in the app for the same reason — the nav items are left-aligned
             icon+label rows. Never behind progressive disclosure: recording an expense is the first
-            thing a newcomer does. */}
-        {hasMoneyTools && (
+            thing a newcomer does. The note box's button sits with it, in every module; on a phone the
+            top bar has its own, always in reach. */}
+        {(hasMoneyTools || quickSave) && (
           <>
-            <SidebarGroup className="p-4">
-              <SidebarGroupContent>
-                <QuickAddTrigger />
+            <SidebarGroup className={cn('p-4', !hasMoneyTools && 'hidden md:flex')}>
+              <SidebarGroupContent className="flex flex-col gap-y-2">
+                {hasMoneyTools && <QuickAddTrigger />}
+                <QuickSaveTrigger variant="sidebar" />
               </SidebarGroupContent>
             </SidebarGroup>
-            <Separator />
+            <Separator className={cn(!hasMoneyTools && 'hidden md:block')} />
           </>
         )}
 

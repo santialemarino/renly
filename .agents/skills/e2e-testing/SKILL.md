@@ -234,6 +234,10 @@ account renamed. To run it locally, make the account in a CLONE of the dev datab
 `@example.com` address through `POST /auth/register` with `SIGNUP_MODE=open`, then
 `update users set email_verified_at = now() where email = '<address>'`, and export both variables.
 
+**A spec never really logs out a saved session.** `POST /auth/logout` ends every session of the account, so the
+specs running beside it, and every one after, lose theirs. The logout test in `notes.auth.spec.ts` answers the
+action in the browser instead and drops only its own cookies.
+
 Login flow tests are the exception to reusing the state — they exercise the UI auth path.
 
 ### Seed data
@@ -338,6 +342,9 @@ both locales. The pieces:
   checks a premise of the page's own content (the invite form, the feedback table) on top of
   `openForScan` refusing the not-found page. The coverage test fails if an admin page is missing from
   `ADMIN_ROUTES` or lands in the harness sweep.
+- **The "Your day" pages: scanned in `notes.auth.spec.ts`.** They are a 404 until an admin turns the module
+  on, and that spec also turns it off, so nothing outside it may need the module on. `DAY_ROUTES` lists
+  them, and the coverage test holds the list to the module's menu.
 - **Open states — `a11y-overlays.auth.spec.ts`.** A page scan cannot see an overlay (unmounted until
   opened, and once open Radix hides the rest of the page), so one of each KIND is opened and scanned
   with `include()`: a dialog, a `FormCombobox` popover, a type-to-confirm delete, the nav sheet. The

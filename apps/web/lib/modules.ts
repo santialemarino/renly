@@ -1,4 +1,4 @@
-import { MODULES, type AppModule } from '@/config/modules';
+import { MODULES, type APP_MODULES, type AppModule } from '@/config/modules';
 import { SETTINGS_GROUP, type NavItem, type NavMenu, type SettingsNavItem } from '@/config/nav';
 
 export interface SettingsSection {
@@ -15,6 +15,11 @@ export interface SettingsSection {
 export function resolveModules(keys: readonly string[]): readonly AppModule[] {
   const enabled = MODULES.filter(({ key }) => keys.includes(key));
   return enabled.length > 0 ? enabled : MODULES.slice(0, 1);
+}
+
+// Whether a person has a module, from the keys their settings hold.
+export function hasModule(keys: readonly string[], key: (typeof APP_MODULES)[number]): boolean {
+  return resolveModules(keys).some((module) => module.key === key);
 }
 
 // Every item of a menu, at any depth.

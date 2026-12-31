@@ -7,6 +7,7 @@ import { AccountLegalSection } from '@/app/(protected)/account/_components/accou
 import { ChangeEmailSection } from '@/app/(protected)/account/_components/change-email-section';
 import { ChangeNameSection } from '@/app/(protected)/account/_components/change-name-section';
 import { ChangePasswordSection } from '@/app/(protected)/account/_components/change-password-section';
+import { ModulesSection } from '@/app/(protected)/account/_components/modules-section';
 import { getCurrentUser, getGroupsUsingAccountName } from '@/lib/api/me';
 import { getSession } from '@/lib/auth';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
@@ -40,6 +41,7 @@ export default async function AccountPage() {
         <Separator />
         <ChangePasswordSection />
         <Separator />
+        <ModulesSection isAdmin={session?.user?.isAdmin ?? false} />
         <AccountLegalSection />
         <Separator />
         <AccountDangerZone email={email} />

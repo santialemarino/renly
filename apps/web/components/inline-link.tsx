@@ -55,7 +55,14 @@ interface InlineLinkBaseProps {
 type InlineLinkProps = InlineLinkBaseProps &
   (
     | { href: string; download?: boolean; external?: boolean; onClick?: never }
-    | { onClick: () => void; href?: never; download?: never; external?: never }
+    | {
+        onClick: () => void;
+        // For an action that shows or hides something: whether it is shown now.
+        expanded?: boolean;
+        href?: never;
+        download?: never;
+        external?: never;
+      }
   );
 
 /*
@@ -132,7 +139,13 @@ export function InlineLink(props: InlineLinkProps) {
   }
 
   return (
-    <button type="button" onClick={props.onClick} className={root} tabIndex={tabIndex}>
+    <button
+      type="button"
+      onClick={props.onClick}
+      aria-expanded={props.expanded}
+      className={root}
+      tabIndex={tabIndex}
+    >
       {content}
     </button>
   );

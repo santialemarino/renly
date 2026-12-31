@@ -12,11 +12,9 @@ import {
   changePasswordSchema,
   type ChangePasswordData,
 } from '@/app/(protected)/account/form-schemas';
-import { userSignOut } from '@/auth';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/form';
 import { PasswordMeter } from '@/components/password-meter';
 import { SectionHeader } from '@/components/section-header';
-import { LOGIN_ROUTE } from '@/config/routes';
 import {
   PASSWORD_CONTAINS_LOWERCASE_REGEX,
   PASSWORD_CONTAINS_NUMBER_REGEX,
@@ -24,12 +22,12 @@ import {
   PASSWORD_CONTAINS_UPPERCASE_REGEX,
   PASSWORD_MIN_LENGTH,
 } from '@/lib/constants/form';
-import { usePendingRouter } from '@/lib/hooks/use-pending-router';
+import { useSignOut } from '@/lib/hooks/use-sign-out';
 
 export function ChangePasswordSection() {
   const t = useTranslations('account');
   const tCommon = useTranslations('common');
-  const router = usePendingRouter();
+  const signOut = useSignOut();
 
   const form = useForm<ChangePasswordData>({
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
@@ -68,8 +66,7 @@ export function ChangePasswordSection() {
     // Changing the password bumped session_epoch server-side, so this session's token is now
     // invalid — sign out and send the user to log in again with the new password.
     toast.success(t('password.success'));
-    await userSignOut();
-    router.push(LOGIN_ROUTE);
+    await signOut();
   };
 
   return (

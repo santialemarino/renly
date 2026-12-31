@@ -15,6 +15,9 @@ import { describe, expect, it } from 'vitest';
  * imports it (named, namespace or dynamic, through the alias or a relative path) — and no module may
  * re-export one, which would hide the real caller from this check: neither `export { a } from` nor an
  * import handed on by a local `export { a }` / `export default a` / `export const b = a` (or `= ns.a`).
+ *
+ * A fetch whose address is written out from the root (`fetch('/api/notes'`) is the browser calling this
+ * app's own endpoint (`//host` is another host's): it cannot reach the API, and on the server it would throw.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -34,12 +37,14 @@ function sourceFiles(dir: string): string[] {
 const FILES = sourceFiles(WEB);
 const read = (file: string) => readFileSync(join(WEB, file), 'utf8');
 
+const RAW_FETCH = /\bfetch\((?!'\/(?![\\/]))/;
+
 // Every raw fetch call site, as `file:line`.
 function rawFetchSites(): string[] {
   return FILES.flatMap((file) =>
     read(file)
       .split('\n')
-      .flatMap((line, index) => (/\bfetch\(/.test(line) ? [`${file}:${index + 1}`] : [])),
+      .flatMap((line, index) => (RAW_FETCH.test(line) ? [`${file}:${index + 1}`] : [])),
   );
 }
 
@@ -168,6 +173,18 @@ describe('server-side API calls', () => {
     expect(sites.length).toBeGreaterThan(0);
     expect(browserCalls().length).toBeGreaterThan(0);
     expect(browserModuleImports().length).toBeGreaterThan(0);
+  });
+
+  it("lets through only this app's own addresses", () => {
+    expect(RAW_FETCH.test("fetch('/api/notes', {")).toBe(false);
+    for (const address of [
+      "'//api.example/notes'",
+      "'/\\\\api.example/notes'",
+      "'https://api'",
+      'url',
+    ]) {
+      expect(RAW_FETCH.test(`fetch(${address})`), address).toBe(true);
+    }
   });
 
   it('makes no raw fetch outside the helper and the browser module', () => {
