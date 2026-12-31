@@ -247,7 +247,7 @@ A **task** is something you have to do: a title of up to 500 characters, never b
 
 A task can repeat: every so many days, weeks, months or years, from 1 to 999. A weekly one names its weekdays, and a monthly one keeps either its day number or its weekday of the month ("first Monday"). The next time is counted from the day the task was planned for, or from the day you did it; counted from the day you did it, it cannot name weekdays. It ends on a day, after a number of times (up to 999, and each task knows how many are left), or never. A repeating task always has a day.
 
-Each time of a repeating task is a task of its own, and remembers which one it came from; no two can come from the same one. The rule is counted from a day of its own, so moving one time does not move the ones after it.
+Each time of a repeating task is a task of its own, and remembers which one it came from. Only one of them is ever to do; the done ones are kept. The rule is counted from a day of its own, so moving one time does not move the ones after it.
 
 Like a note, each task carries an id unique among your tasks, so a save that is sent twice is stored once, and restoring a backup never repeats a task you still have. Tasks are private, belong to no group, and are part of your data export and restored from it.
 

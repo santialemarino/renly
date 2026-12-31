@@ -1,7 +1,7 @@
 import json
 import os
 from datetime import date, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 import pytest_asyncio
@@ -30,9 +30,17 @@ pytestmark = pytest.mark.skipif(
 _EMAILS = ("tasks_a@test.local", "tasks_b@test.local")
 _START = datetime(2026, 7, 1, 12, 0)
 _DAY = date(2026, 7, 6)
+_SERIES = UUID("00000000-0000-4000-8000-000000000001")
 
 # One whole rule per shape the table knows; each refusal below is one of these with a single thing wrong.
-_DAILY = {"due_on": _DAY, "repeat_unit": TaskRepeatUnit.day, "repeat_every": 1, "repeat_from": TaskRepeatFrom.due, "repeat_anchor": _DAY}
+_DAILY = {
+    "due_on": _DAY,
+    "repeat_unit": TaskRepeatUnit.day,
+    "repeat_every": 1,
+    "repeat_from": TaskRepeatFrom.due,
+    "repeat_anchor": _DAY,
+    "repeat_series": _SERIES,
+}
 _WEEKLY = {**_DAILY, "repeat_unit": TaskRepeatUnit.week, "repeat_weekdays": [1, 3]}
 _MONTHLY = {**_DAILY, "repeat_unit": TaskRepeatUnit.month, "repeat_month_by": TaskRepeatMonthBy.day}
 _FROM_DONE = {"repeat_from": TaskRepeatFrom.done}
@@ -137,17 +145,30 @@ class TestTheTitleAndTheIds:
         with pytest.raises(IntegrityError, match=constraint):
             await _add(users["session"], users["a"], title)
 
-    @pytest.mark.parametrize(
-        ("column", "constraint"),
-        [("client_id", "tasks_client_id_once"), ("follows_client_id", "tasks_follows_once")],
-    )
     @pytest.mark.asyncio
-    async def test_an_id_is_held_once_per_user_and_never_globally(self, users, column, constraint):
-        session, value = users["session"], uuid4()
-        await _add(session, users["a"], **{column: value})
-        await _add(session, users["b"], **{column: value})
-        with pytest.raises(IntegrityError, match=constraint):
-            await _add(session, users["a"], **{column: value})
+    async def test_a_client_id_is_held_once_per_user_and_never_globally(self, users):
+        session, client_id = users["session"], uuid4()
+        await _add(session, users["a"], client_id=client_id)
+        await _add(session, users["b"], client_id=client_id)
+        with pytest.raises(IntegrityError, match="tasks_client_id_once"):
+            await _add(session, users["a"], client_id=client_id)
+
+
+class TestASeries:
+    @pytest.mark.asyncio
+    async def test_it_has_one_task_to_do_and_any_number_done(self, users):
+        session, a = users["session"], users["a"]
+        for days in range(3):
+            await _add(session, a, done_at=_START + timedelta(days=days), **_DAILY)
+        await _add(session, a, **_DAILY)
+        with pytest.raises(IntegrityError, match="tasks_one_to_do_per_series"):
+            await _add(session, a, **_DAILY)
+
+    @pytest.mark.asyncio
+    async def test_two_users_can_each_have_it_to_do(self, users):
+        mine = await _add(users["session"], users["a"], **_DAILY)
+        theirs = await _add(users["session"], users["b"], **_DAILY)
+        assert mine.id != theirs.id
 
 
 class TestTheRepeatRule:
@@ -201,9 +222,11 @@ class TestTheRepeatRule:
             ({"repeat_times": 1, "repeat_remaining": 1}, "tasks_repeat_whole"),
             ({"repeat_weekdays": [1]}, "tasks_repeat_whole"),
             ({"repeat_month_by": TaskRepeatMonthBy.day}, "tasks_repeat_whole"),
+            ({"repeat_series": _SERIES}, "tasks_repeat_whole"),
             ({**_DAILY, "repeat_every": None}, "tasks_repeat_whole"),
             ({**_DAILY, "repeat_from": None}, "tasks_repeat_whole"),
             ({**_DAILY, "repeat_anchor": None}, "tasks_repeat_whole"),
+            ({**_DAILY, "repeat_series": None}, "tasks_repeat_whole"),
             ({**_DAILY, "due_on": None}, "tasks_repeat_has_day"),
             ({**_DAILY, "repeat_every": 0}, "tasks_repeat_every_range"),
             ({**_DAILY, "repeat_every": 1000}, "tasks_repeat_every_range"),
@@ -255,7 +278,7 @@ class TestABackupRestores:
         await _add(
             session, a, "2 next", created_at=_START, follows_client_id=first.client_id, **{**_WEEKLY, "repeat_times": 4, "repeat_remaining": 3}
         )
-        await _add(session, a, "3 monthly", created_at=_START, **{**_MONTHLY, "repeat_until": _DAY})
+        await _add(session, a, "3 monthly", created_at=_START, **{**_MONTHLY, "repeat_until": _DAY, "repeat_series": uuid4()})
         await _add(session, a, "4 one-off", created_at=_START)
         await session.commit()
 
@@ -287,24 +310,61 @@ class TestABackupRestores:
         tasks, total = await task_repository.list_by_user(session, a)
         assert ([(t.client_id, t.follows_client_id) for t in tasks], total) == ([(lost_client_id, kept.client_id)], 1)
 
-    # Put back and done again since the backup: the series has a new next task under a new id, and the
-    # one in the file follows the same task. Inserting it would fail the whole restore on tasks_follows_once.
+    # The series moved on since the backup, each time in a different way. Every task is named by its place in
+    # it (A, then B after it, then C), and `account` is what the account holds now.
+    @pytest.mark.parametrize(
+        ("backup", "account", "counts", "after"),
+        [
+            pytest.param({"A": "done", "B": "to do"}, {"A": "to do"}, (0, 2), {"A": "to do"}, id="put back"),
+            pytest.param(
+                {"A": "done", "B": "done", "C": "to do"},
+                {"A": "done", "B2": "to do"},
+                (1, 2),
+                {"A": "done", "B": "done", "B2": "to do"},
+                id="put back and done again",
+            ),
+            pytest.param({"A": "to do"}, {"B": "to do"}, (0, 1), {"B": "to do"}, id="first one deleted"),
+        ],
+    )
     @pytest.mark.asyncio
-    async def test_without_a_second_next_task_after_the_same_one(self, users):
+    async def test_without_a_second_task_to_do_in_a_series(self, users, backup, account, counts, after):
         session, a = users["session"], users["a"]
-        done = await _add(session, a, "done", done_at=_START, **_DAILY)
-        old_next = await _add(session, a, "next in the backup", follows_client_id=done.client_id, **_DAILY)
-        await _add(session, a, "unrelated, lost since")
-        await session.commit()
+        client_ids = {name: uuid4() for name in ("A", "B", "B2", "C")}
+        follows = {"B": client_ids["A"], "B2": client_ids["A"], "C": client_ids["B"]}
+
+        async def hold(names: dict[str, str]) -> None:
+            await session.execute(text("DELETE FROM tasks WHERE user_id = :u"), {"u": a})
+            for name, state in names.items():
+                done_at = _START if state == "done" else None
+                await _add(session, a, name, client_id=client_ids[name], follows_client_id=follows.get(name), done_at=done_at, **_DAILY)
+            await session.commit()
+
+        await hold(backup)
         content = await _export_file(session, a)
-        await session.execute(text("DELETE FROM tasks WHERE user_id = :u AND title LIKE 'unrelated%'"), {"u": a})
-        await session.delete(old_next)
-        await session.flush()
-        await _add(session, a, "next today", follows_client_id=done.client_id, **_DAILY)
+        await hold(account)
+
+        preview = await restore_service.preview_restore(session, _user(a), "renly-export.json", content)
+        confirmed = await restore_service.confirm_restore(session, _user(a), "renly-export.json", content)
+
+        assert [_tasks_stat(r) for r in (preview, confirmed)] == [counts, counts]
+        rows = (await session.execute(text("SELECT title, done_at FROM tasks WHERE user_id = :u"), {"u": a})).all()
+        assert {title: "done" if done_at else "to do" for title, done_at in rows} == after
+
+    # Never written by an export, which reads a table that cannot hold it; a hand-edited file can.
+    @pytest.mark.asyncio
+    async def test_a_file_with_two_to_do_in_one_series_brings_the_first(self, users):
+        session, a, b = users["session"], users["a"], users["b"]
+        await _add(session, a, "first", **_DAILY)
+        await _add(session, a, "second", **{**_DAILY, "repeat_series": uuid4()})
         await session.commit()
+        data = json.loads(await _export_file(session, a))
+        for row in data["tasks"]:
+            row["repeat_series"] = str(_SERIES)
+        content = json.dumps(data).encode()
 
-        result = await restore_service.confirm_restore(session, _user(a), "renly-export.json", content)
+        preview = await restore_service.preview_restore(session, _user(b), "renly-export.json", content)
+        confirmed = await restore_service.confirm_restore(session, _user(b), "renly-export.json", content)
 
-        assert _tasks_stat(result) == (1, 2)
-        tasks, _ = await task_repository.list_by_user(session, a)
-        assert [t.title for t in tasks] == ["next today", "unrelated, lost since"]
+        assert [_tasks_stat(r) for r in (preview, confirmed)] == [(1, 1), (1, 1)]
+        tasks, _ = await task_repository.list_by_user(session, b)
+        assert [t.title for t in tasks] == [data["tasks"][0]["title"]]

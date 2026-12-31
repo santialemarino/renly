@@ -37,14 +37,12 @@ class TaskRepeatFrom(StrEnum):
 # Something a person has to do, on a day or on no day in particular. It is to do until done_at is set,
 # and putting it back clears done_at again. Only its owner ever reads or writes it.
 #
-# A repeating task is one row per time: doing one creates the next, which points back at it through
-# follows_client_id. The repeat columns are all NULL on a one-off, and a rule is always written whole.
+# A repeating task is one row per time, all sharing a repeat_series: doing one creates the next, which
+# points back at it through follows_client_id. A series never has two tasks to do (the partial unique index
+# tasks_one_to_do_per_series). The repeat columns are all NULL on a one-off, and a rule is written whole.
 class Task(SQLModel, table=True):
     __tablename__ = "tasks"
-    __table_args__ = (
-        UniqueConstraint("user_id", "client_id", name="tasks_client_id_once"),
-        UniqueConstraint("user_id", "follows_client_id", name="tasks_follows_once"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "client_id", name="tasks_client_id_once"),)
 
     id: int | None = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="users.id", description="Owner.")
@@ -77,6 +75,7 @@ class Task(SQLModel, table=True):
     repeat_until: date_type | None = Field(default=None, description="The last day it may fall on; never together with repeat_times.")
     repeat_times: int | None = Field(default=None, description="Total times chosen for the series (1-999); set with repeat_remaining or not at all.")
     repeat_remaining: int | None = Field(default=None, description="Times left out of repeat_times, this one included.")
+    repeat_series: UUID | None = Field(default=None, description="One id shared by every time of a repeating task; NULL for a one-off.")
     follows_client_id: UUID | None = Field(
         default=None, description="client_id of the task this one came from; NULL for the first. Not a foreign key, so a backup keeps it."
     )

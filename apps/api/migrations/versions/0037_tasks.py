@@ -18,13 +18,14 @@ depends_on = None
 
 # Creates the tasks table: a title, an optional day, and to do while done_at is NULL.
 #
-# A repeating task is one row per time. Doing one creates the next, which names it in follows_client_id;
-# that is unique per user, so doing a task twice at once cannot create two. It is not a foreign key: a
-# restored backup gives every row a new id, and the client_id it names is what survives.
+# A repeating task is one row per time, and every time of it carries the same repeat_series. Doing one
+# creates the next, and a unique index lets a series have one task to do per user, so neither a task done
+# twice at once nor a restored backup can leave two. follows_client_id names the task each one came from.
+# It is not a foreign key: a restored backup gives every row a new id, and the client_id it names survives.
 #
 # The repeat columns are all NULL on a one-off. With a repeat_unit, the CHECKs require every column the
 # rule needs, so nothing that reads one has to guess a default:
-#   * always repeat_every, repeat_from, repeat_anchor and due_on;
+#   * always repeat_every, repeat_from, repeat_anchor, repeat_series and due_on;
 #   * repeat_weekdays exactly when it is weekly and counted from the planned day;
 #   * repeat_month_by exactly when it is monthly ('day' only, when counted from the day it was done);
 #   * repeat_times and repeat_remaining together or not at all, and never beside repeat_until; none of the
@@ -50,19 +51,19 @@ def upgrade() -> None:
         sa.Column("repeat_until", sa.Date(), nullable=True),
         sa.Column("repeat_times", sa.Integer(), nullable=True),
         sa.Column("repeat_remaining", sa.Integer(), nullable=True),
+        sa.Column("repeat_series", sa.Uuid(), nullable=True),
         sa.Column("follows_client_id", sa.Uuid(), nullable=True),
         sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.text("NOW()")),
         sa.Column("updated_at", sa.TIMESTAMP(timezone=True), nullable=False, server_default=sa.text("NOW()")),
         sa.UniqueConstraint("user_id", "client_id", name="tasks_client_id_once"),
-        sa.UniqueConstraint("user_id", "follows_client_id", name="tasks_follows_once"),
         sa.CheckConstraint("char_length(title) <= 500", name="tasks_title_length"),
         # At least one character that is not whitespace, which also refuses the empty string.
         sa.CheckConstraint(r"title ~ '\S'", name="tasks_title_not_blank"),
         sa.CheckConstraint(
             "CASE WHEN repeat_unit IS NULL "
             "THEN num_nonnulls(repeat_every, repeat_weekdays, repeat_month_by, repeat_from, repeat_anchor, "
-            "repeat_until, repeat_times, repeat_remaining) = 0 "
-            "ELSE num_nulls(repeat_every, repeat_from, repeat_anchor) = 0 END",
+            "repeat_until, repeat_times, repeat_remaining, repeat_series) = 0 "
+            "ELSE num_nulls(repeat_every, repeat_from, repeat_anchor, repeat_series) = 0 END",
             name="tasks_repeat_whole",
         ),
         sa.CheckConstraint("repeat_unit IS NULL OR due_on IS NOT NULL", name="tasks_repeat_has_day"),
@@ -96,6 +97,10 @@ def upgrade() -> None:
         "tasks",
         ["user_id", sa.text("done_at DESC"), sa.text("id DESC")],
         postgresql_where=sa.text("done_at IS NOT NULL"),
+    )
+    # A series has at most one task to do; any number of its done ones are kept.
+    op.create_index(
+        "tasks_one_to_do_per_series", "tasks", ["user_id", "repeat_series"], unique=True, postgresql_where=sa.text("done_at IS NULL")
     )
 
     # Keep updated_at current on UPDATE (the set_updated_at() function ships in the baseline schema).

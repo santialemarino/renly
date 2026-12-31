@@ -1774,21 +1774,22 @@ CREATE TABLE tasks (
   repeat_until      DATE,
   repeat_times      INTEGER,
   repeat_remaining  INTEGER,
-  -- The client_id of the task this one came from. Unique per user, so doing a task twice at once cannot
-  -- create two. Not a foreign key: a restored backup gives every row a new id, and client_id survives.
+  -- One id shared by every time of a repeating task, minted with its rule.
+  repeat_series     UUID,
+  -- The client_id of the task this one came from, so putting that one back can find it. Not a foreign key:
+  -- a restored backup gives every row a new id, and client_id survives.
   follows_client_id UUID,
   created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   CONSTRAINT tasks_client_id_once UNIQUE (user_id, client_id),
-  CONSTRAINT tasks_follows_once UNIQUE (user_id, follows_client_id),
   CONSTRAINT tasks_title_length CHECK (char_length(title) <= 500),
   -- At least one character that is not whitespace, which also refuses the empty string.
   CONSTRAINT tasks_title_not_blank CHECK (title ~ '\S'),
   CONSTRAINT tasks_repeat_whole CHECK (
     CASE WHEN repeat_unit IS NULL
       THEN num_nonnulls(repeat_every, repeat_weekdays, repeat_month_by, repeat_from, repeat_anchor,
-        repeat_until, repeat_times, repeat_remaining) = 0
-      ELSE num_nulls(repeat_every, repeat_from, repeat_anchor) = 0
+        repeat_until, repeat_times, repeat_remaining, repeat_series) = 0
+      ELSE num_nulls(repeat_every, repeat_from, repeat_anchor, repeat_series) = 0
     END
   ),
   CONSTRAINT tasks_repeat_has_day CHECK (repeat_unit IS NULL OR due_on IS NOT NULL),
@@ -1815,6 +1816,9 @@ CREATE TABLE tasks (
 -- first. id breaks a tie so pages never overlap.
 CREATE INDEX idx_tasks_user_to_do ON tasks(user_id, due_on, created_at, id) WHERE done_at IS NULL;
 CREATE INDEX idx_tasks_user_done ON tasks(user_id, done_at DESC, id DESC) WHERE done_at IS NOT NULL;
+-- A series has at most one task to do, so neither a task done twice at once nor a restored backup can leave
+-- two; any number of its done ones are kept.
+CREATE UNIQUE INDEX tasks_one_to_do_per_series ON tasks(user_id, repeat_series) WHERE done_at IS NULL;
 
 -- ---------------------------------------------------------------------------
 -- updated_at trigger

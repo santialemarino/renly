@@ -92,8 +92,8 @@ def _build_model(model_cls: type[SQLModel], values: dict[str, Any]) -> SQLModel:
 
 # Runs the restore plan for one entity: remap FKs, build models, and (when apply) insert every valid
 # row. Mutates id_maps[spec.key] with old-id → new-id so later specs can remap their children. No dedup
-# beyond a spec's unique_fields — a row whose required parent can't be resolved (or whose data is invalid,
-# or whose value in one of them the user already holds) is counted as unresolved.
+# beyond a spec's unique_field and open_series_field — a row whose required parent can't be resolved (or whose data is invalid,
+# or that those two say the user already has) is counted as unresolved.
 async def _restore_entity(
     session: AsyncSession,
     user: User,
@@ -107,9 +107,12 @@ async def _restore_entity(
     to_insert: list[SQLModel] = []
     insert_old_ids: list[int | None] = []
     restore_count = skipped_unresolved = 0
-    held: dict[str, set[Any]] = {}
-    if rows:
-        held = {field: await restore_repository.list_values_by_user(session, spec.model, field, user.id) for field in spec.unique_fields}
+    held: set[Any] = set()
+    open_series: set[Any] = set()
+    if spec.unique_field is not None and rows:
+        held = await restore_repository.list_values_by_user(session, spec.model, spec.unique_field, user.id)
+    if spec.open_series_field is not None and rows:
+        open_series = await restore_repository.list_values_by_user(session, spec.model, spec.open_series_field, user.id, to_do_only=True)
 
     for index, raw in enumerate(rows):
         if index % _ROWS_PER_YIELD == 0:
@@ -163,13 +166,16 @@ async def _restore_entity(
             skipped_unresolved += 1
             continue
 
-        # NULL is no value at all: any number of rows may carry it.
-        unique_values = {field: value for field in spec.unique_fields if (value := getattr(model, field)) is not None}
-        if any(value in held[field] for field, value in unique_values.items()):
+        unique_value = getattr(model, spec.unique_field) if spec.unique_field is not None else None
+        # Only a row still to do takes its series' one open place; a one-off belongs to no series.
+        series = getattr(model, spec.open_series_field) if spec.open_series_field is not None and model.done_at is None else None
+        if (unique_value is not None and unique_value in held) or (series is not None and series in open_series):
             skipped_unresolved += 1
             continue
-        for field, value in unique_values.items():
-            held[field].add(value)
+        if unique_value is not None:
+            held.add(unique_value)
+        if series is not None:
+            open_series.add(series)
 
         restore_count += 1
         to_insert.append(model)

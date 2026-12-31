@@ -101,8 +101,8 @@ pnpm test:e2e        # Playwright E2E
     its lock), done and put-back repeat as no-ops, somebody else's note is a 404, and a personal API key is
     refused.
   - `test_task_queries.py` — `LEDGER_TEST_DATABASE_URL`. Tasks: the to-do / done split, both page orders, the
-    repeat rules each CHECK refuses and the ones the table accepts, and the backup round trip, which keeps
-    the link between the times of a repeating task and never adds a second one after the same task.
+    repeat rules each CHECK refuses and the ones the table accepts, the one task to do a series may have, and
+    the backup round trip, which keeps that so when the series moved on since the backup.
   - `test_shared_flow_queries.py` — `LEDGER_TEST_DATABASE_URL` (the BYPASSRLS admin role, `renly_admin`). The three queries
     whose whole correctness lives in the SQL: the `/expenses` UNION (does it return the caller's
     SHARE or the whole expense, and is its page order total across two tables whose ids collide), the

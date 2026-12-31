@@ -12,12 +12,13 @@
 #     collection-members composite PK). Restore is therefore additive but NOT idempotent: re-restoring the same
 #     file adds everything again, so restore into a fresh account (see docs/public/api-reference.md).
 #   - `notes` and `tasks` are the exceptions, because each row carries its own identity: `client_id` is
-#     restored as exported, and a row the account already holds under that id is skipped (`unique_fields`
+#     restored as exported, and a row the account already holds under that id is skipped (`unique_field`
 #     below). A fresh id would duplicate every one, and copying it without the check would trip
 #     UNIQUE (user_id, client_id) and fail the whole restore.
-#   - A task's `follows_client_id` names the task it came from by that same id, so it is copied verbatim
-#     and still resolves. It is unique per user as well: a task the account already has a successor for
-#     (put back and done again since the backup) must not bring a second one, so that row is skipped too.
+#   - A task's `follows_client_id` and `repeat_series` are ids of that same kind, so they are copied
+#     verbatim and still resolve. A series has one task to do at a time (`open_series_field` below): when
+#     it moved on since the backup, the one to do in the file is skipped and the account's stays. The done
+#     ones are history, and always come back.
 #   - The circular reconciliation cluster (card_reconciliations and account_reconciliations, both ↔
 #     expense/income), preference/secret rows, and everything a GROUP owns are out of scope; see
 #     SKIPPED_ENTITIES, which carries the reason per family.
@@ -149,9 +150,13 @@ class RestoreSpec:
     # would issue units to placeholders standing in for real people). Exporting the true record and
     # refusing the false restore is the honest pair, the same asymmetry the group tables already have.
     private_only: bool = False
-    # Columns each unique per user that mean the same in any account, restored as exported. A row with a
-    # value the user already holds in one of them, or that the file repeats, is skipped instead of inserted.
-    unique_fields: tuple[str, ...] = ()
+    # A column unique per user that identifies the row across accounts, restored as exported. A row whose
+    # value the user already holds, or that the file repeats, is skipped instead of inserted.
+    unique_field: str | None = None
+    # A column naming the series a row belongs to, on a table with a `done_at`, where a series has at most
+    # one row still to do per user. A row to do whose series already has one, in the account or earlier in
+    # the file, is skipped; a done one never is.
+    open_series_field: str | None = None
 
 
 # Restore order matters: parents precede children so FK remaps resolve. Independent entities first —
@@ -241,6 +246,6 @@ RESTORE_SPECS: tuple[RestoreSpec, ...] = (
         fks=(FkRef("from_account_id", "accounts", True), FkRef("to_account_id", "accounts", True)),
         private_only=True,
     ),
-    RestoreSpec("notes", Note, unique_fields=("client_id",)),
-    RestoreSpec("tasks", Task, unique_fields=("client_id", "follows_client_id")),
+    RestoreSpec("notes", Note, unique_field="client_id"),
+    RestoreSpec("tasks", Task, unique_field="client_id", open_series_field="repeat_series"),
 )
