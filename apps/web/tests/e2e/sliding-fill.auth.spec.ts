@@ -193,17 +193,15 @@ test.describe('the sliding fill (signed in)', () => {
         const before = boxes[index]!;
         expect(option.x - before.x - before.width).toBeGreaterThan(3.9);
       });
-      // The focused option's line is inside it, and its glow stays in the gap.
+      // The focused option's line is its border, and its glow stays in the gap.
       const other = group.locator('[aria-pressed="false"], [data-state="off"]').first();
       await expectVisibleFocus(page, other);
       const marks = await other.evaluate((element) => {
         const { boxShadow } = getComputedStyle(element);
         return boxShadow.split(/,(?![^(]*\))/).filter((mark) => /[1-9][\d.]*px/.test(mark));
       });
-      expect(marks.length).toBeGreaterThanOrEqual(2);
-      expect(marks.filter((mark) => mark.includes('inset')).length).toBe(1);
-      const outside = marks.filter((mark) => !mark.includes('inset'));
-      outside.forEach((mark) => expect(mark).toMatch(/ 3px$/));
+      expect(marks.length).toBe(1);
+      expect(marks[0]).toMatch(/ 3px$/);
     });
   }
 

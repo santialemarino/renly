@@ -19,9 +19,9 @@ export const SEGMENTED_TRACK =
 // The focus line goes on the option's own edge and its glow in the gap around it, so neither meets the
 // fill beside it. The picked one keeps the brand ring, which fits in the gap too.
 export const SEGMENTED_OPTION =
-  'group/option relative h-full min-w-0 px-2.5 bg-transparent border-0 rounded-full shadow-none outline-none text-paragraph-sm text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:text-foreground focus-visible:inset-ring focus-visible:inset-ring-ring focus-visible:ring-3 focus-visible:ring-ring-glow forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid transition-[color,box-shadow] motion-reduce:transition-none';
+  'group/option relative h-full min-w-0 px-2.5 bg-transparent border border-transparent rounded-full shadow-none outline-none text-paragraph-sm text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring-glow forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid transition-[color,border-color,box-shadow] motion-reduce:transition-none';
 export const SEGMENTED_OPTION_PICKED =
-  'text-brand-foreground hover:text-brand-foreground focus-visible:text-brand-foreground focus-visible:inset-ring-0 focus-visible:ring-brand/50';
+  'text-brand-foreground hover:text-brand-foreground focus-visible:text-brand-foreground focus-visible:border-transparent focus-visible:ring-brand/50';
 
 interface SlidingFillProps {
   // One id per control (`useId`): the fill slides between the options that share it.
@@ -33,11 +33,11 @@ interface SlidingFillProps {
 /*
  * The brand fill of a segmented control, which slides from the option left to the option picked.
  *
- * Rendered INSIDE the selected option and filling it, so it needs no measuring: a label of another
- * width, a resize or a change of language moves it with its option, and the server's HTML already has
- * it in place. Motion's shared `layoutId` draws the slide when it leaves one option for another, and
- * only then (`layoutDependency`): content that shifts the whole control moves the fill with it, still.
- * Under reduced motion `MotionProvider` makes the move instant.
+ * Rendered INSIDE the selected option and filling it to the edge, its border included, so it needs no
+ * measuring: a label of another width, a resize or a change of language moves it with its option, and
+ * the server's HTML already has it in place. Motion's shared `layoutId` draws the slide when it leaves
+ * one option for another, and only then (`layoutDependency`): content that shifts the whole control
+ * moves the fill with it, still. Under reduced motion `MotionProvider` makes the move instant.
  *
  * The options stay unstacked (no z-index, no transform) inside an `isolate` group, and their labels go
  * in a `SlidingLabel`, so the fill passes over a neighbour's background and under every label.
@@ -51,7 +51,7 @@ export function SlidingFill({ group, value }: SlidingFillProps) {
       transition={{ duration: ANIMATION_SLIDE, ease: EASE_SLIDE }}
       style={{ borderRadius: ROUND_RADIUS }}
       data-testid="sliding-fill"
-      className="absolute inset-0 z-1 bg-brand shadow-xs transition-colors duration-200 group-hover/option:bg-brand-hover"
+      className="absolute -inset-px z-1 bg-brand shadow-xs transition-colors duration-200 group-hover/option:bg-brand-hover"
     />
   );
 }
