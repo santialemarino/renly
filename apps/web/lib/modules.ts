@@ -23,8 +23,12 @@ export function hasModule(keys: readonly string[], key: (typeof APP_MODULES)[num
 }
 
 // Every item of a menu, at any depth.
-function menuItems({ home, groups }: NavMenu): NavItem[] {
-  return [home, ...groups.flatMap(({ items, subgroup }) => [...items, ...(subgroup?.items ?? [])])];
+function menuItems({ home, links = [], groups }: NavMenu): NavItem[] {
+  return [
+    home,
+    ...links,
+    ...groups.flatMap(({ items, subgroup }) => [...items, ...(subgroup?.items ?? [])]),
+  ];
 }
 
 const isWithin = (pathname: string, href: string) =>

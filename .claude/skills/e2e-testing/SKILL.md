@@ -342,9 +342,10 @@ both locales. The pieces:
   checks a premise of the page's own content (the invite form, the feedback table) on top of
   `openForScan` refusing the not-found page. The coverage test fails if an admin page is missing from
   `ADMIN_ROUTES` or lands in the harness sweep.
-- **The "Your day" pages: scanned in `notes.auth.spec.ts`.** They are a 404 until an admin turns the module
-  on, and that spec also turns it off, so nothing outside it may need the module on. `DAY_ROUTES` lists
-  them, and the coverage test holds the list to the module's menu.
+- **The "Your day" pages: each scanned in its own spec** (`notes.auth.spec.ts`, `tasks.auth.spec.ts`). They
+  are a 404 until an admin turns the module on, and the Notes one also turns it off, so nothing that runs
+  beside them may need the module on. `DAY_ROUTE_SPECS` lists them, and the coverage test holds the list to
+  the module's menu.
 - **Open states — `a11y-overlays.auth.spec.ts`.** A page scan cannot see an overlay (unmounted until
   opened, and once open Radix hides the rest of the page), so one of each KIND is opened and scanned
   with `include()`: a dialog, a `FormCombobox` popover, a type-to-confirm delete, the nav sheet. The

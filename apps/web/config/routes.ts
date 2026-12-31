@@ -35,6 +35,7 @@ export const ROUTES = {
   snapshots: '/snapshots',
   shared: '/shared',
   notes: '/notes',
+  tasks: '/tasks',
   preferences: '/preferences',
   alerts: '/alerts',
   notifications: '/notifications',

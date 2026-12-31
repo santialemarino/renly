@@ -18,6 +18,7 @@ import { QUICK_SAVE_KEY, QuickSaveContext } from '@/app/(protected)/_components/
 import { NoteBodyField, useNoteForm } from '@/app/(protected)/notes/_components/note-body-field';
 import { Form } from '@/components/form';
 import { ROUTES } from '@/config/routes';
+import { IN_VISIBLE_AREA, useVisibleArea } from '@/lib/hooks/use-visible-area';
 import { createNoteDraftStore, type NoteAttempt } from '@/lib/note-draft';
 import { isPageShortcut } from '@/lib/utils/keyboard';
 
@@ -39,32 +40,6 @@ async function sendNote(userId: string, note: NoteAttempt): Promise<SaveResult> 
   } catch {
     return 'failed';
   }
-}
-
-/*
- * Keeps the box inside the part of the screen the phone's keyboard leaves free. The keyboard covers the
- * page without resizing it, so only the visual viewport knows. Not while zoomed in, which shrinks it too.
- */
-function useVisibleArea() {
-  useLayoutEffect(() => {
-    const viewport = window.visualViewport;
-    if (!viewport) return;
-    const { style } = document.documentElement;
-    const measure = () => {
-      if (viewport.scale > 1.01) return;
-      style.setProperty('--visible-top', `${viewport.offsetTop}px`);
-      style.setProperty('--visible-height', `${viewport.height}px`);
-    };
-    measure();
-    viewport.addEventListener('resize', measure);
-    viewport.addEventListener('scroll', measure);
-    return () => {
-      viewport.removeEventListener('resize', measure);
-      viewport.removeEventListener('scroll', measure);
-      style.removeProperty('--visible-top');
-      style.removeProperty('--visible-height');
-    };
-  }, []);
 }
 
 interface QuickSaveFormProps {
@@ -209,11 +184,10 @@ function QuickSaveBox({ userId, open, onOpenChange }: QuickSaveBoxProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {/* At the top on a phone and centred from `sm`, always within what the keyboard leaves. */}
       <DialogContent
         aria-describedby={undefined}
         data-testid="quick-save"
-        className="flex flex-col max-h-[calc(var(--visible-height,100dvh)-2rem)] top-[calc(var(--visible-top,0px)+1rem)] sm:top-[calc(var(--visible-top,0px)+var(--visible-height,100dvh)/2)] translate-y-0 sm:translate-y-[-50%]"
+        className={IN_VISIBLE_AREA}
       >
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>

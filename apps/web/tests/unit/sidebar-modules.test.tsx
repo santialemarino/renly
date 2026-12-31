@@ -134,6 +134,7 @@ describe('Your day', () => {
     expect(screen.queryByText(day)).toBeNull();
     expect(screen.queryByText(en.sidebar.nav.notes)).toBeNull();
     expect(menuHrefs()).not.toContain(ROUTES.notes);
+    expect(menuHrefs()).not.toContain(ROUTES.tasks);
     expect(menuHrefs()[0]).toBe(ROUTES.dashboard);
     expect(screen.getByTestId('quick-add')).toBeInTheDocument();
   });
@@ -147,7 +148,7 @@ describe('Your day', () => {
       [money, ROUTES.dashboard],
       [day, ROUTES.notes],
     ]);
-    expect(menuHrefs()[0]).toBe(ROUTES.notes);
+    expect(menuHrefs().slice(0, 2)).toEqual([ROUTES.notes, ROUTES.tasks]);
     expect(menuHrefs()).not.toContain(ROUTES.expenses);
     expect(screen.queryByTestId('quick-add')).toBeNull();
     expect(screen.queryByTestId('currency')).toBeNull();

@@ -1,3 +1,5 @@
+import { newClientId } from '@/lib/utils/client-id';
+
 /*
  * The note being written in the box that opens from any page, kept on this device until it is saved.
  *
@@ -23,15 +25,6 @@ interface NoteDraft {
 }
 
 const KEY_PREFIX = 'renly-note-draft:';
-
-// `crypto.randomUUID` exists only on https and localhost, so not on a phone opening a local address.
-function newId(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
-  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
-}
 
 // The text as the API stores it. Not `trim()`: Python and JavaScript disagree on a few characters, and two
 // texts taken for the same one here would be saved as one.
@@ -75,7 +68,7 @@ function writeSlot(key: string, { body, sent, logout }: NoteDraft): boolean {
  */
 export function clearNoteDrafts() {
   try {
-    const empty: NoteDraft = { body: '', sent: null, logout: newId() };
+    const empty: NoteDraft = { body: '', sent: null, logout: newClientId() };
     Object.keys(localStorage)
       .filter((key) => key.startsWith(KEY_PREFIX))
       .forEach((key) => {
@@ -142,7 +135,7 @@ export function createNoteDraftStore(userId: string) {
     pull();
     const body = asStored(state.body);
     if (!body) return null;
-    const sent = state.sent?.body === body ? state.sent : { clientId: newId(), body };
+    const sent = state.sent?.body === body ? state.sent : { clientId: newClientId(), body };
     put({ ...state, sent });
     return sent;
   }

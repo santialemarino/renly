@@ -112,9 +112,9 @@ _SERVER_ONLY: dict[str, str] = {
     "EmailProvider": "server configuration",
     "Environment": "server configuration",
     "ExchangeRatePair": "the web names one pair by literal when it reads the rates the API returns",
-    "TaskRepeatFrom": "tasks have no screen on the web yet",
-    "TaskRepeatMonthBy": "tasks have no screen on the web yet",
-    "TaskRepeatUnit": "tasks have no screen on the web yet",
+    "TaskRepeatFrom": "the web sends a task's repeat back as it came and never picks one",
+    "TaskRepeatMonthBy": "the web sends a task's repeat back as it came and never picks one",
+    "TaskRepeatUnit": "the web sends a task's repeat back as it came and never picks one",
     "UserPlan": "billing is not exposed to the web yet",
 }
 

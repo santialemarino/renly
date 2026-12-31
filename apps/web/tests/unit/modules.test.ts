@@ -86,9 +86,9 @@ describe('Your day', () => {
     expect(day.hasMoneyTools).toBe(false);
   });
 
-  it('owns the Notes page only for someone who has it', () => {
-    expect(moduleForPath(ROUTES.notes, [MONEY, day])).toBe(day);
-    expect(moduleForPath(ROUTES.notes, [MONEY])).toBeNull();
+  it.each([ROUTES.notes, ROUTES.tasks])('owns %s only for someone who has it', (path) => {
+    expect(moduleForPath(path, [MONEY, day])).toBe(day);
+    expect(moduleForPath(path, [MONEY])).toBeNull();
   });
 });
 

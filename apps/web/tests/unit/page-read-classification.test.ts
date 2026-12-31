@@ -140,6 +140,11 @@ const PRIMARY: Record<string, Record<string, string>> = {
   },
   snapshots: { getSnapshotGrid: LIST },
   subscriptions: { getSubscriptions: LIST },
+  tasks: {
+    getTasks: LIST,
+    getSettings:
+      'whether the page exists for this person, as on /notes, and the day it is for them',
+  },
 };
 
 /*

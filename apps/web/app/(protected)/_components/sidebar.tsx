@@ -448,25 +448,27 @@ export function AppSidebar({
         <SidebarGroup className="p-4">
           <SidebarGroupContent>
             <SidebarMenu className="gap-y-2" data-testid="sidebar-nav">
-              {/* The menu's own page — top-level, not inside any group */}
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  asChild
-                  isActive={isActive(menu.home.href)}
-                  size="lg"
-                  className={cn(
-                    '[&_svg]:size-5 text-paragraph-medium',
-                    NAV_ITEM_STYLES,
-                    !isActive(menu.home.href) &&
-                      'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
-                  )}
-                >
-                  <Link href={menu.home.href}>
-                    <menu.home.icon />
-                    <span>{t(`nav.${menu.home.key}`)}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              {/* The menu's own pages — top-level, not inside any group */}
+              {[menu.home, ...(menu.links ?? [])].map(({ key, href, icon: Icon }) => (
+                <SidebarMenuItem key={key}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={isActive(href)}
+                    size="lg"
+                    className={cn(
+                      '[&_svg]:size-5 text-paragraph-medium',
+                      NAV_ITEM_STYLES,
+                      !isActive(href) &&
+                        'hover:[&>svg:first-child]:rotate-12 focus-visible:[&>svg:first-child]:rotate-12',
+                    )}
+                  >
+                    <Link href={href}>
+                      <Icon />
+                      <span>{t(`nav.${key}`)}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
 
               {menu.groups.map(({ key, icon, items, subgroup }) => (
                 <NavGroupSection

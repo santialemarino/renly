@@ -38,11 +38,16 @@ export const ADMIN_ROUTES: readonly string[] = PROTECTED_ROUTES.filter(
 
 /*
  * The pages of a module that is off by default and only an admin may turn on. Anyone else gets the
- * not-found page, so `notes.auth.spec.ts` scans them, as the admin account with the module on. They are
- * scanned there rather than in the admin sweep because that spec also turns the module off, and the two
- * must not run at once.
+ * not-found page, so each is scanned by its own spec, as the admin account with the module on. They are
+ * scanned there rather than in the admin sweep because `notes.auth.spec.ts` also turns the module off, and
+ * the two must not run at once.
  */
-export const DAY_ROUTES: readonly string[] = [ROUTES.notes];
+export const DAY_ROUTE_SPECS: Readonly<Record<string, string>> = {
+  [ROUTES.notes]: 'notes.auth.spec.ts',
+  [ROUTES.tasks]: 'tasks.auth.spec.ts',
+};
+
+export const DAY_ROUTES: readonly string[] = Object.keys(DAY_ROUTE_SPECS);
 
 /*
  * Signed in: every protected route but the admin and "Your day" ones, plus the public pages (their header changes for
