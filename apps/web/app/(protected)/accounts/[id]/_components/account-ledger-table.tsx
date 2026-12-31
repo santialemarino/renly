@@ -195,12 +195,15 @@ export function AccountLedgerTable({
         </Table>
       </div>
 
-      <TablePagination
-        page={page}
-        totalPages={totalPages}
-        totalLabel={t('table.total', { total })}
-        onPageChange={(next) => navigate({ page: next > 1 ? String(next) : null })}
-      />
+      {/* With no rows at all the card says so. Past the last page the links are the way back. */}
+      {total > 0 && (
+        <TablePagination
+          page={page}
+          totalPages={totalPages}
+          totalLabel={t('table.total', { total })}
+          onPageChange={(next) => navigate({ page: next > 1 ? String(next) : null })}
+        />
+      )}
 
       {items.length > 0 && (
         <div className="flex flex-col gap-y-1 text-paragraph-xs text-muted-foreground">

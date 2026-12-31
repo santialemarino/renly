@@ -20,10 +20,11 @@ const TOOLBAR_SEARCH = 'min-w-48 flex-1';
 // The filters group takes its own row until `lg`, where it joins the search row.
 const TOOLBAR_FILTERS = 'flex flex-wrap items-center gap-x-3 gap-y-2 basis-full lg:basis-auto';
 
-// The trailing actions group (archived pill, extra actions, add) takes its own row until `md`, where it
-// sits at the end of the row even with no search before it.
-const TOOLBAR_ACTIONS =
-  'flex flex-wrap basis-full md:basis-auto items-center md:ml-auto gap-x-3 gap-y-2';
+// The trailing actions group (archived pill, extra actions, add) takes its own row until `md`.
+const TOOLBAR_ACTIONS = 'flex flex-wrap basis-full md:basis-auto items-center gap-x-3 gap-y-2';
+
+// With no search to grow before it, the actions group is pushed to the end of the row instead.
+const TOOLBAR_ACTIONS_ALONE = 'md:ml-auto';
 
 // One control inside the filters or actions group: never narrower than its content, sharing the rest.
 // Every control in the row is 36px high, so a `trailing` button takes `size="lg"`.
@@ -170,7 +171,11 @@ export function EntityListToolbar({
           </motion.div>
         )}
 
-        <motion.div layout transition={{ duration: ANIMATION_DEFAULT }} className={TOOLBAR_ACTIONS}>
+        <motion.div
+          layout
+          transition={{ duration: ANIMATION_DEFAULT }}
+          className={cn(TOOLBAR_ACTIONS, blank && TOOLBAR_ACTIONS_ALONE)}
+        >
           {showArchivedLabel && (
             <Pill
               active={showArchived}

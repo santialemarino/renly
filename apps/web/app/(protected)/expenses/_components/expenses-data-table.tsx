@@ -303,12 +303,15 @@ export function ExpensesDataTable({
         }}
       />
 
-      <TablePagination
-        page={page}
-        totalPages={totalPages}
-        totalLabel={t('table.total', { total })}
-        onPageChange={handlePageChange}
-      />
+      {/* With no rows at all the card says so. Past the last page the links are the way back. */}
+      {total > 0 && (
+        <TablePagination
+          page={page}
+          totalPages={totalPages}
+          totalLabel={t('table.total', { total })}
+          onPageChange={handlePageChange}
+        />
+      )}
     </div>
   );
 }
