@@ -242,6 +242,30 @@ test.describe('the sliding fill (signed in)', () => {
       expect(new Set(await fills()).size).toBe(1);
     });
 
+    test(`${name}: coming back to the control slides nothing`, async ({ page }) => {
+      await page.goto(route);
+      const group = page.locator(selector).first();
+      const options = group.getByRole('radio');
+      await waitForHydration(options.first());
+      const picked = group.getByRole('radio', { checked: true });
+      await tabTo(page, picked);
+      // The far end from the one picked, left without picking it.
+      const from = (await options.first().isChecked()) ? options.last() : options.first();
+      await page.keyboard.press((await options.first().isChecked()) ? 'End' : 'Home');
+      await expect(from).toBeFocused();
+      const highlight = group.getByTestId('sliding-highlight');
+      await expectAt(highlight, (await box(from)).x);
+      await page.keyboard.press('Shift+Tab');
+      await expect(group.locator(':focus')).toHaveCount(0);
+
+      const lefts = await recordLefts(group, 'sliding-highlight');
+      await page.keyboard.press('Tab');
+      await expect(picked).toBeFocused();
+      const [start, goal] = [await box(from), await box(picked)];
+      await expectAt(highlight, goal.x);
+      expect(strictlyBetween(await lefts(), start.x, goal.x)).toEqual([]);
+    });
+
     test(`${name}: one Tab stop, arrows move and Enter picks`, async ({ page }) => {
       await page.goto(route);
       const group = page.locator(selector).first();

@@ -45,8 +45,8 @@ interface PillToggleGroupProps {
  * square toolbar filters are this too, through `SegmentedPills`. A caller whose value comes back
  * through the URL passes the one from `useOptimisticPick`, so the slide starts on the click.
  *
- * From the keyboard it is ONE Tab stop, on the picked option the first time. The arrows move the focus
- * and Enter or Space picks: moving never picks by itself, because a pick can load the page again.
+ * From the keyboard it is ONE Tab stop, and Tab lands on the picked option. The arrows move the focus and
+ * Enter or Space picks: moving never picks by itself, because a pick can load the page again.
  *
  * The CONTROL draws the focus line and glow, like a field, so nothing is drawn over the option beside
  * the focused one. Inside it a light grey slides to the focused option (`SlidingHighlight`); with none
@@ -67,8 +67,9 @@ export function PillToggleGroup({
 }: PillToggleGroupProps) {
   const fillGroup = useId();
   const highlightGroup = useId();
-  // The option that had focus last, where the highlight waits. The picked one until there is one.
-  const [marked, setMarked] = useState(value);
+  // The option that had focus last, where the highlight waits. Each visit counts, so that coming back
+  // draws the highlight in place instead of sliding it from where the last visit left it.
+  const [marked, setMarked] = useState({ option: value, visit: 0 });
   const { track, option, fillRadius } = SHAPES[shape];
 
   return (
@@ -94,7 +95,10 @@ export function PillToggleGroup({
         <ToggleGroupItem
           key={itemValue}
           value={itemValue}
-          onFocus={() => setMarked(itemValue)}
+          onFocus={({ currentTarget, relatedTarget }) => {
+            const stayed = !!currentTarget.parentElement?.contains(relatedTarget);
+            setMarked(({ visit }) => ({ option: itemValue, visit: stayed ? visit : visit + 1 }));
+          }}
           style={{ transitionDuration: `${ANIMATION_SLIDE}s` }}
           className={cn(
             'group/option relative h-full px-2.5 border-transparent shadow-none outline-none data-[state=on]:bg-transparent data-[state=on]:text-brand-foreground transition-[color,background-color] motion-reduce:transition-none',
@@ -104,8 +108,13 @@ export function PillToggleGroup({
             itemClassName,
           )}
         >
-          {itemValue === marked && (
-            <SlidingHighlight group={highlightGroup} value={marked} radius={fillRadius} />
+          {itemValue === marked.option && (
+            <SlidingHighlight
+              key={marked.visit}
+              group={`${highlightGroup}-${marked.visit}`}
+              value={marked.option}
+              radius={fillRadius}
+            />
           )}
           {itemValue === value && (
             <SlidingFill group={fillGroup} value={value} radius={fillRadius} />
