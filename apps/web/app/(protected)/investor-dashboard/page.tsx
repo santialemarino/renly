@@ -205,7 +205,8 @@ export default async function InvestorDashboardPage({ searchParams }: InvestorDa
     isUnconverted: skippedInvestments.length > 0 && !hasInvestments,
   });
   // Both reads happen only on a page with nothing to draw, to say why.
-  const allArchived = !hasInvestments && emptyKind === 'none' && (await hasArchivedInvestments());
+  const allArchived =
+    !hasInvestments && emptyKind === 'none' && (await hasArchivedInvestments('private'));
   // An empty line is the period's doing only when a longer period would draw one.
   const isPeriodEmpty =
     hasInvestments &&

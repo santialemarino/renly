@@ -139,9 +139,9 @@ export async function getInvestments(
 }
 
 // For a page that found no active investments: whether that is because all of them are archived. A failed
-// read answers no, which leaves the page its plain empty state.
-export async function hasArchivedInvestments(): Promise<boolean> {
-  return getInvestments({ activeOnly: false, pageSize: 1 }).then(
+// read answers no, which leaves the page its plain empty state. `scope` is the one the page itself read.
+export async function hasArchivedInvestments(scope: ListScope): Promise<boolean> {
+  return getInvestments({ scope, activeOnly: false, pageSize: 1 }).then(
     ({ total }) => total > 0,
     () => false,
   );

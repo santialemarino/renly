@@ -43,7 +43,7 @@ const NEVER_THROWS: Record<string, { file: string; proof: RegExp }> = {
   hasArchivedInvestments: {
     file: 'lib/api/investments.ts',
     proof:
-      /getInvestments\(\{ activeOnly: false, pageSize: 1 \}\)\.then\(\s*\(\{ total \}\) => total > 0,\s*\(\) => false,/,
+      /getInvestments\(\{ scope, activeOnly: false, pageSize: 1 \}\)\.then\(\s*\(\{ total \}\) => total > 0,\s*\(\) => false,/,
   },
   // Delegates to the server auth-api fetch, which answers any failure with the invite-only default.
   getSignupContext: {

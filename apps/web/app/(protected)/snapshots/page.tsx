@@ -109,7 +109,7 @@ export default async function SnapshotsPage({ searchParams }: SnapshotsPageProps
       collection_ids: collectionIds?.map(String),
     }),
   });
-  const allArchived = emptyKind === 'none' && (await hasArchivedInvestments());
+  const allArchived = emptyKind === 'none' && (await hasArchivedInvestments(scope));
   // Nothing in this toolbar acts on an empty grid, prices included, so the whole row goes.
   const blank = isListBlank(emptyKind);
 
