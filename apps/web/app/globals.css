@@ -205,6 +205,11 @@
   .shepherd-cancel-icon::before {
     background: ButtonText;
   }
+
+  .shepherd-cancel-icon:focus-visible,
+  .shepherd-has-title .shepherd-content .shepherd-cancel-icon:focus-visible {
+    outline: 2px solid CanvasText;
+  }
 }
 
 /* Fade the dim overlay out on close (the hook adds this alongside the dialog's leaving animation);
