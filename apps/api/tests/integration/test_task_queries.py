@@ -1,18 +1,22 @@
+import json
 import os
 from datetime import date, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 import pytest_asyncio
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.models.task import TASK_TITLE_MAX_LENGTH, Task, TaskRepeatFrom, TaskRepeatMonthBy, TaskRepeatUnit
-from app.repositories import task_repository
+from app.models.user import User
+from app.repositories import export_repository, task_repository
+from app.services import restore_service
 
-# What only a real Postgres can answer about tasks: which list a task is on and in what order, and what
-# the table refuses.
+# What only a real Postgres can answer about tasks: which list a task is on and in what order, what the
+# table refuses, and that a backup restores without repeating a task or breaking a series.
 #
 # Admin role (renly_admin, BYPASSRLS): who may see a task is test_rls_isolation.py's question.
 
@@ -227,3 +231,80 @@ class TestTheRepeatRule:
     async def test_it_refuses_a_broken_one(self, users, rule, constraint):
         with pytest.raises(IntegrityError, match=f'"{constraint}"'):
             await _add(users["session"], users["a"], **rule)
+
+
+def _user(user_id: int) -> User:
+    return User(id=user_id, email="t@test.local", password_hash="x", session_epoch=0)
+
+
+# A user's export file, from the export's own query and the encoder its endpoint uses.
+async def _export_file(session: AsyncSession, user_id: int) -> bytes:
+    return json.dumps(jsonable_encoder(await export_repository.dump_user_data(session, user_id))).encode()
+
+
+def _tasks_stat(result) -> tuple[int, int]:
+    stat = next(s for s in result.entities if s.entity == "tasks")
+    return stat.restore, stat.skipped_unresolved
+
+
+class TestABackupRestores:
+    @pytest.mark.asyncio
+    async def test_into_another_account_with_every_column_as_it_was(self, users):
+        session, a, b = users["session"], users["a"], users["b"]
+        first = await _add(session, a, "1 done", done_at=_START, created_at=_START, **{**_WEEKLY, "repeat_times": 4, "repeat_remaining": 4})
+        await _add(
+            session, a, "2 next", created_at=_START, follows_client_id=first.client_id, **{**_WEEKLY, "repeat_times": 4, "repeat_remaining": 3}
+        )
+        await _add(session, a, "3 monthly", created_at=_START, **{**_MONTHLY, "repeat_until": _DAY})
+        await _add(session, a, "4 one-off", created_at=_START)
+        await session.commit()
+
+        result = await restore_service.confirm_restore(session, _user(b), "renly-export.json", await _export_file(session, a))
+
+        assert _tasks_stat(result) == (4, 0)
+        # Every column but the three a restore gives a new value, so a column added later is compared too.
+        rows = text("SELECT to_jsonb(t) - 'id' - 'user_id' - 'updated_at' FROM tasks t WHERE user_id = :u ORDER BY title")
+        original = (await session.execute(rows, {"u": a})).scalars().all()
+        assert original[1]["follows_client_id"] == original[0]["client_id"]
+        assert (await session.execute(rows, {"u": b})).scalars().all() == original
+
+    @pytest.mark.asyncio
+    async def test_over_the_same_account_adding_only_what_is_missing(self, users):
+        session, a = users["session"], users["a"]
+        kept = await _add(session, a, "kept", done_at=_START, **_DAILY)
+        lost = await _add(session, a, "lost", follows_client_id=kept.client_id, **_DAILY)
+        lost_client_id = lost.client_id
+        await session.commit()
+        content = await _export_file(session, a)
+        await session.delete(lost)
+        await session.commit()
+
+        preview = await restore_service.preview_restore(session, _user(a), "renly-export.json", content)
+        first = await restore_service.confirm_restore(session, _user(a), "renly-export.json", content)
+        again = await restore_service.confirm_restore(session, _user(a), "renly-export.json", content)
+
+        assert [_tasks_stat(r) for r in (preview, first, again)] == [(1, 1), (1, 1), (0, 2)]
+        tasks, total = await task_repository.list_by_user(session, a)
+        assert ([(t.client_id, t.follows_client_id) for t in tasks], total) == ([(lost_client_id, kept.client_id)], 1)
+
+    # Put back and done again since the backup: the series has a new next task under a new id, and the
+    # one in the file follows the same task. Inserting it would fail the whole restore on tasks_follows_once.
+    @pytest.mark.asyncio
+    async def test_without_a_second_next_task_after_the_same_one(self, users):
+        session, a = users["session"], users["a"]
+        done = await _add(session, a, "done", done_at=_START, **_DAILY)
+        old_next = await _add(session, a, "next in the backup", follows_client_id=done.client_id, **_DAILY)
+        await _add(session, a, "unrelated, lost since")
+        await session.commit()
+        content = await _export_file(session, a)
+        await session.execute(text("DELETE FROM tasks WHERE user_id = :u AND title LIKE 'unrelated%'"), {"u": a})
+        await session.delete(old_next)
+        await session.flush()
+        await _add(session, a, "next today", follows_client_id=done.client_id, **_DAILY)
+        await session.commit()
+
+        result = await restore_service.confirm_restore(session, _user(a), "renly-export.json", content)
+
+        assert _tasks_stat(result) == (1, 2)
+        tasks, _ = await task_repository.list_by_user(session, a)
+        assert [t.title for t in tasks] == ["next today", "unrelated, lost since"]

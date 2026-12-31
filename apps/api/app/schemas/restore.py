@@ -8,7 +8,7 @@ class RestoreEntityStat(BaseModel):
     entity: str = Field(description="Export entity name (e.g. investments).")
     restore: int = Field(description="Rows that will be (preview) or were (confirm) inserted.")
     skipped_unresolved: int = Field(
-        description="Rows skipped: a required parent was not resolved, the row was invalid, or the account already has it (notes only)."
+        description="Rows skipped: a required parent was not resolved, the row was invalid, or the account already has it (notes and tasks only)."
     )
 
 

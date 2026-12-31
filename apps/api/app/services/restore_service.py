@@ -1,9 +1,9 @@
 # Restore-from-export: re-import a Renly JSON export (the inverse of GET /me/export). Additive and
 # non-destructive — it only inserts, never deletes or overwrites. Rows are inserted in spec order
 # (parents first); each child FK is remapped from the exported id to the freshly inserted id, and a row
-# whose required parent can't be resolved is skipped. It does NOT dedup (see restore_specs, and its one
-# exception, notes), so it is not idempotent — re-restoring adds everything again; it targets a fresh
-# account. The confirm path re-runs the whole plan server-side — it never trusts client-supplied counts.
+# whose required parent can't be resolved is skipped. It does NOT dedup (see restore_specs, and its two
+# exceptions, notes and tasks), so it is not idempotent — re-restoring adds everything again; it targets a
+# fresh account. The confirm path re-runs the whole plan server-side — it never trusts client-supplied counts.
 
 import asyncio
 import json
@@ -92,8 +92,8 @@ def _build_model(model_cls: type[SQLModel], values: dict[str, Any]) -> SQLModel:
 
 # Runs the restore plan for one entity: remap FKs, build models, and (when apply) insert every valid
 # row. Mutates id_maps[spec.key] with old-id → new-id so later specs can remap their children. No dedup
-# beyond a spec's unique_field — a row whose required parent can't be resolved (or whose data is invalid,
-# or whose unique_field value the user already holds) is counted as unresolved.
+# beyond a spec's unique_fields — a row whose required parent can't be resolved (or whose data is invalid,
+# or whose value in one of them the user already holds) is counted as unresolved.
 async def _restore_entity(
     session: AsyncSession,
     user: User,
@@ -107,9 +107,9 @@ async def _restore_entity(
     to_insert: list[SQLModel] = []
     insert_old_ids: list[int | None] = []
     restore_count = skipped_unresolved = 0
-    held: set[Any] = set()
-    if spec.unique_field is not None and rows:
-        held = await restore_repository.list_values_by_user(session, spec.model, spec.unique_field, user.id)
+    held: dict[str, set[Any]] = {}
+    if rows:
+        held = {field: await restore_repository.list_values_by_user(session, spec.model, field, user.id) for field in spec.unique_fields}
 
     for index, raw in enumerate(rows):
         if index % _ROWS_PER_YIELD == 0:
@@ -163,12 +163,13 @@ async def _restore_entity(
             skipped_unresolved += 1
             continue
 
-        if spec.unique_field is not None:
-            unique_value = getattr(model, spec.unique_field)
-            if unique_value in held:
-                skipped_unresolved += 1
-                continue
-            held.add(unique_value)
+        # NULL is no value at all: any number of rows may carry it.
+        unique_values = {field: value for field in spec.unique_fields if (value := getattr(model, field)) is not None}
+        if any(value in held[field] for field, value in unique_values.items()):
+            skipped_unresolved += 1
+            continue
+        for field, value in unique_values.items():
+            held[field].add(value)
 
         restore_count += 1
         to_insert.append(model)

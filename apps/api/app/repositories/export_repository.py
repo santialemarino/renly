@@ -29,6 +29,7 @@ from app.models.shared_expense import SharedExpense, SharedExpenseSplit
 from app.models.shared_income import SharedIncome, SharedIncomeSplit
 from app.models.snapshot import InvestmentSnapshot
 from app.models.subscription import Subscription
+from app.models.task import Task
 from app.models.transaction import Transaction
 from app.models.transfer import Transfer
 from app.models.user_settings import UserSettings
@@ -62,6 +63,7 @@ _USER_ID_MODELS = {
     "api_keys": ApiKey,
     "user_settings": UserSettings,
     "notes": Note,
+    "tasks": Task,
     # The notification layer, minus push_subscriptions — which is deliberately excluded rather than
     # forgotten (see test_account_lifecycle's exclusion list). Those rows hold the encryption secrets a
     # push is sealed with, so anybody holding the exported file could push to the user's browser as if

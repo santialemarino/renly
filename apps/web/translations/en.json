@@ -4069,6 +4069,7 @@
         "income_entries": "Income",
         "transfers": "Transfers",
         "notes": "Notes",
+        "tasks": "Tasks",
         "api_keys": "API keys",
         "user_settings": "Settings",
         "card_settlements": "Card settlements",
