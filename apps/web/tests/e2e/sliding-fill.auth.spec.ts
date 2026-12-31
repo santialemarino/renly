@@ -190,6 +190,7 @@ test.describe('the sliding fill (signed in)', () => {
         expect(option.x - before.x - before.width).toBeGreaterThan(1.9);
       });
 
+      await expectVisibleFocusLine(page, group.locator('[data-state="off"]').first());
       await page.keyboard.press('Shift');
       for (const option of await options.all()) {
         await option.focus();
@@ -219,7 +220,6 @@ test.describe('the sliding fill (signed in)', () => {
         expect(inside).toBeGreaterThan(0);
         expect(outside).toBe(0);
       }
-      await expectVisibleFocusLine(page, group.locator('[data-state="off"]').first());
     });
 
     test(`${name}: one Tab stop, arrows move and Enter picks`, async ({ page }) => {
