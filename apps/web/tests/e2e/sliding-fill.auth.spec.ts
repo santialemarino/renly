@@ -269,23 +269,23 @@ test.describe('the sliding fill (signed in)', () => {
       const options = group.getByRole('radio');
       const picked = group.getByRole('radio', { checked: true });
       await waitForHydration(picked);
-      const outlined = (option: Locator) =>
-        option.evaluate((element) =>
-          [...element.querySelectorAll('*')].some((node) => {
-            const { outlineStyle, outlineWidth, opacity } = getComputedStyle(node);
-            return outlineStyle !== 'none' && outlineWidth === '2px' && opacity === '1';
-          }),
-        );
-      expect(await outlined(picked)).toBe(false);
+      // Each part draws its own: the fill covers the highlight, so an outline there would not be seen.
+      const fill = fillIn(group);
+      const highlight = group.getByTestId('sliding-highlight').locator('span');
+      await expect(fill).toHaveCSS('outline-style', 'none');
       await tabTo(page, picked);
-      await expect.poll(() => outlined(picked)).toBe(true);
+      await expect(fill).toHaveCSS('outline-style', 'solid');
+      await expect(fill).toHaveCSS('outline-width', '2px');
       // The far end from the one picked: only the highlight can mark it.
       const toEnd = await options.first().isChecked();
       const other = toEnd ? options.last() : options.first();
       await page.keyboard.press(toEnd ? 'End' : 'Home');
       await expect(other).toBeFocused();
-      await expect.poll(() => outlined(other)).toBe(true);
-      expect(await outlined(picked)).toBe(false);
+      await expectAt(highlight, (await box(other)).x);
+      await expect(highlight).toHaveCSS('outline-style', 'solid');
+      await expect(highlight).toHaveCSS('outline-width', '2px');
+      await expect(highlight).toHaveCSS('opacity', '1');
+      await expect(fill).toHaveCSS('outline-style', 'none');
     });
 
     test(`${name}: coming back to the control slides nothing`, async ({ page }) => {
