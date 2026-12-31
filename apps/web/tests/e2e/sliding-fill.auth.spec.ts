@@ -100,9 +100,9 @@ test.describe('the sliding fill (signed in)', () => {
 
   // The page, the control on it, the parameter its navigation carries.
   const URL_CONTROLS = [
-    ['the square pills', SNAPSHOTS, INTERVAL_PILLS, 'interval'],
+    ['the toolbar pills', SNAPSHOTS, INTERVAL_PILLS, 'interval'],
     [
-      'the round toggle',
+      'the toggle group',
       DASHBOARD,
       '[data-testid="dashboard-period-picker"] [data-slot="toggle-group"]',
       'period',

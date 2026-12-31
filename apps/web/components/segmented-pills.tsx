@@ -31,9 +31,9 @@ interface SegmentedPillsProps<T extends string> {
  *
  * ONE component because a list-page toolbar now carries two of these — the scope filter and the
  * snapshots grid's column interval — and two copies of the same control are two things that stop
- * looking alike. Looks like `PillToggleGroup` (both take `SEGMENTED_TRACK` and
- * `SEGMENTED_OPTION`); built on `Pill`, as the archived pill it sits beside is, with `animate-pulse-scale` for the press-in feedback the motion convention gives a
- * segmented control.
+ * looking alike. Looks like `PillToggleGroup` (both take `SEGMENTED_TRACK` and `SEGMENTED_OPTION`);
+ * built on `Pill`, as the archived pill it sits beside is, with `animate-pulse-scale` for the press-in
+ * feedback the motion convention gives a segmented control.
  *
  * Every one of these FILTERS, and none of them is a mode: the selection lives in the URL, where it is
  * visible and gone on the next visit, rather than in remembered state that could quietly narrow a page
