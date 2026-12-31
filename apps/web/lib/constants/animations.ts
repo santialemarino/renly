@@ -13,10 +13,19 @@ export const ANIMATION_SLIDE = 0.22;
 export const EASE_SLIDE = [0.3, 0.7, 0.2, 1] as const;
 
 // A list's row, or a whole group once its last row goes, closing up or opening. Clipped only while it
-// moves: at rest the clip would cut the focus ring.
+// moves: at rest the clip would cut the focus ring. The clip goes as a delayed step and not in motion's
+// `transitionEnd`, which waits for the row's next render to reach the screen.
 export const LIST_COLLAPSE = {
   initial: { height: 0, opacity: 0, overflow: 'hidden' },
-  animate: { height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } },
+  animate: {
+    height: 'auto',
+    opacity: 1,
+    overflow: 'visible',
+    transition: {
+      duration: ANIMATION_DEFAULT,
+      overflow: { delay: ANIMATION_DEFAULT, duration: 0 },
+    },
+  },
   exit: { height: 0, opacity: 0, overflow: 'hidden' },
   transition: { duration: ANIMATION_DEFAULT },
 };
