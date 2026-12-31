@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
 
+import { API_BASE, apiToken } from './helpers/api';
+import { testMarker } from './helpers/factories';
+
 /*
  * The empty state of a table wider than the phone is centred on the screen, not on the table, and stays
  * there while the table scrolls sideways. Centred in the cell, the text ran past the right edge.
@@ -55,12 +58,34 @@ for (const locale of LOCALES) {
   }
 }
 
-test('clearing the filters from the empty state empties the search field too', async ({ page }) => {
-  await page.goto(`/subscriptions?search=${NO_MATCH}&sort_by=name&sort_order=asc`);
-  const search = page.getByTestId('entity-list-toolbar').getByRole('textbox').first();
-  await expect(search).toHaveValue(NO_MATCH);
-  await page.getByTestId('list-empty-clear-filters').click();
-  await expect(page).toHaveURL(/\/subscriptions\?sort_by=name&sort_order=asc$/);
-  await expect(search).toHaveValue('');
-  await expect(page.getByTestId('list-empty-clear-filters')).toHaveCount(0);
+test('clearing the filters from the empty state empties the search field too', async ({
+  page,
+  request,
+}) => {
+  // A list that holds nothing drops its search field once no filter is on, so this one gets a row.
+  const headers = { Authorization: `Bearer ${await apiToken()}` };
+  const created = await request.post(`${API_BASE}/expenses`, {
+    headers,
+    data: {
+      amount: '10',
+      currency: 'USD',
+      category: 'other',
+      date: '2026-01-15',
+      notes: testMarker('clear-filters'),
+    },
+  });
+  expect(created.ok(), `creating the expense failed with ${created.status()}`).toBe(true);
+  const { id } = await created.json();
+  try {
+    await page.goto(`/expenses?search=${NO_MATCH}&sort_by=amount&sort_order=asc`);
+    const search = page.getByTestId('entity-list-toolbar').getByRole('textbox').first();
+    await expect(search).toHaveValue(NO_MATCH);
+    await page.getByTestId('list-empty-clear-filters').click();
+    await expect(page).toHaveURL(/\/expenses\?sort_by=amount&sort_order=asc$/);
+    await expect(search).toHaveValue('');
+    await expect(page.getByTestId('list-empty-clear-filters')).toHaveCount(0);
+  } finally {
+    const deleted = await request.delete(`${API_BASE}/expenses/${id}`, { headers });
+    if (!deleted.ok()) console.warn(`e2e cleanup: expense ${id} not deleted (${deleted.status()})`);
+  }
 });
