@@ -25,7 +25,8 @@ const LOCALIZATION = '/localization';
 const DESKTOP = { width: 1280, height: 800 };
 const HINT_KEY = 'currency-hint-dismissed';
 
-// A snapshot of this spec's own: the snapshots page shows no filters while it has nothing to filter.
+// An investment of this spec's own: the snapshots page shows no filters while it has nothing to filter.
+// Without a snapshot, because one that has any can be archived but never deleted.
 let api: APIRequestContext;
 let investmentId: number;
 
@@ -39,14 +40,11 @@ test.beforeAll(async () => {
   });
   expect(created.ok(), `seeding an investment failed with ${created.status()}`).toBe(true);
   ({ id: investmentId } = (await created.json()) as { id: number });
-  const snapshot = await api.post(`/investments/${investmentId}/snapshots`, {
-    data: { date: new Date().toISOString().slice(0, 10), value: '100', currency: 'USD' },
-  });
-  expect(snapshot.ok(), `seeding a snapshot failed with ${snapshot.status()}`).toBe(true);
 });
 
 test.afterAll(async () => {
-  await api.delete(`/investments/${investmentId}`);
+  const deleted = await api.delete(`/investments/${investmentId}`);
+  expect(deleted.ok(), `removing the investment failed with ${deleted.status()}`).toBe(true);
   await api.dispose();
 });
 
@@ -195,7 +193,7 @@ test.describe('the sliding fill (signed in)', () => {
         const before = boxes[index]!;
         expect(option.x - before.x - before.width).toBeGreaterThan(3.9);
       });
-      // The focused option's line and glow are inside it.
+      // The focused option's line is inside it, and its glow stays in the gap.
       const other = group.locator('[aria-pressed="false"], [data-state="off"]').first();
       await expectVisibleFocus(page, other);
       const marks = await other.evaluate((element) => {
@@ -203,7 +201,9 @@ test.describe('the sliding fill (signed in)', () => {
         return boxShadow.split(/,(?![^(]*\))/).filter((mark) => /[1-9][\d.]*px/.test(mark));
       });
       expect(marks.length).toBeGreaterThanOrEqual(2);
-      expect(marks.filter((mark) => !mark.includes('inset'))).toEqual([]);
+      expect(marks.filter((mark) => mark.includes('inset')).length).toBe(1);
+      const outside = marks.filter((mark) => !mark.includes('inset'));
+      outside.forEach((mark) => expect(mark).toMatch(/ 3px$/));
     });
   }
 
