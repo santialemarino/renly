@@ -132,10 +132,23 @@ async def _seed_note(s: AsyncSession, user_id: int) -> int:
 
 
 _TASK_CLIENT_ID = UUID("00000000-0000-4000-8000-000000000002")
+_TASK_SERIES = UUID("00000000-0000-4000-8000-0000000000a5")
 
 
 async def _seed_task(s: AsyncSession, user_id: int) -> int:
     return await _insert(s, "INSERT INTO tasks (user_id, client_id, title) VALUES (:u, :c, 'own') RETURNING id", u=user_id, c=_TASK_CLIENT_ID)
+
+
+async def _seed_repeating_task(s: AsyncSession, user_id: int) -> int:
+    return await _insert(
+        s,
+        "INSERT INTO tasks (user_id, client_id, title, due_on, repeat_unit, repeat_every, repeat_from, repeat_anchor, repeat_series) "
+        "VALUES (:u, :c, 'own', :d, 'day', 1, 'due', :d, :s) RETURNING id",
+        u=user_id,
+        c=_TASK_CLIENT_ID,
+        d=_DATE,
+        s=_TASK_SERIES,
+    )
 
 
 _CASES = (
@@ -262,6 +275,11 @@ _CASES = (
         "task_repository.get_by_id",
         _seed_task,
         lambda s, row, user: task_repository.get_by_id(s, row, user),
+    ),
+    _Case(
+        "task_repository.get_by_series",
+        _seed_repeating_task,
+        lambda s, row, user: task_repository.get_by_series(s, _TASK_SERIES, user),
     ),
     _Case(
         "transfer_repository.get_by_id",

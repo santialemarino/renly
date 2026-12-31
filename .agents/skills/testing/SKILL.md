@@ -101,12 +101,17 @@ pnpm test:e2e        # Playwright E2E
     its lock), done and put-back repeat as no-ops, somebody else's note is a 404, and a personal API key is
     refused.
   - `test_task_queries.py` — `LEDGER_TEST_DATABASE_URL`. Tasks: the to-do / done split, both page orders, the
-    repeat rules each CHECK refuses and the ones the table accepts, the one task to do a series may have, and
+    repeat rules each CHECK refuses and that a request accepts exactly the others, the one task to do a series may have, and
     the backup round trip, which keeps that so when the series moved on since the backup.
   - `test_tasks_api.py` — the two `RLS_TEST_*` vars. The tasks endpoints over HTTP with real tokens: a retried
     save stores one task and never changes it, even when it meets the first one in flight, the list keeps its
     order from one page to the next, moving a task to another day leaves its title alone, done and put-back
     repeat as no-ops, somebody else's task is a 404, and a personal API key is refused.
+  - `test_tasks_repeat_api.py` — the two `RLS_TEST_*` vars. Repeating tasks over HTTP, at a fixed time: doing
+    one leaves exactly one next, even ticked by several requests at once; the day is the person's own around
+    midnight; put back takes the next one's place only when it is untouched; delete takes one time or all; an
+    edit moves one time or starts the pattern again; and a restored series goes on. Which day comes next is
+    `tests/unit/test_task_repeat.py`, against hand-read dates and a day-by-day walk.
   - `test_shared_flow_queries.py` — `LEDGER_TEST_DATABASE_URL` (the BYPASSRLS admin role, `renly_admin`). The three queries
     whose whole correctness lives in the SQL: the `/expenses` UNION (does it return the caller's
     SHARE or the whole expense, and is its page order total across two tables whose ids collide), the

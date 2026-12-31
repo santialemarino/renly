@@ -1,3 +1,4 @@
+import itertools
 import json
 import os
 from datetime import date, datetime, timedelta
@@ -6,6 +7,7 @@ from uuid import UUID, uuid4
 import pytest
 import pytest_asyncio
 from fastapi.encoders import jsonable_encoder
+from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
@@ -13,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from app.models.task import TASK_TITLE_MAX_LENGTH, Task, TaskRepeatFrom, TaskRepeatMonthBy, TaskRepeatUnit
 from app.models.user import User
 from app.repositories import export_repository, task_repository
+from app.schemas.task import TaskRepeat
 from app.services import restore_service
 
 # What only a real Postgres can answer about tasks: which list a task is on and in what order, what the
@@ -254,6 +257,44 @@ class TestTheRepeatRule:
     async def test_it_refuses_a_broken_one(self, users, rule, constraint):
         with pytest.raises(IntegrityError, match=f'"{constraint}"'):
             await _add(users["session"], users["a"], **rule)
+
+    # Every mix of the parts, good and bad: one the request let through and the table refused would be a 409
+    # with no reason in it, and one only the request refused could be restored and never edited.
+    @pytest.mark.asyncio
+    async def test_a_request_accepts_exactly_what_the_table_does(self, users):
+        session, accepted, refused = users["session"], 0, 0
+        for unit, counted_from, weekdays, month_by, until, times, every in itertools.product(
+            TaskRepeatUnit,
+            TaskRepeatFrom,
+            (None, [1], [1, 7], [1, 1], [], [0], [8]),
+            (None, *TaskRepeatMonthBy),
+            (None, "2026-07-06"),
+            (None, 0, 1, 999, 1000),
+            (0, 1, 999, 1000),
+        ):
+            # A step or a count out of range is tried with one ending, or the list would be ten times as long.
+            if every != 1 and (times is not None or until is not None):
+                continue
+            sent = {"unit": unit, "from": counted_from, "weekdays": weekdays, "month_by": month_by, "until": until, "times": times, "every": every}
+            try:
+                TaskRepeat.model_validate(sent)
+                by_request = True
+            except ValidationError:
+                by_request = False
+            columns = {
+                **{"repeat_unit": unit, "repeat_from": counted_from, "repeat_weekdays": weekdays, "repeat_month_by": month_by},
+                **{"repeat_until": until and date.fromisoformat(until), "repeat_times": times, "repeat_remaining": times, "repeat_every": every},
+            }
+            try:
+                async with session.begin_nested() as savepoint:
+                    await _add(session, users["a"], **{**_DAILY, **columns})
+                    await savepoint.rollback()
+                by_table = True
+            except IntegrityError:
+                by_table = False
+            assert by_request == by_table, sent
+            accepted, refused = accepted + by_table, refused + (not by_table)
+        assert accepted >= 50 and refused > 500
 
 
 def _user(user_id: int) -> User:
