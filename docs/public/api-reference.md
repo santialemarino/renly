@@ -56,7 +56,7 @@ These endpoints are paginated: `/expenses`, `/income`, `/investments`,
 `/accounts/{id}/reconciliations`, `/transfers`, `/credit-cards/{id}/settlements`,
 `/credit-cards/{id}/reconciliations`, `/asset-prices/{ticker}`, `/pots/{id}/ownership`,
 `/groups/{id}/expenses`, `/groups/{id}/income`, `/groups/{id}/settlements`, `/notes`,
-`/notifications`, `/admin/invites` and `/feedback`.
+`/notifications`, `/tasks`, `/admin/invites` and `/feedback`.
 
 **Capped lists** take no pagination parameters and are bounded at **500 rows** — far above any
 realistic holding, so in practice you receive everything: `/accounts`, `/api-keys`, `/collections`,
@@ -1135,6 +1135,30 @@ Free text you write down to find later. A note is on your list until you mark it
 **Retrying a save:** `client_id` is a UUID you generate for one exact text and send again on every retry of it. Saving under one you already used never makes a second note and never changes the first: it returns that note as it is now, whatever text the request carries. So give a different text a new `client_id`, and change a saved note with `PUT /notes/{id}`.
 
 **Response fields:** `id`, `client_id`, `body`, `done_at` (null while on the list), `created_at`, `updated_at`. An id that isn't yours answers `404`, the same as one that doesn't exist.
+
+---
+
+## Tasks
+
+What you have to do, on a day or on no day in particular. A task is to do until you mark it done, and putting it back makes it to do again. Only you can read or change your tasks.
+
+| Method   | Path                   | Description                                                                                                                                                             |
+| -------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/tasks`               | One page of your tasks. By default the ones to do, by day, with no day last and the oldest first inside a day; with `done=true` the done ones, the last one done first. |
+| `POST`   | `/tasks`               | Save a task. Body: `client_id`, `title`, and optionally `due_on`. Returns `201` with the task.                                                                          |
+| `PUT`    | `/tasks/{id}`          | Replace the title and the day. Body: `title`, `due_on`, both required.                                                                                                  |
+| `PUT`    | `/tasks/{id}/day`      | Move a task to another day, leaving its title as it is. Body: `due_on`, required.                                                                                       |
+| `DELETE` | `/tasks/{id}`          | Delete a task for good. Returns `204`.                                                                                                                                  |
+| `POST`   | `/tasks/{id}/done`     | Mark a task done. Idempotent: one already done keeps its first `done_at`.                                                                                               |
+| `POST`   | `/tasks/{id}/put-back` | Make a done task to do again, clearing `done_at`. Idempotent.                                                                                                           |
+
+**Title:** one line of 1 to 500 characters. Whitespace around it is trimmed, and each line break inside it becomes a space, so pasted text keeps its words; the length is measured after that. A title that is blank or too long, or that carries a NUL character, is a `422`.
+
+**Day:** `due_on` is a date (`YYYY-MM-DD`), past or future, or `null` for no day. The two `PUT`s refuse a body without it with a `422`, so leaving it out never clears the day.
+
+**Retrying a save:** `client_id` works as it does for [notes](#notes): a UUID you generate for one exact task and send again on every retry of it. Saving under one you already used returns the task already saved, as it is now, whatever title and day the request carries.
+
+**Response fields:** `id`, `client_id`, `title`, `due_on` (null for no day), `done_at` (null while to do), `created_at`, `updated_at`. An id that isn't yours answers `404`, the same as one that doesn't exist.
 
 ---
 

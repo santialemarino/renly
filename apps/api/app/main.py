@@ -51,6 +51,7 @@ from app.routers import (
     shared_income,
     snapshot_grid,
     subscriptions,
+    tasks,
     transfers,
 )
 from app.routers import settings as settings_router
@@ -180,6 +181,7 @@ _ROUTERS = (
     shared_income.router,
     snapshot_grid.router,
     subscriptions.router,
+    tasks.router,
     transfers.router,
 )
 

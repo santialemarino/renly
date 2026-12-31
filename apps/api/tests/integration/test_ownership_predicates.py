@@ -131,6 +131,13 @@ async def _seed_note(s: AsyncSession, user_id: int) -> int:
     return await _insert(s, "INSERT INTO notes (user_id, client_id, body) VALUES (:u, :c, 'own') RETURNING id", u=user_id, c=_NOTE_CLIENT_ID)
 
 
+_TASK_CLIENT_ID = UUID("00000000-0000-4000-8000-000000000002")
+
+
+async def _seed_task(s: AsyncSession, user_id: int) -> int:
+    return await _insert(s, "INSERT INTO tasks (user_id, client_id, title) VALUES (:u, :c, 'own') RETURNING id", u=user_id, c=_TASK_CLIENT_ID)
+
+
 _CASES = (
     _Case(
         "account_repository.get_by_id",
@@ -247,8 +254,13 @@ _CASES = (
         lambda s, row, user: subscription_repository.get_by_id(s, row, user),
     ),
     _Case(
+        "task_repository.get_by_client_id",
+        _seed_task,
+        lambda s, row, user: task_repository.get_by_client_id(s, _TASK_CLIENT_ID, user),
+    ),
+    _Case(
         "task_repository.get_by_id",
-        lambda s, u: _insert(s, "INSERT INTO tasks (user_id, client_id, title) VALUES (:u, gen_random_uuid(), 'own') RETURNING id", u=u),
+        _seed_task,
         lambda s, row, user: task_repository.get_by_id(s, row, user),
     ),
     _Case(

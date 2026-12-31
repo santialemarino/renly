@@ -33,6 +33,7 @@ from app.services import (
     shared_expense_service,
     snapshot_grid_service,
     subscription_service,
+    task_service,
     transfer_service,
     user_account_service,
 )
@@ -70,6 +71,7 @@ __all__ = [
     "shared_expense_service",
     "snapshot_grid_service",
     "subscription_service",
+    "task_service",
     "transfer_service",
     "user_account_service",
 ]
