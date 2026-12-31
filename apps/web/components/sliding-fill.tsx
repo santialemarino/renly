@@ -16,12 +16,12 @@ const ROUND_RADIUS = 9999;
 export const SEGMENTED_TRACK =
   'isolate flex h-9 items-center p-1 gap-1 bg-muted border border-border rounded-full';
 
-// The focus line goes inside the option, where it never meets the fill beside it. The picked one keeps
-// the brand ring, which fits in the gap.
+// The focus line goes on the option's own edge and its glow in the gap around it, so neither meets the
+// fill beside it. The picked one keeps the brand ring, which fits in the gap too.
 export const SEGMENTED_OPTION =
-  'group/option relative h-full min-w-0 px-2.5 bg-transparent border-0 rounded-full shadow-none outline-none text-paragraph-sm text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:ring-0 focus-visible:focus-line-inset transition-[color,box-shadow] motion-reduce:transition-none';
+  'group/option relative h-full min-w-0 px-2.5 bg-transparent border-0 rounded-full shadow-none outline-none text-paragraph-sm text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:text-foreground focus-visible:inset-ring focus-visible:inset-ring-ring focus-visible:ring-3 focus-visible:ring-ring-glow forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid transition-[color,box-shadow] motion-reduce:transition-none';
 export const SEGMENTED_OPTION_PICKED =
-  'text-brand-foreground hover:text-brand-foreground focus-visible:inset-ring-0 focus-visible:ring-3 focus-visible:ring-brand/50';
+  'text-brand-foreground hover:text-brand-foreground focus-visible:text-brand-foreground focus-visible:inset-ring-0 focus-visible:ring-brand/50';
 
 interface SlidingFillProps {
   // One id per control (`useId`): the fill slides between the options that share it.
