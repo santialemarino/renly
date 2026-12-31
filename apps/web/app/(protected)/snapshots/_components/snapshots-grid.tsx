@@ -27,6 +27,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@repo/ui/components';
+import { AllInvestmentsArchived } from '@/app/(protected)/_components/all-investments-archived';
 import { SnapshotFormDialog } from '@/app/(protected)/snapshots/_components/snapshot-form-dialog';
 import {
   TRANSACTION_TYPES_OUTGOING,
@@ -329,9 +330,11 @@ interface SnapshotsGridProps {
   currency: string | null;
   // Why the grid has no rows, when it has none.
   emptyKind: ListEmptyKind;
+  // There are investments, all of them archived, so an empty grid must not say there are none.
+  allArchived?: boolean;
 }
 
-export function SnapshotsGrid({ grid, currency, emptyKind }: SnapshotsGridProps) {
+export function SnapshotsGrid({ grid, currency, emptyKind, allArchived }: SnapshotsGridProps) {
   const fmt = useFormatters();
   const t = useTranslations('snapshots');
   const tCommon = useTranslations('common');
@@ -462,6 +465,7 @@ export function SnapshotsGrid({ grid, currency, emptyKind }: SnapshotsGridProps)
         />
       );
     }
+    if (allArchived) return <AllInvestmentsArchived />;
     return (
       <ListEmptyState
         kind={emptyKind}

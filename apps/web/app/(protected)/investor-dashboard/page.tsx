@@ -19,7 +19,7 @@ import { DismissableCurrencyHint } from '@/components/dismissable-currency-hint'
 import { WarningHint } from '@/components/styled-hint';
 import { HELP_ANCHORS, ROUTES } from '@/config/routes';
 import { getCollections } from '@/lib/api/collections';
-import { getInvestments } from '@/lib/api/investments';
+import { getInvestments, hasArchivedInvestments } from '@/lib/api/investments';
 import {
   getAllocation,
   getAllocationByCollection,
@@ -204,6 +204,22 @@ export default async function InvestorDashboardPage({ searchParams }: InvestorDa
     isFiltered: isFiltered && !hasInvestments,
     isUnconverted: skippedInvestments.length > 0 && !hasInvestments,
   });
+  // Both reads happen only on a page with nothing to draw, to say why.
+  const allArchived =
+    !hasInvestments && emptyKind === 'none' && (await hasArchivedInvestments('private'));
+  // An empty line is the period's doing only when a longer period would draw one.
+  const isPeriodEmpty =
+    hasInvestments &&
+    hasPeriod &&
+    evolution.points.length === 0 &&
+    (await getPortfolioEvolution({
+      ...filterParams,
+      startDate: undefined,
+      endDate: undefined,
+    }).then(
+      ({ points }) => points.length > 0,
+      () => true,
+    ));
 
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
@@ -264,7 +280,11 @@ export default async function InvestorDashboardPage({ searchParams }: InvestorDa
       <InvestorDashboardMetricCards metrics={metrics} hasPeriod={hasPeriod} />
       <InvestorDashboardEvolution
         evolution={evolution}
-        emptyKind={hasInvestments ? resolveDashboardEmptyKind({ hasPeriod }) : emptyKind}
+        emptyKind={
+          hasInvestments ? resolveDashboardEmptyKind({ hasPeriod: isPeriodEmpty }) : emptyKind
+        }
+        hasInvestments={hasInvestments}
+        allArchived={allArchived}
       />
 
       {isSingleInvestment && investmentDetail ? (
@@ -279,7 +299,11 @@ export default async function InvestorDashboardPage({ searchParams }: InvestorDa
             }
             emptyKind={emptyKind}
           />
-          <InvestorDashboardSummaryTable summary={investmentsSummary} emptyKind={emptyKind} />
+          <InvestorDashboardSummaryTable
+            summary={investmentsSummary}
+            emptyKind={emptyKind}
+            allArchived={allArchived}
+          />
         </div>
       )}
     </div>

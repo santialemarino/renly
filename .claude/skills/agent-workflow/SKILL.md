@@ -74,6 +74,15 @@ After implementation and before committing, audit every changed or created file 
 - **Icons:** Lucide preferred (`lucide-react`).
 - **Empty states:** every new list, table, chart or dropdown has one, with an icon, for each reason it can be empty (`web-components-pages`).
 
+**New or changed screen — the consistency check:** before showing or merging it, compare it with its sibling pages and the shared components, and use it yourself:
+
+- **Components:** the shared ones its siblings use, not a new look-alike.
+- **Dialogs:** how they open, which field takes the focus, the footer's order and labels, where focus returns.
+- **States:** hover, focus, selected, disabled, error, loading and every empty state look like the siblings'.
+- **Motion:** each animation in both directions, and the page's entrance.
+- **Sizes and languages:** phone and computer, English and Spanish.
+- **Hand-over:** say what was compared, what differs and why, with the pictures.
+
 **What to check (both):**
 
 - **`__init__.py` / `__all__` / import blocks** are alphabetically ordered.

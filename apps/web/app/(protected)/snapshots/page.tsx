@@ -10,6 +10,7 @@ import { WarningHint } from '@/components/styled-hint';
 import { HELP_ANCHORS } from '@/config/routes';
 import { getCollections } from '@/lib/api/collections';
 import { getGroups } from '@/lib/api/groups';
+import { hasArchivedInvestments } from '@/lib/api/investments';
 import { getSettings, type SettingsData } from '@/lib/api/settings';
 import { getSnapshotGrid } from '@/lib/api/snapshots';
 import { getFormatters } from '@/lib/i18n/formatters-server';
@@ -108,6 +109,7 @@ export default async function SnapshotsPage({ searchParams }: SnapshotsPageProps
       collection_ids: collectionIds?.map(String),
     }),
   });
+  const allArchived = emptyKind === 'none' && (await hasArchivedInvestments(scope));
   // Nothing in this toolbar acts on an empty grid, prices included, so the whole row goes.
   const blank = isListBlank(emptyKind);
 
@@ -134,7 +136,12 @@ export default async function SnapshotsPage({ searchParams }: SnapshotsPageProps
       >
         {t('intro')}
       </ConceptHint>
-      <SnapshotsGrid grid={grid} currency={currency ?? null} emptyKind={emptyKind} />
+      <SnapshotsGrid
+        grid={grid}
+        currency={currency ?? null}
+        emptyKind={emptyKind}
+        allArchived={allArchived}
+      />
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@repo/ui/components';
 import { cn } from '@repo/ui/lib';
 import { ROUTES } from '@/config/routes';
+import { useKeepFocusNear } from '@/lib/hooks/use-keep-focus-near';
 
 interface ErrorStateProps {
   // The boundary's own `reset`, which re-renders the failed segment from what the router holds.
@@ -25,14 +26,18 @@ interface ErrorStateProps {
  * the error itself, so the same failure renders again however many times the user presses it.
  * `router.refresh()` asks the server for a fresh payload; `reset()` then clears the boundary so the
  * segment renders from it. Both run in one transition, so the boundary is only cleared once the new
- * payload has arrived, and the button stays disabled until it has.
+ * payload has arrived, and until then the button is dimmed and ignores presses. It is not `disabled`,
+ * which would drop the keyboard focus on the spot.
  */
 export function ErrorState({ reset, showHomeLink = false, className }: ErrorStateProps) {
   const t = useTranslations('common.errorBoundary');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const { ref, keepFocus } = useKeepFocusNear<HTMLButtonElement>();
 
   const handleRetry = () => {
+    if (isPending) return;
+    keepFocus();
     startTransition(() => {
       router.refresh();
       reset();
@@ -53,10 +58,13 @@ export function ErrorState({ reset, showHomeLink = false, className }: ErrorStat
       </div>
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-3">
         <Button
+          ref={ref}
           brand
           size="lg"
           onClick={handleRetry}
-          disabled={isPending}
+          aria-disabled={isPending}
+          aria-busy={isPending}
+          className="aria-disabled:opacity-50 aria-disabled:pointer-events-none"
           data-testid="error-boundary-retry"
         >
           <RotateCw

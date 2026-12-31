@@ -122,7 +122,7 @@ export function ImportSection({ initialType }: ImportSectionProps) {
               // Focus matches the button variants: the active tab takes the brand button's ring, the
               // muted (inactive) tabs the default line and glow.
               entity === key
-                ? 'bg-brand text-brand-foreground focus-visible:ring-3 focus-visible:ring-brand/50'
+                ? 'bg-brand text-brand-foreground focus-visible:ring-3 focus-visible:ring-brand/50 focus-visible:focus-line-contrast'
                 : 'bg-muted text-foreground hover:bg-muted/70 focus-visible:focus-line',
             )}
           >

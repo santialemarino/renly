@@ -83,4 +83,14 @@ test.describe('focus system (signed out)', () => {
     const toggle = password.locator('xpath=..').locator('button[aria-pressed]');
     await expectFocusCueDiffersFromHover(page, toggle, toggle.locator('span').first());
   });
+
+  test('a button keeps an outline in high contrast mode', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/login');
+    const login = page.locator('form button[type="submit"]');
+    await expect(login).toHaveCSS('outline-style', 'none');
+    await tabTo(page, login);
+    await expect(login).toHaveCSS('outline-style', 'solid');
+    await expect(login).toHaveCSS('outline-width', '2px');
+  });
 });

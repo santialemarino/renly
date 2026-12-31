@@ -26,6 +26,11 @@
         "action": "Ir a la primera página"
       }
     },
+    "allInvestmentsArchived": {
+      "title": "Todas tus inversiones están archivadas",
+      "description": "Desarchivá una para verla acá.",
+      "action": "Ver archivadas"
+    },
     "dashboardEmpty": {
       "period": {
         "title": "No hay nada en este período",
@@ -632,7 +637,7 @@
     },
     "currencyFallback": "El dashboard requiere una moneda común. <bold>Mostrando valores en {currency}.</bold>",
     "skippedCurrencies": "No hay cotización guardada para {currencies}, así que esos montos quedan fuera de los totales de abajo.",
-    "loadError": "No se pudo cargar el dashboard financiero. Inténtalo de nuevo más tarde.",
+    "loadError": "No se pudo cargar el dashboard financiero. Intentalo de nuevo más tarde.",
     "distribution": {
       "title": "Distribución",
       "byExpense": "Gastos",
@@ -1680,7 +1685,9 @@
       "tooltipValue": "Valor",
       "emptyTitle": "Acá vas a ver el valor de tu cartera",
       "emptyDescription": "Agregá una inversión y registrá un snapshot.",
-      "emptyAction": "Ir a inversiones"
+      "emptyAction": "Ir a inversiones",
+      "noSnapshotsDescription": "Registrá un snapshot para empezar.",
+      "noSnapshotsAction": "Ir a snapshots"
     },
     "currencyFallback": "El dashboard requiere una moneda común. <bold>Mostrando valores en {currency}.</bold>",
     "skippedInvestments": "Algunas inversiones fueron excluidas porque su moneda no puede convertirse: {names}.",

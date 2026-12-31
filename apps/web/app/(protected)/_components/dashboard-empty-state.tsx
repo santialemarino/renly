@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@repo/ui/components';
 import { EmptyState } from '@/components/empty-state';
 import type { DashboardEmptyKind } from '@/lib/dashboard-empty';
+import { useKeepFocusNear } from '@/lib/hooks/use-keep-focus-near';
 import { usePendingRouter } from '@/lib/hooks/use-pending-router';
 
 // What "Show all" drops from the URL, per cause.
@@ -44,6 +45,7 @@ export function DashboardEmptyState({
   const router = usePendingRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { ref, keepFocus } = useKeepFocusNear<HTMLButtonElement>();
 
   function clearParams(keys: readonly string[]) {
     const qs = new URLSearchParams(searchParams.toString());
@@ -78,8 +80,13 @@ export function DashboardEmptyState({
         description={t(`${kind}.description`)}
         action={
           <Button
+            ref={ref}
             variant="outline"
-            onClick={onShowAll ?? (() => clearParams(CLEARED_PARAMS[kind]))}
+            onClick={() => {
+              keepFocus();
+              if (onShowAll) onShowAll();
+              else clearParams(CLEARED_PARAMS[kind]);
+            }}
             data-testid="dashboard-empty-show-all"
           >
             {t(`${kind}.action`)}

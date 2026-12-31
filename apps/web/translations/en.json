@@ -26,6 +26,11 @@
         "action": "Go to the first page"
       }
     },
+    "allInvestmentsArchived": {
+      "title": "All your investments are archived",
+      "description": "Unarchive one to see it here.",
+      "action": "See archived"
+    },
     "dashboardEmpty": {
       "period": {
         "title": "Nothing in this period",
@@ -1680,7 +1685,9 @@
       "tooltipValue": "Value",
       "emptyTitle": "Your portfolio's value will show here",
       "emptyDescription": "Add an investment and record a snapshot.",
-      "emptyAction": "Go to investments"
+      "emptyAction": "Go to investments",
+      "noSnapshotsDescription": "Record a snapshot to start the line.",
+      "noSnapshotsAction": "Go to snapshots"
     },
     "currencyFallback": "The dashboard requires a common currency. <bold>Showing values in {currency}.</bold>",
     "skippedInvestments": "Some investments were excluded because their currency can't be converted: {names}.",

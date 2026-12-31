@@ -36,6 +36,7 @@ const API = join(WEB, 'lib', 'api');
 const SETTINGS = 'priced or dated by the user settings (currency, timezone), read first';
 const RECORD = 'needs the record the page is about first (its group id)';
 const SAMPLE = 'the first-run sample flag, read only when the list comes back empty';
+const ARCHIVED = 'whether every investment is archived, read only when the page has none to show';
 
 /*
  * The reads each page may start after its first round, and why each cannot start sooner; every other
@@ -77,13 +78,14 @@ const LATER: Record<string, { rounds: number; reads?: Record<string, string> }> 
   integrations: { rounds: 1 },
   investments: { rounds: 2, reads: { getOnboardingStatus: SAMPLE } },
   'investor-dashboard': {
-    rounds: 2,
+    rounds: 3,
     reads: {
       getPortfolioMetrics: SETTINGS,
       getPortfolioEvolution: SETTINGS,
       getAllocation: SETTINGS,
       getAllocationByCollection: SETTINGS,
       getInvestmentsSummary: SETTINGS,
+      hasArchivedInvestments: ARCHIVED,
     },
   },
   localization: { rounds: 1 },
@@ -103,7 +105,10 @@ const LATER: Record<string, { rounds: number; reads?: Record<string, string> }> 
   'shared/pots/[id]/buy-out': { rounds: 2, reads: { getGroup: RECORD } },
   'shared/pots/[id]/contribute': { rounds: 1 },
   'shared/pots/[id]/take-out': { rounds: 2, reads: { getGroup: RECORD } },
-  snapshots: { rounds: 2, reads: { getSnapshotGrid: SETTINGS } },
+  snapshots: {
+    rounds: 3,
+    reads: { getSnapshotGrid: SETTINGS, hasArchivedInvestments: ARCHIVED },
+  },
   subscriptions: { rounds: 2, reads: { getSubscriptions: SETTINGS } },
 };
 
@@ -183,6 +188,17 @@ function unlockersFor(reason: string): string[] {
   if (reason.includes(SETTINGS)) return ['getSettings', 'getPageSettings'];
   if (reason === RECORD) return ['getPot'];
   if (reason === SAMPLE) return ['getIncome', 'getInvestments'];
+  if (reason === ARCHIVED) {
+    // The figures are read together, so any of them can be the last to answer.
+    return [
+      'getSnapshotGrid',
+      'getPortfolioMetrics',
+      'getPortfolioEvolution',
+      'getAllocation',
+      'getAllocationByCollection',
+      'getInvestmentsSummary',
+    ];
+  }
   throw new Error(`no unlocking read known for: ${reason}`);
 }
 
