@@ -70,7 +70,7 @@ export function PillToggleGroup({
           value={item.value}
           style={{ transitionDuration: `${ANIMATION_SLIDE}s` }}
           className={cn(
-            'relative h-7 px-2.5 border-0 rounded-full shadow-none outline-none data-[state=on]:bg-transparent data-[state=on]:text-brand-foreground transition-[color,background-color,box-shadow]',
+            'relative h-7 px-2.5 border-0 rounded-full shadow-none outline-none data-[state=on]:bg-transparent data-[state=on]:text-brand-foreground transition-[color,background-color,box-shadow] motion-reduce:transition-none',
             // Unstacked while focused, so the fill arriving in it still passes under the other labels.
             'focus:z-auto focus-visible:z-auto focus-visible:focus-line data-[state=on]:focus-visible:ring-3 data-[state=on]:focus-visible:ring-brand/50',
             itemClassName,

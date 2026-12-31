@@ -67,7 +67,7 @@ export function SegmentedPills<T extends string>({
             onClick={() => pick(option)}
             style={{ transitionDuration: `${ANIMATION_SLIDE}s` }}
             className={cn(
-              'group/pill relative h-full px-2.5 border-0 bg-transparent shadow-none active:animate-pulse-scale text-paragraph-sm',
+              'group/pill relative h-full px-2.5 border-0 bg-transparent shadow-none active:animate-pulse-scale text-paragraph-sm motion-reduce:transition-none',
               // Selected, the fill is the pill's colour, and focus keeps the brand button's ring. The
               // focused one sits above the fill of the pill beside it, which touches it.
               active ? 'hover:bg-transparent' : 'focus-visible:z-2 focus-visible:focus-line',

@@ -1,5 +1,14 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  request,
+  test,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
 
+import { API_BASE, apiToken } from './helpers/api';
+import { testMarker } from './helpers/factories';
 import { waitForHydration } from './helpers/hydration';
 
 /*
@@ -14,6 +23,31 @@ const DASHBOARD = '/dashboard';
 const LOCALIZATION = '/localization';
 const DESKTOP = { width: 1280, height: 800 };
 const HINT_KEY = 'currency-hint-dismissed';
+
+// A snapshot of this spec's own: the snapshots page shows no filters while it has nothing to filter.
+let api: APIRequestContext;
+let investmentId: number;
+
+test.beforeAll(async () => {
+  api = await request.newContext({
+    baseURL: API_BASE,
+    extraHTTPHeaders: { Authorization: `Bearer ${await apiToken()}` },
+  });
+  const created = await api.post('/investments', {
+    data: { name: testMarker('sliding'), category: 'stocks', base_currency: 'USD' },
+  });
+  expect(created.ok(), `seeding an investment failed with ${created.status()}`).toBe(true);
+  ({ id: investmentId } = (await created.json()) as { id: number });
+  const snapshot = await api.post(`/investments/${investmentId}/snapshots`, {
+    data: { date: new Date().toISOString().slice(0, 10), value: '100', currency: 'USD' },
+  });
+  expect(snapshot.ok(), `seeding a snapshot failed with ${snapshot.status()}`).toBe(true);
+});
+
+test.afterAll(async () => {
+  await api.delete(`/investments/${investmentId}`);
+  await api.dispose();
+});
 
 const fillIn = (group: Locator) => group.getByTestId('sliding-fill');
 const box = async (locator: Locator) => {
@@ -166,6 +200,10 @@ test.describe('the sliding fill (signed in)', () => {
       await expect.poll(async () => (await box(fillIn(group))).x).toBeCloseTo(goal.x, 0);
       await page.waitForTimeout(300);
       expect(strictlyBetween(await lefts(), start.x, goal.x)).toEqual([]);
+      // The labels change colour at once too.
+      expect(await target.evaluate((element) => getComputedStyle(element).transitionProperty)).toBe(
+        'none',
+      );
     });
   });
 });

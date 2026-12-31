@@ -41,7 +41,11 @@ export function SlidingFill({ group, value, radius, className }: SlidingFillProp
   );
 }
 
+interface SlidingLabelProps {
+  children: React.ReactNode;
+}
+
 // An option's words (and icon), above the fill passing under them.
-export function SlidingLabel({ children }: { children: React.ReactNode }) {
+export function SlidingLabel({ children }: SlidingLabelProps) {
   return <span className="relative z-2 inline-flex items-center gap-x-1.5">{children}</span>;
 }
