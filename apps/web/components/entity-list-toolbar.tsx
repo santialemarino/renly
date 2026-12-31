@@ -6,6 +6,7 @@ import { Archive, Plus } from 'lucide-react';
 import { LayoutGroup, motion } from 'motion/react';
 
 import { Button, Pill, SearchInput } from '@repo/ui/components';
+import { cn } from '@repo/ui/lib';
 import { ANIMATION_DEFAULT, DEBOUNCE_MS } from '@/lib/constants/animations';
 import { SEARCH_MAX } from '@/lib/constants/api-constants';
 import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigation';
@@ -22,7 +23,11 @@ const TOOLBAR_FILTERS = 'flex flex-wrap items-center gap-x-3 gap-y-2 basis-full 
 // The trailing actions group (archived pill, extra actions, add) takes its own row until `md`.
 const TOOLBAR_ACTIONS = 'flex flex-wrap basis-full md:basis-auto items-center gap-x-3 gap-y-2';
 
+// With no search to grow before it, the actions group is pushed to the end of the row instead.
+const TOOLBAR_ACTIONS_ALONE = 'md:ml-auto';
+
 // One control inside the filters or actions group: never narrower than its content, sharing the rest.
+// Every control in the row is 36px high, so a `trailing` button takes `size="lg"`.
 const TOOLBAR_ITEM = 'min-w-fit flex-1';
 
 /*
@@ -41,6 +46,9 @@ type EntityListToolbarAddProps =
 
 type EntityListToolbarProps = EntityListToolbarAddProps & {
   route: string;
+  // The list holds nothing at all (`isListBlank`): the search and the filters are left out, and the
+  // archived pill and the actions stay.
+  blank?: boolean;
   // Search/filter changes reset pagination on the paginated list pages (expenses/income/investments).
   resetPage?: boolean;
   // Also the search field's ACCESSIBLE NAME — it has no visible label, so `SearchInput` requires a
@@ -66,6 +74,7 @@ type EntityListToolbarProps = EntityListToolbarAddProps & {
  */
 export function EntityListToolbar({
   route,
+  blank = false,
   resetPage = false,
   searchPlaceholder,
   showArchivedLabel,
@@ -135,18 +144,24 @@ export function EntityListToolbar({
          * filter — a 14px overlap, with the input's background painting over the control's border.
          * With the minimum stated, the row wraps instead, which `flex-wrap` was already there for.
          */}
-        <motion.div layout transition={{ duration: ANIMATION_DEFAULT }} className={TOOLBAR_SEARCH}>
-          <SearchInput
-            placeholder={searchPlaceholder}
-            value={search}
-            maxLength={SEARCH_MAX}
-            surface
-            onChange={(e) => setSearch(e.target.value)}
-            onClear={() => setSearch('')}
-          />
-        </motion.div>
+        {!blank && (
+          <motion.div
+            layout
+            transition={{ duration: ANIMATION_DEFAULT }}
+            className={TOOLBAR_SEARCH}
+          >
+            <SearchInput
+              placeholder={searchPlaceholder}
+              value={search}
+              maxLength={SEARCH_MAX}
+              surface
+              onChange={(e) => setSearch(e.target.value)}
+              onClear={() => setSearch('')}
+            />
+          </motion.div>
+        )}
 
-        {filters && (
+        {filters && !blank && (
           <motion.div
             layout
             transition={{ duration: ANIMATION_DEFAULT }}
@@ -156,13 +171,17 @@ export function EntityListToolbar({
           </motion.div>
         )}
 
-        <motion.div layout transition={{ duration: ANIMATION_DEFAULT }} className={TOOLBAR_ACTIONS}>
+        <motion.div
+          layout
+          transition={{ duration: ANIMATION_DEFAULT }}
+          className={cn(TOOLBAR_ACTIONS, blank && TOOLBAR_ACTIONS_ALONE)}
+        >
           {showArchivedLabel && (
             <Pill
               active={showArchived}
               aria-pressed={showArchived}
               onClick={() => navigate({ show_archived: showArchived ? null : 'true' })}
-              className={TOOLBAR_ITEM}
+              className={cn('h-9', TOOLBAR_ITEM)}
             >
               <Archive className="size-4" />
               {showArchivedLabel}
@@ -174,6 +193,7 @@ export function EntityListToolbar({
           {addLabel && (
             <Button
               brand
+              size="lg"
               onClick={onAdd}
               disabled={addDisabled}
               className={TOOLBAR_ITEM}

@@ -9,7 +9,7 @@ import { getSettings } from '@/lib/api/settings';
 import { sumCollectionTargets } from '@/lib/collection-targets';
 import { API_MAX_PAGE_SIZE } from '@/lib/constants/api-constants';
 import { ENV_COLLECTION_WARNING_PCT, ENV_MAX_COLLECTIONS } from '@/lib/constants/collections';
-import { isFirstRunEmptyState } from '@/lib/onboarding';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
 export async function generateMetadata() {
@@ -35,10 +35,9 @@ export default async function CollectionsPage({ searchParams }: CollectionsPageP
       sortOrder: params.sort_order as 'asc' | 'desc' | undefined,
     }),
     /*
-     * The unfiltered list only COUNTS (the limit warning, the first-run check) and the investments only
-     * feed the form's picker, so either failing costs that control rather than the page: the count
-     * falls back to the rows on screen (the API still enforces the cap), the first-run teaching is not
-     * shown on a count it cannot trust, and the picker is empty.
+     * The unfiltered list only COUNTS (the limit warning) and the investments only feed the form's
+     * picker, so either failing costs that control rather than the page: the count falls back to the
+     * rows on screen (the API still enforces the cap), and the picker is empty.
      */
     getCollections().catch(() => null),
     getInvestments({ activeOnly: true, pageSize: API_MAX_PAGE_SIZE }).catch(() => null),
@@ -53,15 +52,16 @@ export default async function CollectionsPage({ searchParams }: CollectionsPageP
   // as a whole.
   const targetCollections = allCollections ?? collections;
 
-  // Teach the empty state only during first-run and only when the user has no collections at all (the
-  // unfiltered count) — a returning user or a filtered-empty search gets the plain message.
-  const firstRun =
-    allCollections !== null && isFirstRunEmptyState(allCollections.length === 0, false, settings);
+  const emptyKind = resolveListEmptyKind({
+    total: collections.length,
+    hasActiveFilters: hasActiveListFilters(params),
+  });
 
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <CollectionsToolbar
+        blank={isListBlank(emptyKind)}
         investments={investments}
         collectionCount={(allCollections ?? collections).length}
         maxCollections={maxCollections}
@@ -73,7 +73,7 @@ export default async function CollectionsPage({ searchParams }: CollectionsPageP
         investments={investments}
         sortBy={params.sort_by}
         sortOrder={params.sort_order as 'asc' | 'desc' | undefined}
-        firstRun={firstRun}
+        emptyKind={emptyKind}
         targetCollections={targetCollections}
       />
     </div>

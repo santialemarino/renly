@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasActiveListFilters, LIST_FILTER_PARAMS, resolveListEmptyKind } from '@/lib/list-empty';
+import {
+  hasActiveListFilters,
+  isListBlank,
+  LIST_FILTER_PARAMS,
+  resolveListEmptyKind,
+} from '@/lib/list-empty';
 
 describe('resolveListEmptyKind', () => {
   it('is "none" only when nothing narrows or widens an empty list', () => {
@@ -27,6 +32,19 @@ describe('resolveListEmptyKind', () => {
     { hasActiveFilters: false, showArchived: true },
   ])('is "pastEnd" when the list has rows on other pages (%o)', (flags) => {
     expect(resolveListEmptyKind({ total: 27, ...flags })).toBe('pastEnd');
+  });
+});
+
+describe('isListBlank', () => {
+  it('is true only when the list holds nothing at all', () => {
+    expect(isListBlank('none')).toBe(true);
+    expect(isListBlank('archived')).toBe(true);
+  });
+
+  // The search box and the filters are the way back from both.
+  it('is false while a filter is on or the rows are on another page', () => {
+    expect(isListBlank('filtered')).toBe(false);
+    expect(isListBlank('pastEnd')).toBe(false);
   });
 });
 

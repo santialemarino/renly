@@ -18,8 +18,8 @@ import { getPageSettings, getSettings } from '@/lib/api/settings';
 import { getSubscriptions } from '@/lib/api/subscriptions';
 import { FALLBACK_PRIMARY_CURRENCY } from '@/lib/constants/currency';
 import { getFormatters } from '@/lib/i18n/formatters-server';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolveListScope, resolvePageParam } from '@/lib/list-scope';
-import { isFirstRunEmptyState } from '@/lib/onboarding';
 import { resolveActiveCurrency } from '@/lib/stores/currency-store';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 
@@ -105,19 +105,13 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
   const preferredCurrencies = settings?.preferredCurrencies ?? undefined;
   const currency = resolveActiveCurrency(cookieStore, settings);
 
-  // Show this section's first-run sample only while it's empty.
-  const showSample = data.items.length === 0 ? (onboardingStatus?.sampleExpenses ?? false) : false;
-
-  // Once the sample is retired, a still-onboarding user gets the teaching empty state (the fallback
-  // that keeps this page consistent with the other list pages); a filtered-empty view stays plain.
-  const hasActiveFilters =
-    !!params.search ||
-    !!params.category ||
-    !!params.payment_method ||
-    !!params.date_from ||
-    !!params.date_to ||
-    scope !== 'all';
-  const firstRun = isFirstRunEmptyState(data.items.length === 0, hasActiveFilters, settings);
+  const emptyKind = resolveListEmptyKind({
+    total: data.total,
+    hasActiveFilters: hasActiveListFilters(params),
+  });
+  // The first-run sample stands in for "nothing yet" only: under a filter, or on a page past the end,
+  // sample rows would pass for results.
+  const showSample = emptyKind === 'none' && (onboardingStatus?.sampleExpenses ?? false);
 
   // Collect linked-plan ids from the loaded page so the edit dropdowns can still render the plan
   // name when an expense links to a since-archived plan (Phase 3 audit-round-3 follow-up). The
@@ -145,7 +139,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <DismissableCurrencyHint show={!!currency} />
+      <DismissableCurrencyHint show={!!currency && !isListBlank(emptyKind)} />
       {/*
        * A row the API could not convert renders its ORIGINAL figure, which reads exactly like a
        * converted one — so without this the page silently mixes two scales. The API has computed
@@ -155,6 +149,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
         {t('skippedCurrencies', { currencies: fmt.list(data.skippedCurrencies) })}
       </WarningHint>
       <ExpensesToolbar
+        blank={isListBlank(emptyKind)}
         showScope={groups.length > 0}
         preferredCurrencies={preferredCurrencies}
         supportedCurrencies={supportedCurrencies}
@@ -180,7 +175,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
           activeSubscriptions={activeSubscriptions}
           activeInstallments={activeInstallments}
           activeCurrency={currency}
-          firstRun={firstRun}
+          emptyKind={emptyKind}
         />
       )}
     </div>

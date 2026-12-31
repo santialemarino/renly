@@ -13,8 +13,8 @@ import { getGroups } from '@/lib/api/groups';
 import { getSettings, type SettingsData } from '@/lib/api/settings';
 import { getSnapshotGrid } from '@/lib/api/snapshots';
 import { getFormatters } from '@/lib/i18n/formatters-server';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { resolveGridInterval, resolveListScope } from '@/lib/list-scope';
-import { isFirstRunEmptyState } from '@/lib/onboarding';
 import {
   ACTIVE_CURRENCY_COOKIE,
   displayCurrenciesFor,
@@ -100,17 +100,22 @@ export default async function SnapshotsPage({ searchParams }: SnapshotsPageProps
   ]);
   const currency = gridCurrency(settings, cookieStore.get(ACTIVE_CURRENCY_COOKIE)?.value);
 
-  // Teach the empty state only during first-run (before onboarding is completed) and only when no
-  // filter is hiding existing rows — a returning user or a filtered-empty view gets the plain line.
-  const hasActiveFilters =
-    !!params.search || !!collectionIds || !!params.category || scope !== 'all';
-  const firstRun = isFirstRunEmptyState(grid.rows.length === 0, hasActiveFilters, settings);
+  const emptyKind = resolveListEmptyKind({
+    // An investment left out for its currency exists all the same.
+    total: grid.rows.length + grid.skippedInvestments.length,
+    hasActiveFilters: hasActiveListFilters({
+      ...params,
+      collection_ids: collectionIds?.map(String),
+    }),
+  });
+  // Nothing in this toolbar acts on an empty grid, prices included, so the whole row goes.
+  const blank = isListBlank(emptyKind);
 
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
-      <DismissableCurrencyHint show={!!currency} />
-      <SnapshotsToolbar collections={collections} showScope={groups.length > 0} />
+      <DismissableCurrencyHint show={!!currency && !blank} />
+      {!blank && <SnapshotsToolbar collections={collections} showScope={groups.length > 0} />}
       {/*
        * An investment whose currency has no stored rate is EXCLUDED from the grid entirely, and the
        * API has reported which ones since Phase 3 — this page had never rendered it, so such a
@@ -129,7 +134,7 @@ export default async function SnapshotsPage({ searchParams }: SnapshotsPageProps
       >
         {t('intro')}
       </ConceptHint>
-      <SnapshotsGrid grid={grid} currency={currency ?? null} firstRun={firstRun} />
+      <SnapshotsGrid grid={grid} currency={currency ?? null} emptyKind={emptyKind} />
     </div>
   );
 }

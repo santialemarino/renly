@@ -7,7 +7,7 @@ import { getAccounts } from '@/lib/api/accounts';
 import { getCreditCards } from '@/lib/api/credit-cards';
 import { getLatestRates, getSupportedCurrencies } from '@/lib/api/exchange-rates';
 import { getSettings } from '@/lib/api/settings';
-import { isFirstRunEmptyState } from '@/lib/onboarding';
+import { hasActiveListFilters, isListBlank, resolveListEmptyKind } from '@/lib/list-empty';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 import { rateDateForPair, rateForPair } from '@/lib/utils/settlement-rate';
 
@@ -66,15 +66,17 @@ export default async function CreditCardsPage({ searchParams }: CreditCardsPageP
    */
   const oficialRateDate = rateDateForPair(latestRates?.rates ?? [], 'USD_ARS_OFICIAL');
 
-  // Teach the empty state only during first-run (before onboarding is completed) and only when no
-  // filter is hiding existing rows — a returning user or a filtered-empty view gets the plain line.
-  const hasActiveFilters = !!params.search || params.show_archived === 'true';
-  const firstRun = isFirstRunEmptyState(cards.length === 0, hasActiveFilters, settings);
+  const emptyKind = resolveListEmptyKind({
+    total: cards.length,
+    hasActiveFilters: hasActiveListFilters(params),
+    showArchived: params.show_archived === 'true',
+  });
 
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
       <CreditCardsToolbar
+        blank={isListBlank(emptyKind)}
         preferredCurrencies={preferredCurrencies}
         supportedCurrencies={supportedCurrencies}
         accounts={accounts}
@@ -86,7 +88,7 @@ export default async function CreditCardsPage({ searchParams }: CreditCardsPageP
         accounts={accounts}
         oficialRate={oficialRate}
         oficialRateDate={oficialRateDate}
-        firstRun={firstRun}
+        emptyKind={emptyKind}
       />
     </div>
   );

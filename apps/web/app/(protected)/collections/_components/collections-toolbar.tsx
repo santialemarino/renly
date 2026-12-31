@@ -12,6 +12,8 @@ import { targetsExceedMax } from '@/lib/collection-targets';
 import { useFormatters } from '@/lib/i18n/formatters';
 
 interface CollectionsToolbarProps {
+  // The list holds nothing at all, so there is nothing to search or filter.
+  blank: boolean;
   investments: { id: number; name: string }[];
   collectionCount: number;
   maxCollections: number;
@@ -21,6 +23,7 @@ interface CollectionsToolbarProps {
 }
 
 export function CollectionsToolbar({
+  blank,
   investments,
   collectionCount,
   maxCollections,
@@ -41,6 +44,7 @@ export function CollectionsToolbar({
     <div className="flex flex-col gap-y-2">
       <EntityListToolbar
         route={ROUTES.collections}
+        blank={blank}
         searchPlaceholder={t('toolbar.searchPlaceholder')}
         addLabel={t('toolbar.addCollection')}
         onAdd={() => setCreateOpen(true)}

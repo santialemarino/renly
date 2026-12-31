@@ -6,7 +6,8 @@ import { listPages } from './helpers/list-pages';
 
 /*
  * Every list toolbar's controls are reachable: at each width, a click at the centre of every visible
- * control lands on THAT control, and no two controls' boxes overlap or spill out of the toolbar.
+ * control lands on THAT control, no two controls' boxes overlap or spill out of the toolbar, and every
+ * control is the same height.
  *
  * The failure this exists for was invisible to every other check. A hand-rolled toolbar kept a
  * `min-w-0` search item after `EntityListToolbar` had moved to `min-w-48`, so the flex item shrank
@@ -24,6 +25,12 @@ import { listPages } from './helpers/list-pages';
 const WIDTHS = [390, 1024, 1280] as const;
 const LOCALES = ['en', 'es'] as const;
 const PAGES = listPages();
+
+// Keeps the search and the filters on screen: a list that holds nothing leaves them out until one is on.
+const FILTER = '?search=e2e-toolbar-layout';
+
+// The height every control in the row shares.
+const CONTROL_HEIGHT = 36;
 
 interface Fixture {
   token: string;
@@ -70,6 +77,8 @@ async function unseed(request: APIRequestContext, fixture: Fixture | undefined) 
 interface ToolbarReport {
   controls: string[];
   groups: number;
+  // Every control that is not CONTROL_HEIGHT high, the segments of a segmented filter aside.
+  heights: string[];
   problems: string[];
 }
 
@@ -78,7 +87,7 @@ interface ToolbarReport {
  * or combobox that is not itself inside another one; the search field's clear button is excluded
  * while the field is empty because it is then `pointer-events: none` by design.
  */
-function measure(root: Element): ToolbarReport {
+function measure(root: Element, height: number): ToolbarReport {
   const candidates = [...root.querySelectorAll('input, button, a[href], [role="combobox"]')].filter(
     (el) => {
       const box = el.getBoundingClientRect();
@@ -101,6 +110,8 @@ function measure(root: Element): ToolbarReport {
     )
       .trim()
       .slice(0, 40);
+  // A text field draws its border on the box around it.
+  const framed = (el: Element) => (el.tagName === 'INPUT' ? el.parentElement! : el);
   const problems: string[] = [];
   const bounds = root.getBoundingClientRect();
 
@@ -132,6 +143,11 @@ function measure(root: Element): ToolbarReport {
   return {
     controls: controls.map(name),
     groups: root.querySelectorAll('[role="group"]').length,
+    heights: controls
+      .filter((el) => !el.closest('[role="group"]'))
+      .map(framed)
+      .map((el) => `${name(el)}: ${el.getBoundingClientRect().height}`)
+      .filter((line) => !line.endsWith(`: ${height}`)),
     problems,
   };
 }
@@ -161,7 +177,7 @@ async function settledReport(page: Page): Promise<ToolbarReport> {
     previous = current;
     expect(stable).toBe(true);
   }).toPass({ intervals: [150], timeout: 30_000 });
-  return toolbar.evaluate(measure);
+  return toolbar.evaluate(measure, CONTROL_HEIGHT);
 }
 
 test.describe('list toolbars (signed in)', () => {
@@ -199,7 +215,7 @@ test.describe('list toolbars (signed in)', () => {
           await page.setViewportSize({ width, height: 1000 });
           // `domcontentloaded`, not `load`: the toolbar and the fonts are awaited explicitly below, and
           // a dev server's first `load` of a route (every chunk and image) has been measured past 90s.
-          await page.goto(route, { timeout: 90_000, waitUntil: 'domcontentloaded' });
+          await page.goto(`${route}${FILTER}`, { timeout: 90_000, waitUntil: 'domcontentloaded' });
 
           // Exactly one, and the shared one: a hand-rolled toolbar carries no such testid.
           await expect(page.getByTestId('entity-list-toolbar')).toHaveCount(1, { timeout: 20_000 });
@@ -214,6 +230,7 @@ test.describe('list toolbars (signed in)', () => {
             expect(report.controls.length, '/snapshots lost a filter').toBeGreaterThanOrEqual(9);
           }
           expect(report.problems).toEqual([]);
+          expect(report.heights, 'controls of another height').toEqual([]);
         });
       }
     }

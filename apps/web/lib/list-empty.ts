@@ -38,6 +38,14 @@ export function hasActiveListFilters(
   });
 }
 
+/*
+ * Whether the list holds nothing at all, so a search or a filter would have nothing to act on and the
+ * page leaves them out. Never while a filter is on: hiding it then would leave no way back.
+ */
+export function isListBlank(kind: ListEmptyKind): boolean {
+  return kind === 'none' || kind === 'archived';
+}
+
 interface ListEmptyFacts {
   // Rows matching the current filters across all pages, not the rows on this page.
   total: number;

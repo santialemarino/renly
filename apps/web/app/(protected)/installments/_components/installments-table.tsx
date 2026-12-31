@@ -24,6 +24,7 @@ import type { Installment, InstallmentSortField } from '@/lib/api/installments';
 import { INTEREST_EPSILON } from '@/lib/constants/installments';
 import { useTableSort } from '@/lib/hooks/use-table-sort';
 import { useFormatters } from '@/lib/i18n/formatters';
+import type { ListEmptyKind } from '@/lib/list-empty';
 
 interface InstallmentsTableProps {
   installments: Installment[];
@@ -33,7 +34,8 @@ interface InstallmentsTableProps {
   // Accounts the optional default funding account can be picked from.
   accounts?: Account[];
   activeCurrency?: string;
-  firstRun?: boolean;
+  // Why there are no rows, when there are none.
+  emptyKind: ListEmptyKind;
 }
 
 export function InstallmentsTable({
@@ -43,7 +45,7 @@ export function InstallmentsTable({
   creditCards,
   accounts,
   activeCurrency,
-  firstRun,
+  emptyKind,
 }: InstallmentsTableProps) {
   const fmt = useFormatters();
   const t = useTranslations('installments');
@@ -147,11 +149,10 @@ export function InstallmentsTable({
             {installments.length === 0 ? (
               <TableEmptyRow
                 colSpan={7}
-                firstRun={firstRun}
+                kind={emptyKind}
                 icon={ListChecks}
                 title={t('table.emptyTitle')}
                 description={t('table.emptyDescription')}
-                plain={t('table.empty')}
               />
             ) : (
               installments.map((inst) => {

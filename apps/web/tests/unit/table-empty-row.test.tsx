@@ -161,6 +161,30 @@ describe("the toolbar's search field", () => {
     expect(push).toHaveBeenCalledTimes(2);
   });
 
+  it('goes with the filters when the list is blank, and the rest of the row stays', () => {
+    const row = (blank: boolean) => (
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <EntityListToolbar
+          route="/things"
+          blank={blank}
+          searchPlaceholder="Search things"
+          showArchivedLabel="Show archived"
+          addLabel="Add"
+          onAdd={vi.fn()}
+          filters={<span>Category</span>}
+        />
+      </NextIntlClientProvider>
+    );
+    const { rerender } = render(row(true));
+    expect(screen.queryByPlaceholderText('Search things')).not.toBeInTheDocument();
+    expect(screen.queryByText('Category')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Show archived' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
+    rerender(row(false));
+    expect(field()).toBeInTheDocument();
+    expect(screen.getByText('Category')).toBeInTheDocument();
+  });
+
   it('does not search on load, so a deep page stays put', () => {
     query = 'search=rent&page=3';
     render(toolbar());
