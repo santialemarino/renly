@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { CLOSE_CONTROL, FIELD_CLEAR_RING } from '@repo/ui/lib';
+import { CHIP_REMOVE_RING, CLOSE_CONTROL, FIELD_CLEAR_RING } from '@repo/ui/lib';
 
 /*
  * Every ✕ — a control that closes, dismisses, clears or removes — is one of the four kinds in
@@ -101,12 +101,13 @@ describe('every ✕ is one of the close-control kinds', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('marks focus on every kind, a field’s ✕ through its field', () => {
+  it('marks focus on every kind, a field’s or a chip’s ✕ through what holds it', () => {
     const marked = KINDS.filter((kind) =>
       CLOSE_CONTROL[kind as keyof typeof CLOSE_CONTROL].button.includes('focus-visible:focus-line'),
     );
-    expect(marked).toEqual(KINDS.filter((kind) => kind !== 'field'));
+    expect(marked).toEqual(KINDS.filter((kind) => !['field', 'chip'].includes(kind)));
     expect(FIELD_CLEAR_RING).toContain(':focus-line');
+    expect(CHIP_REMOVE_RING).toMatch(/:border-ring .*:ring-3 .*:ring-ring-glow$/);
   });
 
   it('names the kind on the control and takes that kind’s button classes', () => {

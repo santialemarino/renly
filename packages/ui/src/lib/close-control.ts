@@ -4,9 +4,9 @@
  * new ✕ picks a kind rather than restyling one; `apps/web/tests/unit/close-controls.test.ts` refuses a
  * lucide X rendered any other way. The ux-motion skill explains why the kinds differ.
  *
- * Every kind shares the icon-button focus language: `outline-none`, the focus line and glow (`focus-line`,
- * the same two marks every button draws) and the focus-bump on the icon, through the shared
- * `group/close`. What differs is size, colour and hover — and, for a field's ✕, who draws the line:
+ * Every kind shares the icon-button focus language: `outline-none`, the focus line and glow (the same two
+ * marks every button draws) and the focus-bump on the icon, through the shared `group/close`. What
+ * differs is size, colour and hover — and, for a ✕ inside a field or a chip, who draws the line:
  *
  *   surface  closes a whole surface: a dialog, a sheet, a dismissable card. A 24px box in the corner,
  *            16px icon, muted → foreground with the ghost button's muted wash on hover. Line + bump.
@@ -17,9 +17,10 @@
  *            field's muted colour. The line is the FIELD's — the field draws it while the ✕ has focus,
  *            as it does for the password toggle — so focus never shows one line inside another. Bump only.
  *   chip     removes one selection from inside its 20px pill. A 16px circle, 12px icon, muted → danger
- *            and growing on hover (it removes something). Line + bump.
+ *            and growing on hover (it removes something). The line is the CHIP's, on its own border, for the
+ *            field's reason. Bump only.
  *
- * `data-close-kind` names the kind on the element, for the field's line and for the e2e focus spec.
+ * `data-close-kind` names the kind on the element, for the field's and the chip's line and for the e2e focus spec.
  */
 export type CloseControlKind = 'surface' | 'inline' | 'field' | 'chip';
 
@@ -41,10 +42,14 @@ export const CLOSE_CONTROL: Record<CloseControlKind, { button: string; icon: str
   },
   chip: {
     button:
-      'group/close inline-flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer outline-none transition-[color,transform] duration-150 hover:scale-110 hover:text-danger focus-visible:text-foreground focus-visible:focus-line',
+      'group/close inline-flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground cursor-pointer outline-none transition-[color,transform] duration-150 hover:scale-110 hover:text-danger focus-visible:text-foreground',
     icon: 'size-3 group-focus-visible/close:animate-focus-bump',
   },
 };
 
 // The line a field draws while the ✕ over it has keyboard focus (the `field` kind's).
 export const FIELD_CLEAR_RING = 'has-[[data-close-kind=field]:focus-visible]:focus-line';
+
+// The line a chip draws on its border while its ✕ has keyboard focus (the `chip` kind's).
+export const CHIP_REMOVE_RING =
+  'has-[[data-close-kind=chip]:focus-visible]:border-ring has-[[data-close-kind=chip]:focus-visible]:ring-3 has-[[data-close-kind=chip]:focus-visible]:ring-ring-glow';

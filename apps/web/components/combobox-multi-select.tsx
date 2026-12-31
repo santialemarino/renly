@@ -17,7 +17,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@repo/ui/components';
-import { CLOSE_CONTROL, cn } from '@repo/ui/lib';
+import { CHIP_REMOVE_RING, CLOSE_CONTROL, cn } from '@repo/ui/lib';
 import { ComboboxChevron } from '@/components/combobox-chevron';
 import { TruncatingTooltip } from '@/components/truncating-tooltip';
 import { ANIMATION_DEFAULT, ANIMATION_FAST } from '@/lib/constants/animations';
@@ -67,9 +67,10 @@ export function ComboboxMultiSelect({
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: ANIMATION_DEFAULT }}
-              style={{ overflow: 'hidden', marginTop: -8 }}
+              // Room for a chip's focus glow inside the clip: 4px a side, given back by the margin.
+              style={{ overflow: 'hidden', margin: -4 }}
             >
-              <div className="flex flex-wrap gap-1.5" style={{ paddingTop: 8 }}>
+              <div className="flex flex-wrap p-1 gap-1.5">
                 <AnimatePresence initial={false}>
                   {selectedIds.map((id) => (
                     <motion.span
@@ -78,7 +79,10 @@ export function ComboboxMultiSelect({
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.8 }}
                       transition={{ duration: ANIMATION_FAST }}
-                      className="inline-flex items-center gap-x-1 rounded-full border border-border bg-muted px-2.5 py-0.5 text-paragraph-xs"
+                      className={cn(
+                        'inline-flex items-center px-2.5 py-0.5 gap-x-1 bg-muted border border-border rounded-full text-paragraph-xs transition-[border-color,box-shadow]',
+                        CHIP_REMOVE_RING,
+                      )}
                     >
                       {itemMap.get(id) ?? `#${id}`}
                       {/* An icon-only button, so its name says which chip it removes. */}
