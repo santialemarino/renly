@@ -1,9 +1,9 @@
 # Restore-from-export: re-import a Renly JSON export (the inverse of GET /me/export). Additive and
 # non-destructive — it only inserts, never deletes or overwrites. Rows are inserted in spec order
 # (parents first); each child FK is remapped from the exported id to the freshly inserted id, and a row
-# whose required parent can't be resolved is skipped. It does NOT dedup (see restore_specs, and its one
-# exception, notes), so it is not idempotent — re-restoring adds everything again; it targets a fresh
-# account. The confirm path re-runs the whole plan server-side — it never trusts client-supplied counts.
+# whose required parent can't be resolved is skipped. It does NOT dedup (see restore_specs, and its two
+# exceptions, notes and tasks), so it is not idempotent — re-restoring adds everything again; it targets a
+# fresh account. The confirm path re-runs the whole plan server-side — it never trusts client-supplied counts.
 
 import asyncio
 import json
@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Date, DateTime, Enum, Numeric, Uuid
+from sqlalchemy import ARRAY, Date, DateTime, Enum, Numeric, Uuid
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import SQLModel
@@ -29,6 +29,9 @@ logger = logging.getLogger(__name__)
 
 # Rows planned between two yields to the event loop, so a large file does not hold up other requests.
 _ROWS_PER_YIELD = 500
+
+# What a file the database would refuse is answered with.
+_UNRESTORABLE_MESSAGE = "The export could not be restored; it may be incomplete or from an incompatible version."
 
 
 # Parses the upload into the export object: a Renly export is a JSON object with known top-level keys.
@@ -78,6 +81,11 @@ def _build_model(model_cls: type[SQLModel], values: dict[str, Any]) -> SQLModel:
                 value = date_type.fromisoformat(value) if isinstance(value, str) else value
             elif isinstance(column_type, Numeric):
                 value = value if isinstance(value, Decimal) else Decimal(str(value))
+            elif isinstance(column_type, ARRAY):
+                # Refused here rather than counted as unresolved: a value that is not a flat list
+                # cannot even be bound, which would be a 500, and the preview must give the confirm's answer.
+                if not isinstance(value, list) or any(isinstance(item, list) for item in value):
+                    raise InvalidImportFileError(_UNRESTORABLE_MESSAGE)
             elif isinstance(column_type, Uuid):
                 value = value if isinstance(value, UUID) else UUID(value)
         # AttributeError joins the coercion failures because the tz check above dereferences .tzinfo on
@@ -92,8 +100,8 @@ def _build_model(model_cls: type[SQLModel], values: dict[str, Any]) -> SQLModel:
 
 # Runs the restore plan for one entity: remap FKs, build models, and (when apply) insert every valid
 # row. Mutates id_maps[spec.key] with old-id → new-id so later specs can remap their children. No dedup
-# beyond a spec's unique_field — a row whose required parent can't be resolved (or whose data is invalid,
-# or whose unique_field value the user already holds) is counted as unresolved.
+# beyond a spec's unique_field and open_series_field — a row whose required parent can't be resolved (or
+# whose data is invalid, or that those two say the user already has) is counted as unresolved.
 async def _restore_entity(
     session: AsyncSession,
     user: User,
@@ -108,8 +116,11 @@ async def _restore_entity(
     insert_old_ids: list[int | None] = []
     restore_count = skipped_unresolved = 0
     held: set[Any] = set()
+    open_series: set[Any] = set()
     if spec.unique_field is not None and rows:
         held = await restore_repository.list_values_by_user(session, spec.model, spec.unique_field, user.id)
+    if spec.open_series_field is not None and rows:
+        open_series = await restore_repository.list_values_by_user(session, spec.model, spec.open_series_field, user.id, to_do_only=True)
 
     for index, raw in enumerate(rows):
         if index % _ROWS_PER_YIELD == 0:
@@ -163,12 +174,16 @@ async def _restore_entity(
             skipped_unresolved += 1
             continue
 
-        if spec.unique_field is not None:
-            unique_value = getattr(model, spec.unique_field)
-            if unique_value in held:
-                skipped_unresolved += 1
-                continue
+        unique_value = getattr(model, spec.unique_field) if spec.unique_field is not None else None
+        # Only a row still to do takes its series' one open place; a one-off belongs to no series.
+        series = getattr(model, spec.open_series_field) if spec.open_series_field is not None and model.done_at is None else None
+        if (unique_value is not None and unique_value in held) or (series is not None and series in open_series):
+            skipped_unresolved += 1
+            continue
+        if unique_value is not None:
             held.add(unique_value)
+        if series is not None:
+            open_series.add(series)
 
         restore_count += 1
         to_insert.append(model)
@@ -235,7 +250,7 @@ async def confirm_restore(session: AsyncSession, user: User, filename: str, cont
         await session.commit()
     except DBAPIError as exc:
         logger.exception("Restore failed at the database layer", exc_info=exc)
-        raise InvalidImportFileError("The export could not be restored; it may be incomplete or from an incompatible version.") from exc
+        raise InvalidImportFileError(_UNRESTORABLE_MESSAGE) from exc
     return RestoreResultResponse(
         restored=sum(stat.restore for stat in stats),
         skipped_unresolved=sum(stat.skipped_unresolved for stat in stats),

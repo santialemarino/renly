@@ -37,6 +37,7 @@ from app.repositories.shared_expense_repository import shared_expense_repository
 from app.repositories.shared_income_repository import shared_income_repository
 from app.repositories.snapshot_repository import snapshot_repository
 from app.repositories.subscription_repository import subscription_repository
+from app.repositories.task_repository import task_repository
 from app.repositories.transaction_repository import transaction_repository
 from app.repositories.transfer_repository import transfer_repository
 from app.repositories.user_repository import user_repository
@@ -80,6 +81,7 @@ __all__ = [
     "shared_income_repository",
     "snapshot_repository",
     "subscription_repository",
+    "task_repository",
     "transaction_repository",
     "transfer_repository",
     "user_repository",

@@ -10,8 +10,12 @@ from sqlmodel import SQLModel, select
 
 
 # Every value a user's rows already hold in one column, so a restore can skip the rows it would repeat.
-async def list_values_by_user(session: AsyncSession, model: type[SQLModel], field: str, user_id: int) -> set[Any]:
-    result = await session.execute(select(getattr(model, field)).where(model.user_id == user_id))
+# With to_do_only, only the rows whose done_at is NULL count.
+async def list_values_by_user(session: AsyncSession, model: type[SQLModel], field: str, user_id: int, *, to_do_only: bool = False) -> set[Any]:
+    stmt = select(getattr(model, field)).where(model.user_id == user_id)
+    if to_do_only:
+        stmt = stmt.where(model.done_at.is_(None))
+    result = await session.execute(stmt)
     return set(result.scalars().all())
 
 

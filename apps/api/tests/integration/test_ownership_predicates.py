@@ -59,6 +59,7 @@ from app.repositories import (
     payment_obligation_repository,
     refresh_token_repository,
     subscription_repository,
+    task_repository,
     transfer_repository,
 )
 from app.schemas.shared_expense import SharedExpenseSplitInput
@@ -244,6 +245,11 @@ _CASES = (
             d=_DATE,
         ),
         lambda s, row, user: subscription_repository.get_by_id(s, row, user),
+    ),
+    _Case(
+        "task_repository.get_by_id",
+        lambda s, u: _insert(s, "INSERT INTO tasks (user_id, client_id, title) VALUES (:u, gen_random_uuid(), 'own') RETURNING id", u=u),
+        lambda s, row, user: task_repository.get_by_id(s, row, user),
     ),
     _Case(
         "transfer_repository.get_by_id",

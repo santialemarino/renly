@@ -241,6 +241,16 @@ Each note also carries an id chosen by the app that saved it, unique among your 
 
 Notes are private: only you can read or change yours, and they belong to no group. They are part of your data export and are restored from it.
 
+### Tasks
+
+A **task** is something you have to do: a title of up to 500 characters, never blank, and an optional day. It is to do until you mark it done; a done task is kept and can be put back.
+
+A task can repeat: every so many days, weeks, months or years, from 1 to 999. A weekly one names its weekdays, and a monthly one keeps either its day number or its weekday of the month ("first Monday"). The next time is counted from the day the task was planned for, or from the day you did it; counted from the day you did it, it cannot name weekdays. It ends on a day, after a number of times (up to 999, and each task knows how many are left), or never. A repeating task always has a day.
+
+Each time of a repeating task is a task of its own, and remembers which one it came from. Only one of them is ever to do; the done ones are kept. The rule is counted from a day of its own, so moving one time does not move the ones after it.
+
+Like a note, each task carries an id unique among your tasks, so a save that is sent twice is stored once, and restoring a backup never repeats a task you still have. Tasks are private, belong to no group, and are part of your data export and restored from it.
+
 ### Groups, Group Members and Group Invites
 
 A **group** is a set of people who share money — a household, a couple, a trip, a flat share. It is the one entity in Renly that more than one account can reach; every other table belongs to exactly one person. It holds the people and nothing about what they share, which keeps it reusable for anything a household needs to do together.

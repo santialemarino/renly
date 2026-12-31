@@ -264,6 +264,26 @@ CREATE TYPE notification_channel AS ENUM (
   'push'
 );
 
+-- The step a repeating task moves by; tasks.repeat_every says how many of them.
+CREATE TYPE task_repeat_unit AS ENUM (
+  'day',
+  'week',
+  'month',
+  'year'
+);
+
+-- How a monthly task finds its day: the same day number, or the same weekday of the month ("first Monday").
+CREATE TYPE task_repeat_month_by AS ENUM (
+  'day',
+  'weekday'
+);
+
+-- What the next time of a repeating task is counted from: the day it was planned for, or the day it was done.
+CREATE TYPE task_repeat_from AS ENUM (
+  'due',
+  'done'
+);
+
 -- ---------------------------------------------------------------------------
 -- Tables
 -- ---------------------------------------------------------------------------
@@ -1727,6 +1747,80 @@ CREATE TABLE notes (
 CREATE INDEX idx_notes_user_created ON notes(user_id, created_at DESC, id DESC);
 
 -- ---------------------------------------------------------------------------
+-- Tasks
+-- What one person has to do, on a day or on no day in particular. To do while done_at is NULL; marking a
+-- task done stamps it, and putting it back clears it.
+-- A repeating task is one row per time: doing one creates the next. The repeat columns are all NULL on a
+-- one-off, and a rule is always written whole, so nothing that reads one has to guess a default.
+-- ---------------------------------------------------------------------------
+CREATE TABLE tasks (
+  id                BIGSERIAL PRIMARY KEY,
+  user_id           BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  -- Minted by the client before it saves, and unique per user, for the reasons notes.client_id gives.
+  client_id         UUID NOT NULL,
+  title             TEXT NOT NULL,
+  due_on            DATE,
+  done_at           TIMESTAMPTZ,
+  repeat_unit       task_repeat_unit,
+  repeat_every      SMALLINT,
+  -- ISO weekdays, 1 Monday to 7 Sunday.
+  repeat_weekdays   SMALLINT[],
+  repeat_month_by   task_repeat_month_by,
+  repeat_from       task_repeat_from,
+  -- The day the pattern is counted from. Moving one time changes due_on and leaves this alone.
+  repeat_anchor     DATE,
+  -- How it ends: on a day, or after so many times. Neither means never. repeat_times is the total chosen
+  -- for the series and repeat_remaining the ones left, this one included, so 12 and 10 is "3 of 12".
+  repeat_until      DATE,
+  repeat_times      INTEGER,
+  repeat_remaining  INTEGER,
+  -- One id shared by every time of a repeating task, minted with its rule.
+  repeat_series     UUID,
+  -- The client_id of the task this one came from, so putting that one back can find it. Not a foreign key:
+  -- a restored backup gives every row a new id, and client_id survives.
+  follows_client_id UUID,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT tasks_client_id_once UNIQUE (user_id, client_id),
+  CONSTRAINT tasks_title_length CHECK (char_length(title) <= 500),
+  -- At least one character that is not whitespace, which also refuses the empty string.
+  CONSTRAINT tasks_title_not_blank CHECK (title ~ '\S'),
+  CONSTRAINT tasks_repeat_whole CHECK (
+    CASE WHEN repeat_unit IS NULL
+      THEN num_nonnulls(repeat_every, repeat_weekdays, repeat_month_by, repeat_from, repeat_anchor,
+        repeat_until, repeat_times, repeat_remaining, repeat_series) = 0
+      ELSE num_nulls(repeat_every, repeat_from, repeat_anchor, repeat_series) = 0
+    END
+  ),
+  CONSTRAINT tasks_repeat_has_day CHECK (repeat_unit IS NULL OR due_on IS NOT NULL),
+  CONSTRAINT tasks_repeat_every_range CHECK (repeat_every BETWEEN 1 AND 999),
+  -- Weekdays exactly when it is weekly and counted from the planned day.
+  CONSTRAINT tasks_repeat_weekdays_weekly CHECK ((repeat_weekdays IS NOT NULL) = (repeat_unit = 'week' AND repeat_from = 'due')),
+  -- One flat list, not empty, of days 1 to 7: it is as long as the number of different days in it.
+  CONSTRAINT tasks_repeat_weekdays_valid CHECK (
+    cardinality(repeat_weekdays) >= 1 AND array_ndims(repeat_weekdays) = 1
+    AND repeat_weekdays <@ ARRAY[1, 2, 3, 4, 5, 6, 7]::SMALLINT[]
+    AND cardinality(repeat_weekdays) = (1 = ANY(repeat_weekdays))::INT + (2 = ANY(repeat_weekdays))::INT
+      + (3 = ANY(repeat_weekdays))::INT + (4 = ANY(repeat_weekdays))::INT + (5 = ANY(repeat_weekdays))::INT
+      + (6 = ANY(repeat_weekdays))::INT + (7 = ANY(repeat_weekdays))::INT
+  ),
+  CONSTRAINT tasks_repeat_month_by_monthly CHECK ((repeat_month_by IS NOT NULL) = (repeat_unit = 'month')),
+  -- "First Monday" means nothing counted from whichever day it was done.
+  CONSTRAINT tasks_repeat_done_by_day CHECK (NOT (repeat_from = 'done' AND repeat_month_by = 'weekday')),
+  CONSTRAINT tasks_repeat_one_end CHECK (repeat_until IS NULL OR repeat_remaining IS NULL),
+  CONSTRAINT tasks_repeat_times_paired CHECK ((repeat_times IS NULL) = (repeat_remaining IS NULL)),
+  CONSTRAINT tasks_repeat_times_range CHECK (repeat_times BETWEEN 1 AND 999),
+  CONSTRAINT tasks_repeat_remaining_range CHECK (repeat_remaining BETWEEN 1 AND repeat_times)
+);
+-- The two lists, each in its own order: to do by day with no day last, then oldest first; done, last done
+-- first. id breaks a tie so pages never overlap.
+CREATE INDEX idx_tasks_user_to_do ON tasks(user_id, due_on, created_at, id) WHERE done_at IS NULL;
+CREATE INDEX idx_tasks_user_done ON tasks(user_id, done_at DESC, id DESC) WHERE done_at IS NOT NULL;
+-- A series has at most one task to do, so neither a task done twice at once nor a restored backup can leave
+-- two; any number of its done ones are kept.
+CREATE UNIQUE INDEX tasks_one_to_do_per_series ON tasks(user_id, repeat_series) WHERE done_at IS NULL;
+
+-- ---------------------------------------------------------------------------
 -- updated_at trigger
 -- PostgreSQL does not support ON UPDATE CURRENT_TIMESTAMP natively,
 -- so we use a trigger function applied to every table that has updated_at.
@@ -1874,6 +1968,10 @@ CREATE TRIGGER trg_notification_preferences_updated_at
 
 CREATE TRIGGER trg_notes_updated_at
   BEFORE UPDATE ON notes
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+CREATE TRIGGER trg_tasks_updated_at
+  BEFORE UPDATE ON tasks
   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- ---------------------------------------------------------------------------
@@ -2723,6 +2821,12 @@ CREATE POLICY notifications_user_delete ON notifications FOR DELETE
 ALTER TABLE notes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notes FORCE ROW LEVEL SECURITY;
 CREATE POLICY notes_user_isolation ON notes
+  USING (user_id = app_current_user_id()) WITH CHECK (user_id = app_current_user_id());
+
+-- Tasks. Only the owner reads or writes one.
+ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tasks FORCE ROW LEVEL SECURITY;
+CREATE POLICY tasks_user_isolation ON tasks
   USING (user_id = app_current_user_id()) WITH CHECK (user_id = app_current_user_id());
 
 -- exchange_rates, asset_prices and cedear_ratios are global reference data keyed by
