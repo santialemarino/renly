@@ -749,7 +749,7 @@ User preferences stored as key-value pairs. All fields are optional on update --
 | `savings_rate_moderate_pct`    | int      | Savings rate below healthy but at or above this renders amber. Below this renders red. Default 10 when null.                                                                                                                                                                                     |
 | `income_expense_ratio_healthy` | Decimal  | Income/expense ratio at or above this renders the Income/Expense dashboard card green. Break-even (1.0) is the amber pivot. Default 1.5 when null. Range `[0.1, 10.0]`. Stored as string in JSONB to preserve precision.                                                                         |
 | `onboarding_completed`         | bool     | Whether the user has finished or dismissed first-run onboarding. `null` for a fresh user; set `true` to stop the dashboard welcome from showing.                                                                                                                                                 |
-| `modules`                      | string[] | The modules the user has turned on. Never empty: `money` when never set. The other one is `day` ("Your day", the notes page), which only an admin may turn on for now: anyone else gets a `403` (`module_not_available`). An update that leaves out `money` or names an unknown module is a 422. |
+| `modules`                      | string[] | The modules the user has turned on. Never empty: `money` when never set. The other is `day` ("Your day", the notes and tasks pages), which only admins may turn on for now: anyone else gets a `403` (`module_not_available`). An update that omits `money` or names an unknown module is a 422. |
 
 ---
 
