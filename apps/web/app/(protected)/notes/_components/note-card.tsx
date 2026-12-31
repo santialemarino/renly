@@ -67,7 +67,7 @@ export function NoteCard({ note, onMove, onEdit, onDelete }: NoteCardProps) {
       tabIndex={-1}
       data-note-id={note.id}
       data-testid="note"
-      className="flex flex-col sm:flex-row sm:items-start p-4 gap-x-4 gap-y-2 bg-card border border-border rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring scroll-mt-20 md:scroll-mt-4"
+      className="flex flex-col sm:flex-row sm:items-start p-4 gap-x-4 gap-y-2 bg-card border border-border rounded-xl outline-none focus-visible:focus-line scroll-mt-20 md:scroll-mt-4"
     >
       <div className="flex flex-col flex-1 min-w-0 items-start gap-y-1.5">
         <div ref={textRef} className="w-full">
