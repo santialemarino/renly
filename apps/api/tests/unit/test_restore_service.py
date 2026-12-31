@@ -693,6 +693,18 @@ class TestDatabaseRejectionIsABadFileNotACrash:
         assert response.status_code == 400
         assert "stack" not in response.text.lower() and "Traceback" not in response.text
 
+    # A list column given anything but a flat list never reaches the database: binding it raises a plain StatementError.
+    # The preview gives the same answer, so nobody is told a file is fine and then refused.
+    @pytest.mark.parametrize("path", ["/restore/preview", "/restore"])
+    @pytest.mark.parametrize("weekdays", [5, True, "1", {}, [[1], 2]], ids=["number", "boolean", "text", "object", "nested"])
+    def test_a_list_column_that_is_not_a_flat_list_is_400(self, monkeypatch, path, weekdays):
+        limiter.reset()
+        _mock_repo(monkeypatch)
+        monkeypatch.setattr(restore_service.restore_repository, "list_values_by_user", AsyncMock(return_value=set()))
+        task = {"id": 1, "client_id": "00000000-0000-4000-8000-000000000001", "title": "x", "repeat_weekdays": weekdays}
+        response = _restore_client().post(path, files={"file": ("renly-export.json", _export(tasks=[task]), "application/json")})
+        assert (response.status_code, response.json().get("code")) == (400, "invalid_import_file")
+
 
 class TestRestoreEndpoints:
     @pytest.fixture(autouse=True)

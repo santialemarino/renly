@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Date, DateTime, Enum, Numeric, Uuid
+from sqlalchemy import ARRAY, Date, DateTime, Enum, Numeric, Uuid
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import SQLModel
@@ -29,6 +29,9 @@ logger = logging.getLogger(__name__)
 
 # Rows planned between two yields to the event loop, so a large file does not hold up other requests.
 _ROWS_PER_YIELD = 500
+
+# What a file the database would refuse is answered with.
+_UNRESTORABLE_MESSAGE = "The export could not be restored; it may be incomplete or from an incompatible version."
 
 
 # Parses the upload into the export object: a Renly export is a JSON object with known top-level keys.
@@ -78,6 +81,11 @@ def _build_model(model_cls: type[SQLModel], values: dict[str, Any]) -> SQLModel:
                 value = date_type.fromisoformat(value) if isinstance(value, str) else value
             elif isinstance(column_type, Numeric):
                 value = value if isinstance(value, Decimal) else Decimal(str(value))
+            elif isinstance(column_type, ARRAY):
+                # Refused here rather than counted as unresolved: a value that is not a flat list
+                # cannot even be bound, which would be a 500, and the preview must give the confirm's answer.
+                if not isinstance(value, list) or any(isinstance(item, list) for item in value):
+                    raise InvalidImportFileError(_UNRESTORABLE_MESSAGE)
             elif isinstance(column_type, Uuid):
                 value = value if isinstance(value, UUID) else UUID(value)
         # AttributeError joins the coercion failures because the tz check above dereferences .tzinfo on
@@ -92,8 +100,8 @@ def _build_model(model_cls: type[SQLModel], values: dict[str, Any]) -> SQLModel:
 
 # Runs the restore plan for one entity: remap FKs, build models, and (when apply) insert every valid
 # row. Mutates id_maps[spec.key] with old-id → new-id so later specs can remap their children. No dedup
-# beyond a spec's unique_field and open_series_field — a row whose required parent can't be resolved (or whose data is invalid,
-# or that those two say the user already has) is counted as unresolved.
+# beyond a spec's unique_field and open_series_field — a row whose required parent can't be resolved (or
+# whose data is invalid, or that those two say the user already has) is counted as unresolved.
 async def _restore_entity(
     session: AsyncSession,
     user: User,
@@ -242,7 +250,7 @@ async def confirm_restore(session: AsyncSession, user: User, filename: str, cont
         await session.commit()
     except DBAPIError as exc:
         logger.exception("Restore failed at the database layer", exc_info=exc)
-        raise InvalidImportFileError("The export could not be restored; it may be incomplete or from an incompatible version.") from exc
+        raise InvalidImportFileError(_UNRESTORABLE_MESSAGE) from exc
     return RestoreResultResponse(
         restored=sum(stat.restore for stat in stats),
         skipped_unresolved=sum(stat.skipped_unresolved for stat in stats),
