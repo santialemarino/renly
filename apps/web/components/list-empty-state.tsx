@@ -6,8 +6,10 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '@repo/ui/components';
 import { EmptyState } from '@/components/empty-state';
+import { useKeepFocusNear } from '@/lib/hooks/use-keep-focus-near';
 import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigation';
 import { LIST_FILTER_PARAMS, type ListEmptyKind } from '@/lib/list-empty';
+import { announceListFiltersCleared } from '@/lib/list-filters-cleared';
 
 const CLEARED_FILTERS = Object.fromEntries(LIST_FILTER_PARAMS.map((key) => [key, null]));
 
@@ -37,6 +39,18 @@ export function ListEmptyState({
 }: ListEmptyStateProps) {
   const t = useTranslations('common.listEmpty');
   const { navigate } = useSearchParamsNavigation(usePathname(), { resetPage: true });
+  const { ref, keepFocus } = useKeepFocusNear<HTMLButtonElement>();
+
+  function clearFilters() {
+    keepFocus();
+    announceListFiltersCleared();
+    navigate(CLEARED_FILTERS);
+  }
+
+  function goToFirstPage() {
+    keepFocus();
+    navigate({});
+  }
 
   if (kind === 'filtered') {
     return (
@@ -46,8 +60,9 @@ export function ListEmptyState({
         description={filteredDescription ?? t('filtered.description')}
         action={
           <Button
+            ref={ref}
             variant="outline"
-            onClick={() => navigate(CLEARED_FILTERS)}
+            onClick={clearFilters}
             data-testid="list-empty-clear-filters"
           >
             {t('filtered.action')}
@@ -67,8 +82,9 @@ export function ListEmptyState({
         description={t('pastEnd.description')}
         action={
           <Button
+            ref={ref}
             variant="outline"
-            onClick={() => navigate({})}
+            onClick={goToFirstPage}
             data-testid="list-empty-first-page"
           >
             {t('pastEnd.action')}

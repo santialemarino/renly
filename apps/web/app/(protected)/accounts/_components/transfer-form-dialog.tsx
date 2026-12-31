@@ -172,6 +172,8 @@ export function TransferFormDialog({
                       onValueChange={(value) => field.onChange(Number(value))}
                       options={accountOptions.filter((o) => Number(o.value) !== toAccountId)}
                       placeholder={t('form.fromAccount.placeholder')}
+                      emptyText={t('form.fromAccount.empty')}
+                      emptyIcon={Landmark}
                     />
                   </FormControl>
                   <FormMessage />

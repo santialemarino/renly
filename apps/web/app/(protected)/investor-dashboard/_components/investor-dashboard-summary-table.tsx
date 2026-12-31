@@ -33,14 +33,17 @@ interface InvestorDashboardSummaryTableProps {
   summary: InvestmentsSummaryResponse;
   // Why the summary has no investments, when it has none.
   emptyKind: DashboardEmptyKind;
+  allArchived?: boolean;
 }
 
 export function InvestorDashboardSummaryTable({
   summary,
   emptyKind,
+  allArchived,
 }: InvestorDashboardSummaryTableProps) {
   const fmt = useFormatters();
   const t = useTranslations('investorDashboard');
+  const tCommon = useTranslations('common');
   const router = usePendingRouter();
   const searchParams = useSearchParams();
   const [hideInactive, setHideInactive] = useState(false);
@@ -165,7 +168,11 @@ export function InvestorDashboardSummaryTable({
             kind={summary.items.length > 0 ? 'period' : emptyKind}
             minHeight={EMPTY_HEIGHT}
             icon={Rows3}
-            title={t('investmentsTable.emptyTitle')}
+            title={
+              allArchived
+                ? tCommon('allInvestmentsArchived.title')
+                : t('investmentsTable.emptyTitle')
+            }
             // Only when the toggle is what hides them; for any other cause the card clears the URL.
             onShowAll={summary.items.length > 0 ? () => setHideInactive(false) : undefined}
           />

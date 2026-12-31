@@ -14,6 +14,7 @@ import {
 } from 'recharts';
 
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@repo/ui/components';
+import { AllInvestmentsArchived } from '@/app/(protected)/_components/all-investments-archived';
 import { DashboardEmptyState } from '@/app/(protected)/_components/dashboard-empty-state';
 import { ROUTES } from '@/config/routes';
 import type { PortfolioEvolution } from '@/lib/api/metrics';
@@ -52,11 +53,16 @@ interface InvestorDashboardEvolutionProps {
   evolution: PortfolioEvolution;
   // Why there are no points, when there are none.
   emptyKind: DashboardEmptyKind;
+  // With investments and no line, what is missing is a snapshot.
+  hasInvestments: boolean;
+  allArchived: boolean;
 }
 
 export function InvestorDashboardEvolution({
   evolution,
   emptyKind,
+  hasInvestments,
+  allArchived,
 }: InvestorDashboardEvolutionProps) {
   const fmt = useFormatters();
   const t = useTranslations('investorDashboard');
@@ -133,16 +139,24 @@ export function InvestorDashboardEvolution({
               </AreaChart>
             </ResponsiveContainer>
           </div>
+        ) : allArchived ? (
+          <div style={{ minHeight: CHART_HEIGHT }} className="flex items-center justify-center">
+            <AllInvestmentsArchived className="py-6" />
+          </div>
         ) : (
           <DashboardEmptyState
             kind={emptyKind}
             minHeight={CHART_HEIGHT}
             icon={LineChart}
             title={t('chart.emptyTitle')}
-            description={t('chart.emptyDescription')}
+            description={t(
+              hasInvestments ? 'chart.noSnapshotsDescription' : 'chart.emptyDescription',
+            )}
             action={
               <Button asChild variant="outline">
-                <Link href={ROUTES.investments}>{t('chart.emptyAction')}</Link>
+                <Link href={hasInvestments ? ROUTES.snapshots : ROUTES.investments}>
+                  {t(hasInvestments ? 'chart.noSnapshotsAction' : 'chart.emptyAction')}
+                </Link>
               </Button>
             }
           />

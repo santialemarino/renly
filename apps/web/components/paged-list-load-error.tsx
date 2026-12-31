@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@repo/ui/components';
 import { cn } from '@repo/ui/lib';
 import { ANIMATION_FAST } from '@/lib/constants/animations';
+import { useKeepFocusNear } from '@/lib/hooks/use-keep-focus-near';
 
 interface PagedListLoadErrorProps {
   // Re-fetches the page that failed.
@@ -28,6 +29,7 @@ export function PagedListLoadError({
   className,
 }: PagedListLoadErrorProps) {
   const t = useTranslations('common.pagedList');
+  const { ref, keepFocus } = useKeepFocusNear<HTMLButtonElement>();
 
   return (
     <motion.div
@@ -41,7 +43,16 @@ export function PagedListLoadError({
       <p role="alert" className="text-paragraph-sm text-muted-foreground">
         {t('loadError')}
       </p>
-      <Button variant="outline" size="sm" onClick={onRetry} aria-busy={isRetrying}>
+      <Button
+        ref={ref}
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          keepFocus();
+          onRetry();
+        }}
+        aria-busy={isRetrying}
+      >
         <RotateCw
           className={cn('size-3.5', isRetrying && 'animate-spin motion-reduce:animate-none')}
         />

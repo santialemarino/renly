@@ -242,6 +242,52 @@ test.describe('the sliding fill (signed in)', () => {
       expect(new Set(await fills()).size).toBe(1);
     });
 
+    test(`${name}: the highlight passes under the fill`, async ({ page }) => {
+      await page.goto(route);
+      const group = page.locator(selector).first();
+      const picked = group.getByRole('radio', { checked: true });
+      await waitForHydration(picked);
+      await tabTo(page, picked);
+      await expectAt(group.getByTestId('sliding-highlight'), (await box(picked)).x);
+      // Both cover the picked option now; what the browser paints on top, labels aside, is the blue.
+      const order = await picked.evaluate((element) => {
+        const { left, top, height } = element.getBoundingClientRect();
+        const parts = [...element.querySelectorAll<HTMLElement>('[data-testid^="sliding-"]')];
+        parts.forEach((part) => (part.style.pointerEvents = 'auto'));
+        return document
+          .elementsFromPoint(left + 4, top + height / 2)
+          .map((hit) => hit.closest<HTMLElement>('[data-testid^="sliding-"]')?.dataset.testid)
+          .filter(Boolean);
+      });
+      expect([...new Set(order)]).toEqual(['sliding-fill', 'sliding-highlight']);
+    });
+
+    test(`${name}: high contrast outlines the focused option, picked or not`, async ({ page }) => {
+      await page.emulateMedia({ forcedColors: 'active' });
+      await page.goto(route);
+      const group = page.locator(selector).first();
+      const options = group.getByRole('radio');
+      const picked = group.getByRole('radio', { checked: true });
+      await waitForHydration(picked);
+      const outlined = (option: Locator) =>
+        option.evaluate((element) =>
+          [...element.querySelectorAll('*')].some((node) => {
+            const { outlineStyle, outlineWidth, opacity } = getComputedStyle(node);
+            return outlineStyle !== 'none' && outlineWidth === '2px' && opacity === '1';
+          }),
+        );
+      expect(await outlined(picked)).toBe(false);
+      await tabTo(page, picked);
+      await expect.poll(() => outlined(picked)).toBe(true);
+      // The far end from the one picked: only the highlight can mark it.
+      const toEnd = await options.first().isChecked();
+      const other = toEnd ? options.last() : options.first();
+      await page.keyboard.press(toEnd ? 'End' : 'Home');
+      await expect(other).toBeFocused();
+      await expect.poll(() => outlined(other)).toBe(true);
+      expect(await outlined(picked)).toBe(false);
+    });
+
     test(`${name}: coming back to the control slides nothing`, async ({ page }) => {
       await page.goto(route);
       const group = page.locator(selector).first();
@@ -358,6 +404,25 @@ test.describe('the sliding fill (signed in)', () => {
       expect(await target.evaluate((element) => getComputedStyle(element).transitionProperty)).toBe(
         'none',
       );
+    });
+
+    test('the highlight moves at once with the arrows', async ({ page }) => {
+      await page.goto(DASHBOARD);
+      const group = page.locator(URL_CONTROLS[1][2]).first();
+      const options = group.getByRole('radio');
+      await waitForHydration(options.first());
+      await tabTo(page, group.getByRole('radio', { checked: true }));
+      await page.keyboard.press('Home');
+      const highlight = group.getByTestId('sliding-highlight');
+      const [start, goal] = [await box(options.first()), await box(options.nth(1))];
+      await expectAt(highlight, start.x);
+      const lefts = await recordLefts(group, 'sliding-highlight');
+      await page.keyboard.press('ArrowRight');
+      await expectAt(highlight, goal.x);
+      await page.waitForTimeout(300);
+      expect(strictlyBetween(await lefts(), start.x, goal.x)).toEqual([]);
+      // Nor does it fade in.
+      await expect(highlight.locator('span')).toHaveCSS('transition-property', 'none');
     });
   });
 });

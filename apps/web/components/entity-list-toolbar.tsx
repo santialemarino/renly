@@ -10,6 +10,7 @@ import { cn } from '@repo/ui/lib';
 import { ANIMATION_DEFAULT, DEBOUNCE_MS } from '@/lib/constants/animations';
 import { SEARCH_MAX } from '@/lib/constants/api-constants';
 import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigation';
+import { onListFiltersCleared } from '@/lib/list-filters-cleared';
 
 // The row: everything wraps, so a narrow screen stacks rather than overflows.
 const TOOLBAR_ROW = 'flex flex-wrap items-center gap-x-3 gap-y-2';
@@ -111,6 +112,17 @@ export function EntityListToolbar({
     settledSearch.current = urlSearch;
     setSearch(urlSearch);
   }, [urlSearch]);
+
+  // "Clear filters" also drops a word still waiting to be searched, which the URL knows nothing about.
+  useEffect(
+    () =>
+      onListFiltersCleared(() => {
+        settledSearch.current = '';
+        sentSearches.current = [];
+        setSearch('');
+      }),
+    [],
+  );
 
   /*
    * The debounced search, SKIPPED while the field says what the URL already does.
