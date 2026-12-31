@@ -12,6 +12,15 @@ export const ANIMATION_DEFAULT = 0.25;
 export const ANIMATION_SLIDE = 0.22;
 export const EASE_SLIDE = [0.3, 0.7, 0.2, 1] as const;
 
+// A list's row, or a whole group once its last row goes, closing up or opening. Clipped only while it
+// moves: at rest the clip would cut the focus ring.
+export const LIST_COLLAPSE = {
+  initial: { height: 0, opacity: 0, overflow: 'hidden' },
+  animate: { height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } },
+  exit: { height: 0, opacity: 0, overflow: 'hidden' },
+  transition: { duration: ANIMATION_DEFAULT },
+};
+
 // Page-level entrances: full-page fade-ins, not-found page.
 export const ANIMATION_SLOW = 0.5;
 
