@@ -110,8 +110,9 @@ pnpm test:e2e        # Playwright E2E
   - `test_tasks_repeat_api.py` — the two `RLS_TEST_*` vars. Repeating tasks over HTTP, at a fixed time: doing
     one leaves exactly one next, even ticked by several requests at once; the day is the person's own around
     midnight; put back takes the next one's place only when it is untouched; delete takes one time or all; an
-    edit moves one time or starts the pattern again; and a restored series goes on. Which day comes next is
-    `tests/unit/test_task_repeat.py`, against hand-read dates and a day-by-day walk.
+    edit moves one time, changes only the end, or starts the pattern again; and a restored series goes on. Which
+    day comes next is `tests/unit/test_task_repeat.py`, against a day-by-day walk and hand-read dates: one list,
+    `fixtures/task_repeat_days.json`, that the web's `task-repeat.cross-app.test.ts` reads too.
   - `test_shared_flow_queries.py` — `LEDGER_TEST_DATABASE_URL` (the BYPASSRLS admin role, `renly_admin`). The three queries
     whose whole correctness lives in the SQL: the `/expenses` UNION (does it return the caller's
     SHARE or the whole expense, and is its page order total across two tables whose ids collide), the

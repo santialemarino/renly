@@ -18,9 +18,10 @@ import type { TaskWriteResult } from '@/app/(protected)/tasks/tasks-actions';
 import type { TaskFormValues } from '@/app/(protected)/tasks/tasks-form-schema';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Form } from '@/components/form';
-import type { Task } from '@/lib/api/tasks';
+import type { Task, TaskRepeat } from '@/lib/api/tasks';
 import { IN_VISIBLE_AREA } from '@/lib/hooks/use-visible-area';
 import { noteFirstLine } from '@/lib/notes';
+import { draftOf, placeOnceSaved } from '@/lib/task-repeat';
 import { newClientId } from '@/lib/utils/client-id';
 
 interface TaskDialogProps {
@@ -31,6 +32,18 @@ interface TaskDialogProps {
   today: string;
   // `clientId` is the same for the same values sent again, so a new task is never stored twice.
   save: (values: TaskFormValues, clientId: string) => Promise<TaskWriteResult>;
+  // Composed over the dialog's own way of giving the focus back.
+  onCloseAutoFocus?: (event: Event) => void;
+}
+
+// What saving these values makes of a task, whose next day only the list knows.
+function afterSave(
+  { title, day, repeat }: TaskFormValues,
+  current: TaskRepeat | null,
+): Pick<Task, 'title' | 'dueOn' | 'repeat'> {
+  if (!repeat || day === null) return { title, dueOn: day, repeat: null };
+  const place = placeOnceSaved(repeat, day, current);
+  return { title, dueOn: day, repeat: { rule: repeat, ...place, nextOn: null } };
 }
 
 /*
@@ -38,10 +51,15 @@ interface TaskDialogProps {
  * that is being saved: if the save then fails, the dialog comes back with everything in it. For that, it
  * has to stay mounted while it is closed, and each task edited has one of its own.
  */
-export function TaskDialog({ open, onOpenChange, task, today, save }: TaskDialogProps) {
+export function TaskDialog({
+  open,
+  onOpenChange,
+  task,
+  today,
+  save,
+  onCloseAutoFocus,
+}: TaskDialogProps) {
   const t = useTranslations('tasks');
-  const form = useTaskForm(!!task?.repeat);
-  const { isDirty } = form.formState;
   // Not the form's own `isSubmitting`, which a second submit turns off while the first is still saving.
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -50,10 +68,14 @@ export function TaskDialog({ open, onOpenChange, task, today, save }: TaskDialog
   const unsaved = useRef(false);
   // The last values sent and the id they went under, until they are saved or dropped.
   const attempt = useRef<{ clientId: string; sent: string } | null>(null);
-  // The values last saved over `task`, until the list is read again and brings newer ones.
-  const saved = useRef<{ over: Task; values: TaskFormValues } | null>(null);
+  // `task` as it was last saved here, until the list is read again and brings a newer one.
+  const [saved, setSaved] = useState<{ over: Task; task: Task } | null>(null);
   const mounted = useRef(false);
 
+  const shown = saved && saved.over === task ? saved.task : task;
+  const current = shown?.repeat ?? null;
+  const form = useTaskForm(current);
+  const { isDirty } = form.formState;
   const mode = task ? 'edit' : 'new';
 
   useEffect(() => {
@@ -67,10 +89,12 @@ export function TaskDialog({ open, onOpenChange, task, today, save }: TaskDialog
   useLayoutEffect(() => {
     if (!open || unsaved.current) return;
     attempt.current = null;
-    if (!task) form.reset({ title: '', day: null });
-    else if (saved.current?.over === task) form.reset(saved.current.values);
-    else form.reset({ title: task.title, day: task.dueOn });
-  }, [open, task, form]);
+    form.reset({
+      title: shown?.title ?? '',
+      day: shown?.dueOn ?? null,
+      repeat: draftOf(shown?.repeat ?? null),
+    });
+  }, [open, shown, form]);
 
   function close() {
     if (!inFlight.current) unsaved.current = false;
@@ -95,7 +119,7 @@ export function TaskDialog({ open, onOpenChange, task, today, save }: TaskDialog
     inFlight.current = false;
     setSaving(false);
     if (result === 'ok') {
-      if (task) saved.current = { over: task, values };
+      if (task) setSaved({ over: task, task: { ...task, ...afterSave(values, current) } });
       toast.success(t(`${mode}.success`));
       close();
       return;
@@ -119,6 +143,7 @@ export function TaskDialog({ open, onOpenChange, task, today, save }: TaskDialog
         {/* The title and the fields' labels are the whole story, so there is no description. */}
         <DialogContent
           aria-describedby={undefined}
+          onCloseAutoFocus={onCloseAutoFocus}
           data-testid="task-dialog"
           className={cn(IN_VISIBLE_AREA, 'overflow-y-auto')}
         >
@@ -133,7 +158,7 @@ export function TaskDialog({ open, onOpenChange, task, today, save }: TaskDialog
               onSubmit={form.handleSubmit(onSubmit)}
               className="flex flex-col gap-y-5"
             >
-              <TaskFields saving={saving} today={today} />
+              <TaskFields saving={saving} today={today} current={current} />
             </form>
           </Form>
 

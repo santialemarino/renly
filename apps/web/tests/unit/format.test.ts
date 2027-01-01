@@ -16,6 +16,7 @@ import {
   formatSignedValue,
   formatTimestampDate,
   formatValue,
+  formatWeekday,
   formatWeekdayDay,
   valueColor,
 } from '@/lib/i18n/format';
@@ -168,6 +169,13 @@ describe('date formatters', () => {
     // The defect it exists for: as a bare day number, July's 5th and August's 2nd are both a Sunday
     // with nothing to separate them.
     expect(formatDayMonth('2026-07-05', 'en')).not.toBe(formatDayMonth('2026-08-02', 'en'));
+  });
+
+  it('formatWeekday names a weekday from 1 Monday to 7 Sunday', () => {
+    const names = (style: 'long' | 'short', locale: string) =>
+      [1, 6, 7].map((weekday) => formatWeekday(weekday, style, locale));
+    expect(names('long', 'en')).toEqual(['Monday', 'Saturday', 'Sunday']);
+    expect(names('short', 'es')).toEqual(['lun', 'sáb', 'dom']);
   });
 
   it('formatWeekdayDay renders the long weekday + day-of-month', () => {

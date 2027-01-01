@@ -82,7 +82,8 @@ class TestSaving:
     async def test_the_response_says_the_rule_the_place_and_the_next_day(self, api):
         rule = {"every": 2, "unit": "week", "weekdays": [4, 1], "from": "due", "times": 12}
         task = await _repeating(api, rule)
-        assert task["repeat"] == {**rule, "weekdays": [1, 4], "month_by": None, "until": None, "position": 1, "next_on": "2026-07-09"}
+        place = {"anchor_on": "2026-07-06", "stands_on": "2026-07-06", "position": 1, "next_on": "2026-07-09"}
+        assert task["repeat"] == {**rule, "weekdays": [1, 4], "month_by": None, "until": None, **place}
         assert await _to_do(api) == [task]
 
     # 02:30 UTC on the 6th is still the evening of the 5th in Buenos Aires.
@@ -128,7 +129,7 @@ class TestDone:
             **task,
             **{name: following[name] for name in ("id", "client_id", "created_at", "updated_at")},
             "due_on": "2026-07-13",
-            "repeat": {**task["repeat"], "position": 2, "next_on": "2026-07-20"},
+            "repeat": {**task["repeat"], "stands_on": "2026-07-13", "position": 2, "next_on": "2026-07-20"},
         }
         assert following["id"] != task["id"] and following["client_id"] != task["client_id"]
         assert done["repeat"] == {**task["repeat"], "next_on": None}
@@ -372,6 +373,51 @@ class TestEdit:
         [hidden] = await _hidden(api, second)
         assert (hidden[0], hidden[3]) == ("2026-08-31", "2026-08-31")
 
+    # A task for the 31st that sits on 28 February would otherwise be one for the 28th from then on.
+    @pytest.mark.parametrize("end", [{"until": "2026-12-31"}, {"times": 5}, {}], ids=["a day", "a number", "never"])
+    @pytest.mark.parametrize("before", [{"until": "2026-06-30"}, {"times": 9}, {}], ids=["from a day", "from a number", "from never"])
+    @pytest.mark.asyncio
+    async def test_another_end_alone_keeps_the_pattern_and_the_series(self, api, clock, before, end):
+        rule = {"every": 1, "unit": "month", "month_by": "day"}
+        first = await _repeating(api, {**rule, **before}, due_on="2026-01-31")
+        clock.at = datetime(2026, 1, 31, 10, tzinfo=UTC)
+        second = (await _do(api, first))["next"]
+        clock.at = datetime(2026, 2, 27, 10, tzinfo=UTC)
+        hidden = await _hidden(api, second)
+        edited = (await _edit(api, second, title="the rent", due_on="2026-02-27", repeat={**rule, **end})).json()
+        assert (edited["title"], edited["due_on"]) == ("the rent", "2026-02-27")
+        repeat = edited["repeat"]
+        assert (repeat["until"], repeat["times"]) == (end.get("until"), end.get("times"))
+        assert (repeat["anchor_on"], repeat["stands_on"], repeat["next_on"]) == ("2026-01-31", "2026-02-28", "2026-03-31")
+        assert await _hidden(api, second) == hidden
+        # It is the second of them only where the times were already counted.
+        assert repeat["position"] == (None if "times" not in end else 2 if "times" in before else 1)
+
+    @pytest.mark.asyncio
+    async def test_fewer_times_leave_fewer_to_do_and_never_less_than_this_one(self, api):
+        task = await _repeating(api, {**_DAILY, "times": 12})
+        for _ in range(2):
+            task = (await _do(api, task))["next"]
+        assert task["repeat"]["position"] == 3
+        refused = await _edit(api, task, repeat={**_DAILY, "times": 2})
+        assert (refused.status_code, refused.json()["code"]) == (422, "task_repeat_ends_before_start")
+        assert await _to_do(api) == [task]
+
+        ten = (await _edit(api, task, repeat={**_DAILY, "times": 10})).json()
+        assert (ten["repeat"]["position"], ten["repeat"]["times"], ten["repeat"]["next_on"]) == (3, 10, "2026-07-09")
+        async with api["admin"]() as s:
+            assert (await s.execute(text("SELECT repeat_remaining FROM tasks WHERE id = :id"), {"id": task["id"]})).scalar_one() == 8
+        last = (await _edit(api, ten, repeat={**_DAILY, "times": 3})).json()
+        assert (last["repeat"]["position"], last["repeat"]["next_on"]) == (3, None)
+        assert (await _do(api, last))["next"] is None
+
+    @pytest.mark.asyncio
+    async def test_an_end_alone_cannot_be_before_the_day(self, api):
+        task = await _repeating(api, _DAILY)
+        refused = await _edit(api, task, repeat={**_DAILY, "until": "2026-07-05"})
+        assert (refused.status_code, refused.json()["code"]) == (422, "task_repeat_ends_before_start")
+        assert await _to_do(api) == [task]
+
     @pytest.mark.asyncio
     async def test_it_can_start_and_stop_repeating(self, api):
         task = await _saved(api)
@@ -402,7 +448,7 @@ class TestEdit:
     async def test_a_done_one_keeps_its_settings(self, api):
         task = await _repeating(api, _DAILY)
         await _do(api, task)
-        for repeat in (None, {**_DAILY, "every": 2}):
+        for repeat in (None, {**_DAILY, "every": 2}, {**_DAILY, "times": 3}):
             refused = await _edit(api, task, repeat=repeat)
             assert (refused.status_code, refused.json()["code"]) == (409, "task_repeat_locked")
         assert (await _edit(api, task, title="fixed")).json()["title"] == "fixed"

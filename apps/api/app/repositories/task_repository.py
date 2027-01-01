@@ -101,6 +101,22 @@ async def update_details(session: AsyncSession, task_id: int, user_id: int, *, t
     await session.execute(update(Task).where(Task.id == task_id, Task.user_id == user_id).values(title=title, due_on=due_on))
 
 
+# Replace a repeating task's title, day and when it stops, scoped to its owner. Its pattern stays.
+async def update_with_end(
+    session: AsyncSession,
+    task_id: int,
+    user_id: int,
+    *,
+    title: str,
+    due_on: date | None,
+    until: date | None,
+    times: int | None,
+    remaining: int | None,
+) -> None:
+    values = {"title": title, "due_on": due_on, "repeat_until": until, "repeat_times": times, "repeat_remaining": remaining}
+    await session.execute(update(Task).where(Task.id == task_id, Task.user_id == user_id).values(values))
+
+
 # Replace a task's title, day and how it repeats, scoped to its owner: the pattern starts again from that
 # day, with every time left. One statement, because the table refuses a rule with no day.
 async def update_with_repeat(
@@ -149,6 +165,7 @@ class TaskRepository:
     put_back = staticmethod(put_back)
     update_day = staticmethod(update_day)
     update_details = staticmethod(update_details)
+    update_with_end = staticmethod(update_with_end)
     update_with_repeat = staticmethod(update_with_repeat)
 
 

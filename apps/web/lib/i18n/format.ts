@@ -148,6 +148,14 @@ export function formatWeekdayDay(dateStr: string, locale?: string): string {
   return dateTimeFormat(getLocaleTag(locale), { weekday: 'long', day: 'numeric' }).format(date);
 }
 
+// Names a weekday, 1 Monday to 7 Sunday (e.g. "Monday" / "lunes", or "Mon" / "lun").
+export function formatWeekday(weekday: number, style: 'long' | 'short', locale?: string): string {
+  // 1 January 2024 was a Monday.
+  return dateTimeFormat(getLocaleTag(locale), { weekday: style }).format(
+    new Date(2024, 0, weekday),
+  );
+}
+
 // Formats an ISO date string (YYYY-MM-DD) as a locale-aware medium-style label (e.g. "Jan 2, 2025" / "2 ene 2025") via date-fns's 'PP' token. Day-month-year ordering in every supported locale sidesteps DD/MM vs MM/DD ambiguity. Pass an alternate format token to override.
 export function formatDateForLocale(
   iso: string,

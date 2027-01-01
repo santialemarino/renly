@@ -1,6 +1,6 @@
 import { startTransition, useState } from 'react';
 import { act, render } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { FadeSwap } from '@/components/fade-swap';
 
@@ -53,11 +53,13 @@ it('ends on the view it was last given, however soon that came', async () => {
   await sleep(50);
   empty.forEach((run) => setTimeout(run, 0));
   fill.forEach((run, index) => setTimeout(run, moments[index]));
-  await sleep(LAST_MS + 700);
+  // Every one has been filled again by then; what is left is for the last fades to end.
+  await sleep(LAST_MS);
 
-  const wrong = [...container.querySelectorAll('li')].flatMap((item, index) => {
-    const shown = item.firstElementChild as HTMLElement | null;
-    return item.textContent === 'list' && shown?.style.opacity === '1' ? [] : [moments[index]];
-  });
-  expect(wrong).toEqual([]);
+  const wrong = () =>
+    [...container.querySelectorAll('li')].flatMap((item, index) => {
+      const shown = item.firstElementChild as HTMLElement | null;
+      return item.textContent === 'list' && shown?.style.opacity === '1' ? [] : [moments[index]];
+    });
+  await vi.waitFor(() => expect(wrong()).toEqual([]), { timeout: 3000 });
 });

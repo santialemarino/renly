@@ -20,7 +20,10 @@ interface IntegerInputProps {
   disabled?: boolean;
   surface?: boolean;
   className?: string;
+  // The width goes here: `className` reaches only the text box inside the field.
+  containerClassName?: string;
   'aria-invalid'?: boolean | 'true' | 'false';
+  'data-testid'?: string;
 }
 
 // Natural-number input for fields that store digit-only strings (day-of-month, counts, integer percentages). Replaces `<Input type="number">` and `<Input inputMode="numeric">` everywhere. Rule stack (composable, defined in `lib/i18n/numeric-input.ts`): block sign keys, block scientific notation, block both decimal separators. Paste handler strips everything but digits. Range validation stays in Zod — this component only guarantees the value is a digit-only string.

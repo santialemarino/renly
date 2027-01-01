@@ -1,0 +1,544 @@
+[
+  {
+    "name": "days: daily",
+    "rule": { "every": 1, "unit": "day", "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "next_on": "2026-07-07"
+  },
+  {
+    "name": "days: every 3",
+    "rule": { "every": 3, "unit": "day", "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "next_on": "2026-07-09"
+  },
+  {
+    "name": "days: a week late",
+    "rule": { "every": 3, "unit": "day", "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-13",
+    "next_on": "2026-07-15"
+  },
+  {
+    "name": "days: late, on a day of the pattern",
+    "rule": { "every": 3, "unit": "day", "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-12",
+    "next_on": "2026-07-15"
+  },
+  {
+    "name": "days: done early",
+    "rule": { "every": 3, "unit": "day", "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-09",
+    "today": "2026-07-07",
+    "next_on": "2026-07-12"
+  },
+  {
+    "name": "days: a day late",
+    "rule": { "every": 3, "unit": "day", "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-09",
+    "today": "2026-07-10",
+    "next_on": "2026-07-12"
+  },
+  {
+    "name": "days: the longest step",
+    "rule": { "every": 999, "unit": "day", "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "next_on": "2029-03-31"
+  },
+  {
+    "name": "weekdays: later this week",
+    "rule": { "every": 1, "unit": "week", "weekdays": [1, 3, 5], "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "next_on": "2026-07-08"
+  },
+  {
+    "name": "weekdays: over the weekend",
+    "rule": { "every": 1, "unit": "week", "weekdays": [1, 3, 5], "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-10",
+    "today": "2026-07-10",
+    "next_on": "2026-07-13"
+  },
+  {
+    "name": "weekdays: weekdays, done on a Saturday",
+    "rule": { "every": 1, "unit": "week", "weekdays": [1, 2, 3, 4, 5], "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-10",
+    "today": "2026-07-11",
+    "next_on": "2026-07-13"
+  },
+  {
+    "name": "weekdays: first day not one of them",
+    "rule": { "every": 1, "unit": "week", "weekdays": [1], "from": "due" },
+    "anchor_on": "2026-07-07",
+    "stands_on": "2026-07-07",
+    "today": "2026-07-07",
+    "next_on": "2026-07-13"
+  },
+  {
+    "name": "weekdays: every 2, same week",
+    "rule": { "every": 2, "unit": "week", "weekdays": [1, 4], "from": "due" },
+    "anchor_on": "2026-07-08",
+    "stands_on": "2026-07-08",
+    "today": "2026-07-08",
+    "next_on": "2026-07-09"
+  },
+  {
+    "name": "weekdays: every 2, skips a week",
+    "rule": { "every": 2, "unit": "week", "weekdays": [1, 4], "from": "due" },
+    "anchor_on": "2026-07-08",
+    "stands_on": "2026-07-09",
+    "today": "2026-07-09",
+    "next_on": "2026-07-20"
+  },
+  {
+    "name": "weekdays: every 2, late in the week between",
+    "rule": { "every": 2, "unit": "week", "weekdays": [1, 4], "from": "due" },
+    "anchor_on": "2026-07-08",
+    "stands_on": "2026-07-09",
+    "today": "2026-07-14",
+    "next_on": "2026-07-20"
+  },
+  {
+    "name": "weekdays: every 2, late past a whole cycle",
+    "rule": { "every": 2, "unit": "week", "weekdays": [1, 4], "from": "due" },
+    "anchor_on": "2026-07-08",
+    "stands_on": "2026-07-09",
+    "today": "2026-07-23",
+    "next_on": "2026-08-03"
+  },
+  {
+    "name": "weekdays: every 2, Sundays",
+    "rule": { "every": 2, "unit": "week", "weekdays": [7], "from": "due" },
+    "anchor_on": "2026-07-12",
+    "stands_on": "2026-07-12",
+    "today": "2026-07-12",
+    "next_on": "2026-07-26"
+  },
+  {
+    "name": "weekdays: the first time, done the Friday before",
+    "rule": { "every": 1, "unit": "week", "weekdays": [1], "from": "due" },
+    "anchor_on": "2026-07-13",
+    "stands_on": "2026-07-13",
+    "today": "2026-07-10",
+    "next_on": "2026-07-20"
+  },
+  {
+    "name": "weekdays: a later one, done the Friday before",
+    "rule": { "every": 1, "unit": "week", "weekdays": [1], "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-13",
+    "today": "2026-07-10",
+    "next_on": "2026-07-20"
+  },
+  {
+    "name": "weekdays: done the Wednesday after",
+    "rule": { "every": 1, "unit": "week", "weekdays": [1], "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-13",
+    "today": "2026-07-15",
+    "next_on": "2026-07-20"
+  },
+  {
+    "name": "month end never drifts: 01 to 02",
+    "rule": { "every": 1, "unit": "month", "month_by": "day", "from": "due" },
+    "anchor_on": "2026-01-31",
+    "stands_on": "2026-01-31",
+    "today": "2026-01-31",
+    "next_on": "2026-02-28"
+  },
+  {
+    "name": "month end never drifts: 02 to 03",
+    "rule": { "every": 1, "unit": "month", "month_by": "day", "from": "due" },
+    "anchor_on": "2026-01-31",
+    "stands_on": "2026-02-28",
+    "today": "2026-02-28",
+    "next_on": "2026-03-31"
+  },
+  {
+    "name": "month end never drifts: 03 to 04",
+    "rule": { "every": 1, "unit": "month", "month_by": "day", "from": "due" },
+    "anchor_on": "2026-01-31",
+    "stands_on": "2026-03-31",
+    "today": "2026-03-31",
+    "next_on": "2026-04-30"
+  },
+  {
+    "name": "month end never drifts: 04 to 05",
+    "rule": { "every": 1, "unit": "month", "month_by": "day", "from": "due" },
+    "anchor_on": "2026-01-31",
+    "stands_on": "2026-04-30",
+    "today": "2026-04-30",
+    "next_on": "2026-05-31"
+  },
+  {
+    "name": "month end never drifts: 05 to 06",
+    "rule": { "every": 1, "unit": "month", "month_by": "day", "from": "due" },
+    "anchor_on": "2026-01-31",
+    "stands_on": "2026-05-31",
+    "today": "2026-05-31",
+    "next_on": "2026-06-30"
+  },
+  {
+    "name": "month by day: 29 February",
+    "rule": { "every": 1, "unit": "month", "month_by": "day", "from": "due" },
+    "anchor_on": "2026-01-31",
+    "stands_on": "2028-01-31",
+    "today": "2028-01-31",
+    "next_on": "2028-02-29"
+  },
+  {
+    "name": "month by day: every 3, into February",
+    "rule": { "every": 3, "unit": "month", "month_by": "day", "from": "due" },
+    "anchor_on": "2026-11-30",
+    "stands_on": "2026-11-30",
+    "today": "2026-11-30",
+    "next_on": "2027-02-28"
+  },
+  {
+    "name": "month by day: every 3, out of it",
+    "rule": { "every": 3, "unit": "month", "month_by": "day", "from": "due" },
+    "anchor_on": "2026-11-30",
+    "stands_on": "2027-02-28",
+    "today": "2027-02-28",
+    "next_on": "2027-05-30"
+  },
+  {
+    "name": "month by day: every 3, late",
+    "rule": { "every": 3, "unit": "month", "month_by": "day", "from": "due" },
+    "anchor_on": "2026-11-30",
+    "stands_on": "2026-11-30",
+    "today": "2027-03-01",
+    "next_on": "2027-05-30"
+  },
+  {
+    "name": "month by day: the day before",
+    "rule": { "every": 1, "unit": "month", "month_by": "day", "from": "due" },
+    "anchor_on": "2026-07-15",
+    "stands_on": "2026-07-15",
+    "today": "2026-08-14",
+    "next_on": "2026-08-15"
+  },
+  {
+    "name": "month by day: late, on the day itself",
+    "rule": { "every": 1, "unit": "month", "month_by": "day", "from": "due" },
+    "anchor_on": "2026-07-15",
+    "stands_on": "2026-07-15",
+    "today": "2026-08-15",
+    "next_on": "2026-09-15"
+  },
+  {
+    "name": "month by weekday: first Monday",
+    "rule": { "every": 1, "unit": "month", "month_by": "weekday", "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "next_on": "2026-08-03"
+  },
+  {
+    "name": "month by weekday: and again",
+    "rule": { "every": 1, "unit": "month", "month_by": "weekday", "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-08-03",
+    "today": "2026-08-03",
+    "next_on": "2026-09-07"
+  },
+  {
+    "name": "month by weekday: fourth Thursday",
+    "rule": { "every": 1, "unit": "month", "month_by": "weekday", "from": "due" },
+    "anchor_on": "2026-07-23",
+    "stands_on": "2026-07-23",
+    "today": "2026-07-23",
+    "next_on": "2026-08-27"
+  },
+  {
+    "name": "month by weekday: fourth of five",
+    "rule": { "every": 1, "unit": "month", "month_by": "weekday", "from": "due" },
+    "anchor_on": "2026-07-23",
+    "stands_on": "2026-09-24",
+    "today": "2026-09-24",
+    "next_on": "2026-10-22"
+  },
+  {
+    "name": "month by weekday: fifth Friday is the last",
+    "rule": { "every": 1, "unit": "month", "month_by": "weekday", "from": "due" },
+    "anchor_on": "2026-07-31",
+    "stands_on": "2026-07-31",
+    "today": "2026-07-31",
+    "next_on": "2026-08-28"
+  },
+  {
+    "name": "month by weekday: still the last",
+    "rule": { "every": 1, "unit": "month", "month_by": "weekday", "from": "due" },
+    "anchor_on": "2026-07-31",
+    "stands_on": "2026-08-28",
+    "today": "2026-08-28",
+    "next_on": "2026-09-25"
+  },
+  {
+    "name": "month by weekday: a fifth again",
+    "rule": { "every": 1, "unit": "month", "month_by": "weekday", "from": "due" },
+    "anchor_on": "2026-07-31",
+    "stands_on": "2026-09-25",
+    "today": "2026-09-25",
+    "next_on": "2026-10-30"
+  },
+  {
+    "name": "month by weekday: every 2",
+    "rule": { "every": 2, "unit": "month", "month_by": "weekday", "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "next_on": "2026-09-07"
+  },
+  {
+    "name": "years: yearly",
+    "rule": { "every": 1, "unit": "year", "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "next_on": "2027-07-06"
+  },
+  {
+    "name": "years: every 2, a year late",
+    "rule": { "every": 2, "unit": "year", "from": "due" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2027-07-06",
+    "next_on": "2028-07-06"
+  },
+  {
+    "name": "years: 29 February in a common year",
+    "rule": { "every": 1, "unit": "year", "from": "due" },
+    "anchor_on": "2028-02-29",
+    "stands_on": "2028-02-29",
+    "today": "2028-02-29",
+    "next_on": "2029-02-28"
+  },
+  {
+    "name": "years: and back in a leap one",
+    "rule": { "every": 1, "unit": "year", "from": "due" },
+    "anchor_on": "2028-02-29",
+    "stands_on": "2031-02-28",
+    "today": "2031-02-28",
+    "next_on": "2032-02-29"
+  },
+  {
+    "name": "from done: days",
+    "rule": { "every": 10, "unit": "day", "from": "done" },
+    "anchor_on": "2026-07-01",
+    "stands_on": "2026-07-20",
+    "today": "2026-07-25",
+    "next_on": "2026-08-04"
+  },
+  {
+    "name": "from done: weeks",
+    "rule": { "every": 3, "unit": "week", "from": "done" },
+    "anchor_on": "2026-07-01",
+    "stands_on": "2026-07-20",
+    "today": "2026-07-22",
+    "next_on": "2026-08-12"
+  },
+  {
+    "name": "from done: done early",
+    "rule": { "every": 1, "unit": "week", "from": "done" },
+    "anchor_on": "2026-07-01",
+    "stands_on": "2026-07-20",
+    "today": "2026-07-06",
+    "next_on": "2026-07-13"
+  },
+  {
+    "name": "from done: months",
+    "rule": { "every": 1, "unit": "month", "month_by": "day", "from": "done" },
+    "anchor_on": "2026-07-01",
+    "stands_on": "2026-07-20",
+    "today": "2027-01-31",
+    "next_on": "2027-02-28"
+  },
+  {
+    "name": "from done: years",
+    "rule": { "every": 1, "unit": "year", "from": "done" },
+    "anchor_on": "2026-07-01",
+    "stands_on": "2026-07-20",
+    "today": "2028-02-29",
+    "next_on": "2029-02-28"
+  },
+  {
+    "name": "until the 8th, from due, done on 2026-07-07",
+    "rule": { "every": 1, "unit": "day", "from": "due", "until": "2026-07-08" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-07",
+    "today": "2026-07-07",
+    "next_on": "2026-07-08"
+  },
+  {
+    "name": "until the 8th, from due, done on 2026-07-08",
+    "rule": { "every": 1, "unit": "day", "from": "due", "until": "2026-07-08" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-07",
+    "today": "2026-07-08",
+    "next_on": null
+  },
+  {
+    "name": "until the 8th, from due, done on 2026-09-01",
+    "rule": { "every": 1, "unit": "day", "from": "due", "until": "2026-07-08" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-07",
+    "today": "2026-09-01",
+    "next_on": null
+  },
+  {
+    "name": "3 times, from due, 3 left",
+    "rule": { "every": 1, "unit": "day", "from": "due", "times": 3 },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "remaining": 3,
+    "next_on": "2026-07-07"
+  },
+  {
+    "name": "3 times, from due, 2 left",
+    "rule": { "every": 1, "unit": "day", "from": "due", "times": 3 },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "remaining": 2,
+    "next_on": "2026-07-07"
+  },
+  {
+    "name": "3 times, from due, 1 left",
+    "rule": { "every": 1, "unit": "day", "from": "due", "times": 3 },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "remaining": 1,
+    "next_on": null
+  },
+  {
+    "name": "past the last day a date can hold: day, from due",
+    "rule": { "every": 999, "unit": "day", "from": "due" },
+    "anchor_on": "9999-12-31",
+    "stands_on": "9999-12-31",
+    "today": "9999-12-31",
+    "next_on": null
+  },
+  {
+    "name": "past the last day a date can hold: week, from due",
+    "rule": { "every": 999, "unit": "week", "weekdays": [1], "from": "due" },
+    "anchor_on": "9999-12-31",
+    "stands_on": "9999-12-31",
+    "today": "9999-12-31",
+    "next_on": null
+  },
+  {
+    "name": "past the last day a date can hold: month, from due",
+    "rule": { "every": 999, "unit": "month", "month_by": "day", "from": "due" },
+    "anchor_on": "9999-12-31",
+    "stands_on": "9999-12-31",
+    "today": "9999-12-31",
+    "next_on": null
+  },
+  {
+    "name": "past the last day a date can hold: year, from due",
+    "rule": { "every": 999, "unit": "year", "from": "due" },
+    "anchor_on": "9999-12-31",
+    "stands_on": "9999-12-31",
+    "today": "9999-12-31",
+    "next_on": null
+  },
+  {
+    "name": "until the 8th, from done, done on 2026-07-07",
+    "rule": { "every": 1, "unit": "day", "from": "done", "until": "2026-07-08" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-07",
+    "today": "2026-07-07",
+    "next_on": "2026-07-08"
+  },
+  {
+    "name": "until the 8th, from done, done on 2026-07-08",
+    "rule": { "every": 1, "unit": "day", "from": "done", "until": "2026-07-08" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-07",
+    "today": "2026-07-08",
+    "next_on": null
+  },
+  {
+    "name": "until the 8th, from done, done on 2026-09-01",
+    "rule": { "every": 1, "unit": "day", "from": "done", "until": "2026-07-08" },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-07",
+    "today": "2026-09-01",
+    "next_on": null
+  },
+  {
+    "name": "3 times, from done, 3 left",
+    "rule": { "every": 1, "unit": "day", "from": "done", "times": 3 },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "remaining": 3,
+    "next_on": "2026-07-07"
+  },
+  {
+    "name": "3 times, from done, 2 left",
+    "rule": { "every": 1, "unit": "day", "from": "done", "times": 3 },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "remaining": 2,
+    "next_on": "2026-07-07"
+  },
+  {
+    "name": "3 times, from done, 1 left",
+    "rule": { "every": 1, "unit": "day", "from": "done", "times": 3 },
+    "anchor_on": "2026-07-06",
+    "stands_on": "2026-07-06",
+    "today": "2026-07-06",
+    "remaining": 1,
+    "next_on": null
+  },
+  {
+    "name": "past the last day a date can hold: day, from done",
+    "rule": { "every": 999, "unit": "day", "from": "done" },
+    "anchor_on": "9999-12-31",
+    "stands_on": "9999-12-31",
+    "today": "9999-12-31",
+    "next_on": null
+  },
+  {
+    "name": "past the last day a date can hold: week, from done",
+    "rule": { "every": 999, "unit": "week", "from": "done" },
+    "anchor_on": "9999-12-31",
+    "stands_on": "9999-12-31",
+    "today": "9999-12-31",
+    "next_on": null
+  },
+  {
+    "name": "past the last day a date can hold: month, from done",
+    "rule": { "every": 999, "unit": "month", "month_by": "day", "from": "done" },
+    "anchor_on": "9999-12-31",
+    "stands_on": "9999-12-31",
+    "today": "9999-12-31",
+    "next_on": null
+  },
+  {
+    "name": "past the last day a date can hold: year, from done",
+    "rule": { "every": 999, "unit": "year", "from": "done" },
+    "anchor_on": "9999-12-31",
+    "stands_on": "9999-12-31",
+    "today": "9999-12-31",
+    "next_on": null
+  }
+]

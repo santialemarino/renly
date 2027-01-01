@@ -439,6 +439,24 @@ test.describe('with Your day', () => {
     await expect(page.locator(`[data-note-id="${older}"]`)).toBeFocused();
   });
 
+  test('focus goes to the note beside one that was deleted somewhere else', async ({ page }) => {
+    const marker = crypto.randomUUID().slice(0, 8);
+    const [beside, gone] = await seed(`${marker} beside`, `${marker} gone`);
+    await openNotes(page);
+    await page.locator(`[data-note-id="${gone}"]`).getByTestId('note-edit').focus();
+    await page.keyboard.press('Enter');
+    const text = page.getByTestId('note-edit-body');
+    await expect(text).toBeFocused();
+    await text.fill(`${marker} too late`);
+    expect((await api.delete(`/notes/${gone}`)).ok()).toBe(true);
+    await page.getByTestId('note-edit-save').click();
+    await expect(page.locator(`[data-note-id="${gone}"]`)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('confirm-dialog-confirm').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator(`[data-note-id="${beside}"]`)).toBeFocused();
+  });
+
   test('deleting the last note of the last page goes back a page', async ({ page }) => {
     const marker = testMarker('note-page');
     const before = (await (await api.get('/notes')).json()) as { total: number };

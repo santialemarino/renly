@@ -24,6 +24,8 @@ interface NoteEditDialogProps {
   onOpenChange: (open: boolean) => void;
   note: Note;
   save: (id: number, values: NoteFormValues) => Promise<NoteWriteResult>;
+  // Composed over the dialog's own way of giving the focus back.
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 /*
@@ -31,7 +33,13 @@ interface NoteEditDialogProps {
  * being saved: if the save then fails, the dialog comes back with the text in it. For that, each note has
  * a dialog of its own, which has to stay mounted while it is closed.
  */
-export function NoteEditDialog({ open, onOpenChange, note, save }: NoteEditDialogProps) {
+export function NoteEditDialog({
+  open,
+  onOpenChange,
+  note,
+  save,
+  onCloseAutoFocus,
+}: NoteEditDialogProps) {
   const t = useTranslations('notes.edit');
   const form = useNoteForm(note.body);
   const { isDirty } = form.formState;
@@ -101,7 +109,11 @@ export function NoteEditDialog({ open, onOpenChange, note, save }: NoteEditDialo
     <>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         {/* The title and the field's label are the whole story, so there is no description. */}
-        <DialogContent aria-describedby={undefined} data-testid="note-edit-dialog">
+        <DialogContent
+          aria-describedby={undefined}
+          onCloseAutoFocus={onCloseAutoFocus}
+          data-testid="note-edit-dialog"
+        >
           <DialogHeader>
             <DialogTitle>{t('title')}</DialogTitle>
           </DialogHeader>

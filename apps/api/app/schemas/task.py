@@ -96,7 +96,9 @@ class TaskCreate(RequestBase):
 class TaskUpdate(RequestBase):
     title: str = Field(min_length=1, max_length=TASK_TITLE_MAX_LENGTH, description="What there is to do, trimmed. Line breaks become spaces.")
     due_on: DateText | None = Field(description="The day it is planned for; null for no day. A repeating task gets today.")
-    repeat: TaskRepeat | None = Field(description="How it repeats; null for a one-off. The same settings again leave its pattern as it is.")
+    repeat: TaskRepeat | None = Field(
+        description="How it repeats; null for a one-off. The same settings, or only another end, leave its pattern as it is."
+    )
 
     _title_on_one_line = field_validator("title", mode="before")(_on_one_line)
     _title_storable = field_validator("title")(refuse_nul)
@@ -118,6 +120,8 @@ class TaskRepeatResponse(BaseModel):
     counted_from: TaskRepeatFrom = Field(alias="from", description="What the next time is counted from.")
     until: date_type | None = Field(description="The last day it may fall on; null when it does not end on a day.")
     times: int | None = Field(description="How many times in all; null when it does not end after a number of them.")
+    anchor_on: date_type = Field(description="The day the pattern is counted from.")
+    stands_on: date_type = Field(description="The day of the pattern this time stands for, which due_on leaves when this time is moved.")
     position: int | None = Field(description="Which of those times this one is, from 1; null without times.")
     next_on: date_type | None = Field(description="The day of the next time if this one were done today; null when it is the last, or done.")
 

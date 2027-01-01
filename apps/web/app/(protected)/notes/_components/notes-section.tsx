@@ -47,7 +47,7 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
   const fmt = useFormatters();
   const t = useTranslations('notes');
   const { navigate, isPending: isNavigating } = useSearchParamsNavigation(ROUTES.notes);
-  const { sectionRef, visible, leave, takeOff, write, refresh } = useLeavingRows({
+  const { sectionRef, visible, leave, takeOff, write, refresh, returnFocus } = useLeavingRows({
     rows: notes,
     tab,
     rowSelector: (id) => `[data-note-id="${id}"]`,
@@ -181,6 +181,7 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
           open={open}
           onOpenChange={(next) => setEditOpen(note, next)}
           note={note}
+          onCloseAutoFocus={returnFocus}
           save={async (id, values) => {
             const result = await write(() => updateNote(id, values));
             refresh();
@@ -190,6 +191,7 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
       ))}
       <ConfirmDialog
         open={deleting !== null}
+        onCloseAutoFocus={returnFocus}
         onOpenChange={(open) => {
           if (!open && !isDeleting) setDeleting(null);
         }}

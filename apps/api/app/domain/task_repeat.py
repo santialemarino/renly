@@ -1,6 +1,6 @@
 # The rules a repeating task follows: which day comes after this one. No database and no clock in here.
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date as date_type
 from datetime import timedelta
 
@@ -35,6 +35,11 @@ def repeat_choice_of(task: Task) -> RepeatChoice | None:
         until=task.repeat_until,
         times=task.repeat_times,
     )
+
+
+# Whether two choices fall on the same days, however each of them ends.
+def same_pattern(one: RepeatChoice, other: RepeatChoice) -> bool:
+    return replace(one, until=None, times=None) == replace(other, until=None, times=None)
 
 
 # Finds the day of the time after this one, were it done today; `remaining` counts the times left, this one

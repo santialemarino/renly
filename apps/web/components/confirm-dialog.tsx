@@ -25,6 +25,8 @@ interface ConfirmDialogProps<TEntity> {
   loadingLabel: string;
   confirmLabel: string;
   cancelLabel: string;
+  // Places the focus instead of the dialog, when what opened it may be gone.
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 // Plain destructive confirmation dialog (no type-to-confirm input).
@@ -39,6 +41,7 @@ export function ConfirmDialog<TEntity>({
   loadingLabel,
   confirmLabel,
   cancelLabel,
+  onCloseAutoFocus,
 }: ConfirmDialogProps<TEntity>) {
   // Preserve the entity during the close animation so the copy doesn't blank out mid-exit.
   const lastEntity = useRef(entity);
@@ -47,7 +50,7 @@ export function ConfirmDialog<TEntity>({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>

@@ -22,6 +22,7 @@ from app.domain import (
     TaskRepeatNeedsDayError,
     next_repeat_day,
     repeat_choice_of,
+    same_pattern,
 )
 from app.models.task import Task, TaskRepeatFrom
 from app.models.user import User
@@ -63,16 +64,18 @@ async def create_task(
 
 
 # Replaces a task's title, day and how it repeats. The same settings again leave the pattern where it is, so
-# another day moves only this time; new ones start it again from the task's day, with every time left.
+# another day moves only this time. Another end alone leaves it there too, and the task keeps its place among
+# the times. Any other settings start it again from the task's day, with every time left.
 # Raises NotFoundError if not found or not owned, TaskRepeatLockedError for new settings on a done task, and
-# TaskRepeatEndsBeforeStartError if they would end before the task's day.
+# TaskRepeatEndsBeforeStartError if they would end before the task's day, or before its place.
 async def update_task(
     session: AsyncSession, task_id: int, user: User, *, title: str, due_on: date_type | None, repeat: RepeatChoice | None
 ) -> TaskResponse:
     task = await _get_locked(session, task_id, user)
     if repeat is not None and due_on is None:
         due_on = await settings_service.get_user_today(session, user.id)
-    if repeat == repeat_choice_of(task):
+    current = repeat_choice_of(task)
+    if repeat == current:
         await task_repository.update_details(session, task_id, user.id, title=title, due_on=due_on)
         return await _commit_written(session, task_id, user)
 
@@ -80,6 +83,15 @@ async def update_task(
         raise TaskRepeatLockedError()
     if repeat is not None and _ends_early(repeat, due_on):
         raise TaskRepeatEndsBeforeStartError()
+    if repeat is not None and current is not None and same_pattern(repeat, current):
+        remaining = None if repeat.times is None else repeat.times - (_position(task) or 1) + 1
+        if remaining is not None and remaining < 1:
+            raise TaskRepeatEndsBeforeStartError()
+        await task_repository.update_with_end(
+            session, task_id, user.id, title=title, due_on=due_on, until=repeat.until, times=repeat.times, remaining=remaining
+        )
+        return await _commit_written(session, task_id, user)
+
     series = task.repeat_series or uuid4()
     await task_repository.update_with_repeat(session, task_id, user.id, title=title, due_on=due_on, repeat=repeat, series=series)
     return await _commit_written(session, task_id, user)
@@ -158,6 +170,11 @@ def _ends_early(repeat: RepeatChoice, due_on: date_type) -> bool:
     return repeat.until is not None and repeat.until < due_on
 
 
+# Which of its times a repeating task is, from 1. Returns: None when it has no number of them.
+def _position(task: Task) -> int | None:
+    return None if task.repeat_times is None else task.repeat_times - task.repeat_remaining + 1
+
+
 # Builds the time after a repeating task done on `today`, not saved: planned for the day of the pattern it
 # stands for. Returns: None when it was the last.
 def _next_time(task: Task, today: date_type) -> Task | None:
@@ -212,6 +229,8 @@ def _to_repeat_response(task: Task, today: date_type | None) -> TaskRepeatRespon
     next_time = _next_time(task, today) if task.done_at is None else None
     return TaskRepeatResponse(
         **asdict(choice),
-        position=None if choice.times is None else choice.times - task.repeat_remaining + 1,
+        anchor_on=task.repeat_anchor,
+        stands_on=task.repeat_on,
+        position=_position(task),
         next_on=None if next_time is None else next_time.due_on,
     )
