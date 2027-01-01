@@ -155,7 +155,7 @@ describe('Your day', () => {
   });
 });
 
-describe('the note box button', () => {
+describe('the quick save box button', () => {
   const button = () => screen.queryByTestId('quick-save-sidebar');
 
   it('is in every module for someone with the box, and nowhere without it', () => {

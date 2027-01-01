@@ -3277,7 +3277,21 @@
       "error": "Couldn't save the note. Your text is still here: try again.",
       "closedError": "Couldn't save the note. Your text is kept: open the box and try again.",
       "signedOut": "Your session ended. Your text is kept: reload the page and log in to save it.",
-      "signedOutNotKept": "Your session ended. Copy your text, then reload the page and log in."
+      "signedOutNotKept": "Your session ended. Copy your text, then reload the page and log in.",
+      "kind": {
+        "label": "What to save",
+        "note": "Note",
+        "task": "Task"
+      },
+      "task": {
+        "oneLine": "It will be saved on one line.",
+        "closedError": "Couldn't save the task. Your text is kept: open New note, choose Task and try again."
+      },
+      "maybeSaved": {
+        "note": "This may already be saved as a note. Save it here and you'll have both.",
+        "task": "This may already be saved as a task. Save it here and you'll have both.",
+        "otherDay": "This may already be saved as a task with a different day. Save it now and you'll have two."
+      }
     },
     "tabs": {
       "label": "Which notes to show",

@@ -1,28 +1,24 @@
 'use client';
 
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { useForm, useFormContext } from 'react-hook-form';
 
 import { Input } from '@repo/ui/components';
+import { TaskDayField } from '@/app/(protected)/tasks/_components/task-day-field';
 import { TaskRepeatFields } from '@/app/(protected)/tasks/_components/task-repeat-fields';
 import {
   buildTaskFormSchema,
   type TaskFormInput,
   type TaskFormValues,
 } from '@/app/(protected)/tasks/tasks-form-schema';
-import { DatePickerInput } from '@/components/date-picker-input';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/form';
-import { PillToggleGroup } from '@/components/pill-toggle-group';
 import type { TaskRepeat } from '@/lib/api/tasks';
 import { TASK_REPEAT_MAX, TASK_TITLE_MAX } from '@/lib/constants/api-constants';
 import { useVisibleArea } from '@/lib/hooks/use-visible-area';
 import { useFormatters } from '@/lib/i18n/formatters';
 import { draftOf, type RepeatProblem } from '@/lib/task-repeat';
-import { addDays } from '@/lib/utils/dates';
-
-const QUICK_DAYS = ['today', 'tomorrow', 'none'] as const;
 
 // The form around the fields, with the rules of a task. `current` is how the one being edited repeats now.
 export function useTaskForm(current: TaskRepeat | null) {
@@ -73,10 +69,7 @@ export function TaskFields({ saving, today, current }: TaskFieldsProps) {
   const t = useTranslations('tasks.form');
   const form = useFormContext<TaskFormInput>();
   const input = useRef<HTMLInputElement>(null);
-  const dayLabelId = useId();
   useVisibleArea();
-
-  const days = { today, tomorrow: addDays(today, 1), none: null };
 
   // Here and not in the dialog's own focus step, which comes too late for a phone's keyboard: it comes up
   // only for a field focused during the tap.
@@ -130,42 +123,7 @@ export function TaskFields({ saving, today, current }: TaskFieldsProps) {
           </FormItem>
         )}
       />
-      <FormField
-        control={form.control}
-        name="day"
-        render={({ field, fieldState }) => (
-          <FormItem>
-            <FormLabel id={dayLabelId} htmlFor={undefined}>
-              {t('day.label')}
-            </FormLabel>
-            <div
-              role="group"
-              aria-labelledby={dayLabelId}
-              className="flex flex-col sm:flex-row items-start sm:items-center gap-2"
-            >
-              <PillToggleGroup
-                items={QUICK_DAYS.map((quick) => ({ value: quick, label: t(`day.${quick}`) }))}
-                // None of them for any other day, which the picker shows.
-                value={QUICK_DAYS.find((quick) => days[quick] === field.value) ?? ''}
-                onValueChange={(quick) => pickDay(days[quick as keyof typeof days])}
-                ariaLabel={t('day.quick')}
-                disabled={saving}
-              />
-              <DatePickerInput
-                ref={field.ref}
-                value={field.value ?? undefined}
-                onChange={pickDay}
-                placeholder={t('day.placeholder')}
-                disabled={saving}
-                aria-invalid={fieldState.invalid}
-                data-testid="task-day"
-                className="sm:w-auto sm:flex-1 min-w-0"
-              />
-            </div>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
+      <TaskDayField saving={saving} today={today} onPick={pickDay} />
       <TaskRepeatFields saving={saving} today={today} current={current} />
     </>
   );

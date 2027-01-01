@@ -3,7 +3,7 @@
 import { createContext, useContext } from 'react';
 
 /*
- * What a button needs from the note box: a way to open it. Null for someone without Your day, and then
+ * What a button needs from the quick save box: a way to open it. Null for someone without Your day, and then
  * the buttons render nothing. Apart from the box itself, so the sidebar's imports never reach it.
  */
 

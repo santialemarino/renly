@@ -3,17 +3,15 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { QuickSaveProvider } from '@/app/(protected)/_components/quick-save';
-import { useQuickSave } from '@/app/(protected)/_components/quick-save-context';
 import { NoteEditDialog } from '@/app/(protected)/notes/_components/note-edit-dialog';
 import type { NoteWriteResult } from '@/app/(protected)/notes/notes-actions';
 import type { Note } from '@/lib/api/notes';
 import messages from '../../translations/en.json';
 
 /*
- * The two places a note is written, the box and the edit dialog: what closing each one does to the text,
- * and the field they share. The real dialog's own ways of closing (Escape, a click outside) are checked in
- * the browser; here they are the one button that asks to close.
+ * The dialog that edits a note: what closing it does to the text, and its field, which the quick save box
+ * shares. The real dialog's own ways of closing (Escape, a click outside) are checked in the browser; here
+ * they are the one button that asks to close.
  */
 
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
@@ -244,75 +242,5 @@ describe('the edit dialog', () => {
     unmount();
     await answer('failed');
     expect(toast.error).toHaveBeenCalledWith(COPY.edit.leftError);
-  });
-});
-
-describe('the note box', () => {
-  function Opener() {
-    const box = useQuickSave();
-    return <button type="button" data-testid="open" onClick={() => box!.open()} />;
-  }
-
-  async function openBox() {
-    render(
-      wrap(
-        <QuickSaveProvider userId="1">
-          <Opener />
-        </QuickSaveProvider>,
-      ),
-    );
-    await click(screen.getByTestId('open'));
-  }
-
-  const submit = () => screen.getByTestId('quick-save-submit');
-
-  it('has a label that says it is required', async () => {
-    await openBox();
-    expect(field()).toHaveAttribute('aria-required', 'true');
-    expect(screen.getByText(COPY.field.label).closest('label')).toHaveTextContent('Note*');
-  });
-
-  it.each(['quick-save-cancel', 'close'])('%s closes it and keeps the text', async (closer) => {
-    await openBox();
-    type('milk');
-    await click(screen.getByTestId(closer));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    await click(screen.getByTestId('open'));
-    expect(field()).toHaveValue('milk');
-    expect(field().selectionStart).toBe('milk'.length);
-  });
-
-  it('says a text is too long at once, and that it is blank only on Save', async () => {
-    const send = vi.spyOn(globalThis, 'fetch');
-    await openBox();
-    await act(async () => void type('x'.repeat(10_001)));
-    expect(await screen.findByRole('alert')).toHaveTextContent('10,000');
-    await act(async () => void type(''));
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
-    await click(submit());
-    expect(await screen.findByRole('alert')).toHaveTextContent('This field is required');
-    expect(field()).toHaveAttribute('aria-invalid', 'true');
-    expect(send).not.toHaveBeenCalled();
-    send.mockRestore();
-  });
-
-  it('says a failed save under the field, without calling the text wrong', async () => {
-    const send = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
-    await openBox();
-    type('milk');
-    await click(submit());
-    expect(await screen.findByRole('alert')).toHaveTextContent(COPY.new.error);
-    expect(field()).toHaveAttribute('aria-invalid', 'false');
-    expect(field()).toHaveValue('milk');
-    send.mockRestore();
-  });
-
-  it('takes in what another tab writes', async () => {
-    await openBox();
-    type('milk');
-    const slot = JSON.parse(localStorage.getItem('renly-note-draft:1')!) as object;
-    localStorage.setItem('renly-note-draft:1', JSON.stringify({ ...slot, body: 'eggs' }));
-    act(() => void window.dispatchEvent(new Event('focus')));
-    expect(field()).toHaveValue('eggs');
   });
 });

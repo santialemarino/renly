@@ -3277,7 +3277,21 @@
       "error": "No se pudo guardar la nota. Tu texto sigue acá: probá de nuevo.",
       "closedError": "No se pudo guardar la nota. Tu texto no se perdió: abrí la nota y probá de nuevo.",
       "signedOut": "Tu sesión terminó. Tu texto no se perdió: recargá la página e iniciá sesión para guardarlo.",
-      "signedOutNotKept": "Tu sesión terminó. Copiá tu texto, recargá la página e iniciá sesión."
+      "signedOutNotKept": "Tu sesión terminó. Copiá tu texto, recargá la página e iniciá sesión.",
+      "kind": {
+        "label": "Qué guardar",
+        "note": "Nota",
+        "task": "Tarea"
+      },
+      "task": {
+        "oneLine": "Se va a guardar en una sola línea.",
+        "closedError": "No se pudo guardar la tarea. Tu texto no se perdió: abrí Nueva nota, elegí Tarea y probá de nuevo."
+      },
+      "maybeSaved": {
+        "note": "Puede que esto ya esté guardado como nota. Si lo guardás acá, vas a tener las dos cosas.",
+        "task": "Puede que esto ya esté guardado como tarea. Si lo guardás acá, vas a tener las dos cosas.",
+        "otherDay": "Puede que esto ya esté guardado como tarea con otro día. Si la guardás ahora, vas a tener dos."
+      }
     },
     "tabs": {
       "label": "Qué notas mostrar",

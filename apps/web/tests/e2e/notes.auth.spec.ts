@@ -42,15 +42,17 @@ import { TEXT_SWEEP_WIDTHS } from './helpers/text-pages';
 const ACCOUNT = '/account';
 const DASHBOARD = '/dashboard';
 const NOTES = '/notes';
+const TASKS = '/tasks';
 // A Money page that never starts the welcome tour, as the dashboard may: its dialog holds the shortcut back.
 const MONEY_PAGE = '/snapshots';
 const DONE = '/notes?tab=done';
 
-// The note box: every button that opens it, its shortcut, and the endpoint it saves to. Control on any
+// The quick save box: every button that opens it, its shortcut, and the endpoints it saves to. Control on any
 // machine, because the config's Desktop Chrome says it is Windows.
 const BOX_BUTTONS = '[data-testid^="quick-save-"]';
 const SHORTCUT = 'Control+i';
 const SAVE_ENDPOINT = '/api/notes';
+const TASK_ENDPOINT = '/api/tasks';
 
 const PHONE = { width: 390, height: 844 };
 const NARROWEST = 320;
@@ -181,6 +183,17 @@ test.describe('with Your day', () => {
     api = await apiFor(ADMIN_AUTH_STATE_PATH);
     modulesBefore = ((await (await api.get('/settings')).json()) as { modules: string[] }).modules;
     await setModules(['money', 'day']);
+  });
+
+  // The API answers one account 100 requests a minute on `/notes`, reads and writes together, and a fast
+  // machine gets through several tests in one. One test may use up to 40, so it starts on a
+  // new minute when fewer are left.
+  test.beforeEach(async () => {
+    const headers = (await api.get('/notes')).headers();
+    if (Number(headers['x-ratelimit-remaining']) > 40) return;
+    const reset = Number(headers['x-ratelimit-reset']) * 1000;
+    test.setTimeout(test.info().timeout + 60_000);
+    await new Promise((done) => setTimeout(done, Math.max(0, reset - Date.now()) + 1000));
   });
 
   test.afterEach(removeSeeded);
@@ -577,7 +590,7 @@ test.describe('with Your day', () => {
     );
   }
 
-  test.describe('the note box', () => {
+  test.describe('the quick save box', () => {
     const body = (page: Page) => page.getByTestId('quick-save-body');
     const submit = (page: Page) => page.getByTestId('quick-save-submit');
     const problem = (page: Page) => page.getByTestId('quick-save').getByRole('alert');
@@ -596,6 +609,20 @@ test.describe('with Your day', () => {
       return items.filter((note) => note.body.includes(marker));
     }
 
+    async function storedTasks(
+      marker: string,
+    ): Promise<{ id: number; title: string; due_on: string | null }[]> {
+      const { items } = (await (await api.get('/tasks')).json()) as {
+        items: { id: number; title: string; due_on: string | null }[];
+      };
+      return items.filter((task) => task.title.includes(marker));
+    }
+
+    // The two kinds come first, then the three quick picks of the day.
+    const option = (page: Page, index: 0 | 1 | 2 | 3 | 4) =>
+      page.getByTestId('quick-save').getByRole('radio').nth(index);
+    const [NOTE, TASK, TOMORROW, NO_DAY] = [0, 1, 3, 4] as const;
+
     async function openBox(page: Page, path = MONEY_PAGE) {
       await page.goto(path);
       const button = page.getByTestId('quick-save-sidebar');
@@ -604,19 +631,10 @@ test.describe('with Your day', () => {
       await expect(body(page)).toBeFocused();
     }
 
-    // The API takes 100 reads and saves of notes a minute from one person, and a fast machine gets through
-    // the tests above and these within one. So these start on a new minute when little of it is left.
-    test.beforeAll(async () => {
-      test.setTimeout(90_000);
-      const headers = (await api.get('/notes')).headers();
-      if (Number(headers['x-ratelimit-remaining']) > 60) return;
-      const reset = Number(headers['x-ratelimit-reset']) * 1000;
-      await new Promise((done) => setTimeout(done, Math.max(0, reset - Date.now()) + 1_000));
-    });
-
     test.afterEach(async () => {
       for (const marker of marked.splice(0)) {
         for (const { id } of await stored(marker)) await api.delete(`/notes/${id}`);
+        for (const { id } of await storedTasks(marker)) await api.delete(`/tasks/${id}?scope=all`);
       }
     });
 
@@ -867,31 +885,209 @@ test.describe('with Your day', () => {
       expect(await onDevice()).not.toContain('nobody else should read this');
     });
 
-    test("stays above the phone's keyboard", async ({ page }) => {
-      await page.setViewportSize(PHONE);
-      await page.goto(NOTES);
-      await waitForHydration(page.getByTestId('quick-save-bar'));
-      await page.getByTestId('quick-save-bar').click();
+    for (const kind of [NOTE, TASK] as const) {
+      test(`stays above the phone's keyboard, as a ${kind === TASK ? 'task' : 'note'}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(PHONE);
+        await page.goto(NOTES);
+        await waitForHydration(page.getByTestId('quick-save-bar'));
+        await page.getByTestId('quick-save-bar').click();
+        await expect(body(page)).toBeFocused();
+        // What an open keyboard does: the page keeps its size and the visual viewport loses its lower half.
+        const visible = { top: 40, height: 360 };
+        await page.evaluate(({ top, height }) => {
+          const viewport = window.visualViewport!;
+          Object.defineProperty(viewport, 'offsetTop', { value: top });
+          Object.defineProperty(viewport, 'height', { value: height });
+          viewport.dispatchEvent(new Event('resize'));
+        }, visible);
+        await option(page, kind).click();
+        // The press leaves the focus, and so the keyboard, where it was.
+        await expect(body(page)).toBeFocused();
+        const inReach = () =>
+          expect
+            .poll(async () => {
+              const box = (await page.getByTestId('quick-save').boundingBox())!;
+              const save = (await submit(page).boundingBox())!;
+              return (
+                box.y >= visible.top &&
+                box.y + box.height <= visible.top + visible.height &&
+                save.y + save.height < box.y + box.height
+              );
+            })
+            .toBe(true);
+        await inReach();
+        const text = (await body(page).boundingBox())!;
+        expect(text.y + text.height).toBeLessThanOrEqual((await submit(page).boundingBox())!.y);
+        if (kind === NOTE) return;
+        // Again until it stays: it moves while the day is still opening.
+        await expect(async () => {
+          await page.getByTestId('task-day').scrollIntoViewIfNeeded();
+          await expect(page.getByTestId('task-day')).toBeInViewport({ ratio: 1, timeout: 300 });
+        }).toPass();
+        // Only the fields scroll: Save is where it was.
+        await page.getByTestId('quick-save').evaluate((box) => box.scrollTo(0, 0));
+        await inReach();
+      });
+    }
+
+    test('saves a task for tomorrow, which shows at once on the Tasks page', async ({ page }) => {
+      const marker = mark('box-task');
+      await page.goto(TASKS);
+      await waitForHydration(page.getByTestId('task-new'));
+      await page.keyboard.press(SHORTCUT);
+      await expect(option(page, NOTE)).toBeChecked();
+      await body(page).fill(`${marker} one\n\n  two`);
+      await option(page, TASK).click();
+      await expect(body(page)).toHaveValue(`${marker} one\n\n  two`);
+      await expect(option(page, NO_DAY)).toBeChecked();
+      await option(page, TOMORROW).click();
+      await submit(page).dblclick();
+      await expect(page.locator('[data-sonner-toast][data-type="success"]')).toHaveCount(1);
+      await expect(
+        page.locator('[data-task-day="tomorrow"]').getByText(`${marker} one two`),
+      ).toBeVisible();
+      expect(await storedTasks(marker)).toHaveLength(1);
+      expect(await stored(marker)).toHaveLength(0);
+
+      await expect(body(page)).toHaveCount(0);
+      await page.keyboard.press(SHORTCUT);
+      await expect(option(page, NOTE)).toBeChecked();
+      await expect(body(page)).toHaveValue('');
+    });
+
+    test('from the keyboard alone: the switch keeps the focus, and Enter saves the task', async ({
+      page,
+    }) => {
+      const marker = mark('box-keys');
+      await openBox(page);
+      await page.keyboard.type(marker);
+      await page.keyboard.press('Shift+Tab');
+      await expect(option(page, NOTE)).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(option(page, TASK)).toBeFocused();
+      await expect(option(page, NOTE)).toBeChecked();
+      await page.keyboard.press('Space');
+      await expect(option(page, TASK)).toBeChecked();
+      await expect(option(page, TASK)).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(body(page)).toBeFocused();
-      // What an open keyboard does: the page keeps its size and the visual viewport loses its lower half.
-      const visible = { top: 40, height: 360 };
-      await page.evaluate(({ top, height }) => {
-        const viewport = window.visualViewport!;
-        Object.defineProperty(viewport, 'offsetTop', { value: top });
-        Object.defineProperty(viewport, 'height', { value: height });
-        viewport.dispatchEvent(new Event('resize'));
-      }, visible);
-      await expect
-        .poll(async () => {
-          const box = (await page.getByTestId('quick-save').boundingBox())!;
-          const save = (await submit(page).boundingBox())!;
-          return (
-            box.y >= visible.top &&
-            box.y + box.height <= visible.top + visible.height &&
-            save.y + save.height < box.y + box.height
-          );
-        })
-        .toBe(true);
+      await page.keyboard.press('Enter');
+      await expect(body(page)).toHaveCount(0);
+      expect(await storedTasks(marker)).toMatchObject([{ title: marker, due_on: null }]);
+    });
+
+    test('a task that timed out but arrived is one task, even retried after a reload', async ({
+      page,
+    }) => {
+      const marker = mark('box-task-timeout');
+      await shortenTimeout(page);
+      await openBox(page);
+      await page.route(TASK_ENDPOINT, async (route) => {
+        await route.fetch();
+      });
+      await body(page).fill(marker);
+      await option(page, TASK).click();
+      await option(page, TOMORROW).click();
+      await submit(page).click();
+      await expect(problem(page)).toBeVisible();
+      expect(await storedTasks(marker)).toHaveLength(1);
+
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      await openBox(page);
+      // On Note it would be a second one, and the box says so.
+      await expect(page.getByTestId('quick-save-maybe-saved')).toBeVisible();
+      await option(page, TASK).click();
+      await expect(option(page, TOMORROW)).toBeChecked();
+      await expect(page.getByTestId('quick-save-maybe-saved')).toHaveCount(0);
+      await submit(page).click();
+      await expect(body(page)).toHaveCount(0);
+      expect(await storedTasks(marker)).toHaveLength(1);
+      expect(await stored(marker)).toHaveLength(0);
+    });
+
+    test('a note that timed out but arrived is never turned into the task saved after it', async ({
+      page,
+    }) => {
+      const marker = mark('box-both');
+      await shortenTimeout(page);
+      await openBox(page);
+      await page.route(SAVE_ENDPOINT, async (route) => {
+        await route.fetch();
+      });
+      await body(page).fill(marker);
+      await submit(page).click();
+      await expect(problem(page)).toBeVisible();
+      await option(page, TASK).click();
+      await expect(page.getByTestId('quick-save-maybe-saved')).toBeVisible();
+      await submit(page).click();
+      await expect(body(page)).toHaveCount(0);
+      expect(await stored(marker)).toHaveLength(1);
+      expect(await storedTasks(marker)).toHaveLength(1);
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    });
+
+    test('two tabs share the day, and each has its own side of the switch', async ({
+      page,
+      context,
+    }) => {
+      const marker = mark('box-task-tabs');
+      const other = await context.newPage();
+      await openBox(page);
+      await openBox(other);
+      await body(page).fill(marker);
+      await option(page, TASK).click();
+      await option(page, TOMORROW).click();
+      await expect(body(other)).toHaveValue(marker);
+      await expect(option(other, NOTE)).toBeChecked();
+      await option(other, TASK).click();
+      await expect(option(other, TOMORROW)).toBeChecked();
+      await submit(page).click();
+      await expect(body(page)).toHaveCount(0);
+      await expect(body(other)).toHaveValue('');
+      await expect(option(other, NO_DAY)).toBeChecked();
+    });
+
+    // The heights of the box in every frame of a switch, and whether its insides ever spilled.
+    async function watchSwitch(page: Page, to: 0 | 1) {
+      return option(page, to).evaluate(async (button: HTMLElement) => {
+        const box = button.closest<HTMLElement>('[data-testid="quick-save"]')!;
+        const form = box.querySelector('form')!;
+        const heights = [box.offsetHeight];
+        let spilled = 0;
+        button.click();
+        const start = performance.now();
+        while (performance.now() - start < 500) {
+          await new Promise(requestAnimationFrame);
+          heights.push(box.offsetHeight);
+          spilled = Math.max(spilled, form.scrollHeight - form.clientHeight);
+        }
+        return { heights, spilled };
+      });
+    }
+
+    test('the switch changes the height in steps, both ways', async ({ page }) => {
+      await openBox(page);
+      // Once the box has come in: it grows while it does.
+      await page
+        .getByTestId('quick-save')
+        .evaluate((box) => Promise.all(box.getAnimations().map(({ finished }) => finished)));
+      for (const to of [TASK, NOTE] as const) {
+        const { heights, spilled } = await watchSwitch(page, to);
+        const way = to === TASK ? -1 : 1;
+        const ordered = [...heights].sort((a, b) => (a - b) * way);
+        expect(heights).toEqual(ordered);
+        expect(new Set(heights).size).toBeGreaterThan(4);
+        expect(spilled).toBeLessThanOrEqual(1);
+      }
+    });
+
+    test('the switch is at once for someone who asked for less motion', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await openBox(page);
+      const { heights } = await watchSwitch(page, TASK);
+      expect(new Set(heights).size).toBeLessThanOrEqual(2);
     });
 
     for (const locale of A11Y_LOCALES) {
@@ -911,6 +1107,41 @@ test.describe('with Your day', () => {
             await makeAxeBuilder().include('[role="dialog"]').analyze(),
             info,
             scanName('quick-save', locale),
+            { wholePage: false },
+          );
+
+          await page.setViewportSize({ width: NARROWEST, height: 700 });
+          const spill = await page
+            .getByTestId('quick-save')
+            .evaluate((box) => [
+              box.scrollWidth - box.clientWidth,
+              box.scrollHeight - box.clientHeight,
+            ]);
+          expect(spill).toEqual([0, 0]);
+          await body(page).fill('');
+        },
+      );
+    }
+
+    for (const locale of A11Y_LOCALES) {
+      test(
+        `as a task, it has no axe violations and fits at ${NARROWEST}px (${locale})`,
+        { tag: '@a11y' },
+        async ({ page, makeAxeBuilder }, info) => {
+          await openForScan(page, NOTES, locale);
+          const button = page.getByTestId('quick-save-page');
+          await waitForHydration(button);
+          await button.click();
+          await body(page).fill('x'.repeat(501));
+          await option(page, TASK).click();
+          await expect(problem(page)).toContainText('500');
+          await expect(page.getByTestId('task-day')).toBeVisible();
+          await settleForScan(page);
+          await expectNoA11yViolations(
+            page,
+            await makeAxeBuilder().include('[role="dialog"]').analyze(),
+            info,
+            scanName('quick-save-task', locale),
             { wholePage: false },
           );
 
