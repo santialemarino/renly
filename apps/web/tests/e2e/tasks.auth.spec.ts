@@ -25,7 +25,8 @@ import { TEXT_SWEEP_WIDTHS } from './helpers/text-pages';
  * The Tasks page of "Your day".
  *
  * Tasks are added, edited, ticked, put back, moved to today and deleted, with the mouse and with the
- * keyboard alone; a write that fails loses nothing; and the page holds the longest text at the narrowest
+ * keyboard alone; one repeats every way the dialog offers, and is deleted for this time or for good; a
+ * write that fails loses nothing; and the page holds the longest text at the narrowest
  * width, in both languages. Someone without the module gets the not-found page.
  *
  * Only an admin can turn the module on, so it runs as the admin account and puts its modules back
@@ -51,6 +52,22 @@ async function apiFor(statePath: string): Promise<APIRequestContext> {
     baseURL: API_BASE,
     extraHTTPHeaders: { Authorization: `Bearer ${await apiToken(statePath)}` },
   });
+}
+
+// What a daily rule is as the API stores it; the tests name only what differs.
+const DAILY = {
+  every: 1,
+  unit: 'day',
+  weekdays: null,
+  month_by: null,
+  from: 'due',
+  until: null,
+  times: null,
+};
+
+// 1 Monday to 7 Sunday.
+function weekdayOf(day: string): number {
+  return new Date(`${day}T00:00:00Z`).getUTCDay() || 7;
 }
 
 // The day that many days from today, as the account's timezone has it (YYYY-MM-DD).
@@ -124,9 +141,24 @@ test.describe('with Your day', () => {
   // Today, Tomorrow and No day, in the dialog.
   const quickDay = (page: Page, index: 0 | 1 | 2) =>
     page.getByTestId('task-dialog').getByRole('radio').nth(index);
+  // One of the repeat's fields in the dialog, by what its testid ends in; '' is the choice itself.
+  const field = (page: Page, name: string) => page.getByTestId(`task-repeat${name}`);
   const title = (page: Page) => page.getByTestId('task-title');
   const errorToast = (page: Page) => page.locator('[data-sonner-toast][data-type="error"]');
   const isTasks = (url: URL) => url.pathname === TASKS;
+
+  async function pick(page: Page, name: string, option: number) {
+    await field(page, name).click();
+    await page.getByRole('option').nth(option).click();
+    await expect(page.getByRole('option')).toHaveCount(0);
+  }
+
+  // Saves the dialog and gives back how the one task of the test repeats now.
+  async function savedRepeat(page: Page) {
+    await page.getByTestId('task-save').click();
+    await expect(title(page)).toHaveCount(0);
+    return (await stored())[0]!.repeat;
+  }
 
   async function openTasks(page: Page, path = TASKS) {
     await page.goto(path);
@@ -427,11 +459,127 @@ test.describe('with Your day', () => {
     await expect(taskIn(page, 'today', marker)).toBeVisible();
     await expect(task(page)).toHaveCount(1);
 
-    // Deleted: only this time goes.
+    // Deleted: only this time goes, and then all of it.
     await task(page).getByTestId('task-delete').click();
-    await page.getByTestId('confirm-dialog-confirm').click();
+    await page.getByTestId('task-delete-this').click();
     await expect(taskIn(page, 'tomorrow', marker)).toBeVisible();
+    await expect(taskIn(page, 'today', marker)).toHaveCount(0);
+    await task(page).getByTestId('task-delete').click();
+    await page.getByTestId('task-delete-cancel').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await task(page).getByTestId('task-delete').click();
+    await page.getByTestId('task-delete-all').click();
+    await expect(task(page)).toHaveCount(0);
     await expect(errorToast(page)).toHaveCount(0);
+    expect(await stored()).toEqual([]);
+  });
+
+  test('every ready-made choice is saved as its rule', async ({ page }) => {
+    const today = dayFromToday(0);
+    await openTasks(page);
+    await page.getByTestId('task-new').click();
+    await title(page).fill(`${marker} choices`);
+    // With no day chosen it starts today, and says so.
+    await pick(page, '', 1);
+    await expect(quickDay(page, 0)).toBeChecked();
+    await expect(page.getByTestId('task-repeat-day-hint')).toBeVisible();
+    expect(await savedRepeat(page)).toMatchObject({ ...DAILY, anchor_on: today });
+    expect((await stored())[0]!.due_on).toBe(today);
+
+    for (const [option, rule] of [
+      [2, { unit: 'week', weekdays: [1, 2, 3, 4, 5] }],
+      [3, { unit: 'week', weekdays: [weekdayOf(today)] }],
+      [4, { unit: 'month', month_by: 'day' }],
+      [5, { unit: 'year' }],
+    ] as const) {
+      await task(page).getByTestId('task-edit').click();
+      await pick(page, '', option);
+      await expect(field(page, '-summary')).toBeVisible();
+      expect(await savedRepeat(page)).toMatchObject({ ...DAILY, ...rule });
+    }
+    await task(page).getByTestId('task-edit').click();
+    await pick(page, '', 0);
+    expect(await savedRepeat(page)).toBeNull();
+    await expect(task(page).getByTestId('task-repeats')).toHaveCount(0);
+  });
+
+  test('a rule of its own, with both ways to end, survives a move to another day', async ({
+    page,
+  }) => {
+    await openTasks(page);
+    await page.getByTestId('task-new').click();
+    await title(page).fill(`${marker} custom`);
+    await quickDay(page, 0).click();
+    await pick(page, '', 6);
+    await field(page, '-every').fill('2');
+    const weekdays = field(page, '-weekdays').getByRole('button');
+    const own = weekdayOf(dayFromToday(0));
+    const other = (own % 7) + 1;
+    await expect(weekdays.nth(own - 1)).toHaveAttribute('aria-pressed', 'true');
+    // None chosen is said at once.
+    await weekdays.nth(own - 1).click();
+    await expect(page.getByTestId('task-dialog').getByRole('alert')).toBeVisible();
+    await weekdays.nth(own - 1).click();
+    await weekdays.nth(other - 1).click();
+    await pick(page, '-ends', 2);
+    await field(page, '-times').fill('12');
+    const rule = {
+      ...DAILY,
+      every: 2,
+      unit: 'week',
+      weekdays: [own, other].sort((a, b) => a - b),
+      times: 12,
+    };
+    const first = await savedRepeat(page);
+    expect(first).toMatchObject({ ...rule, position: 1 });
+    await expect(task(page).getByTestId('task-repeats')).toContainText('1 of 12');
+
+    // Only the day changes: the pattern and the place stay.
+    await task(page).getByTestId('task-edit').click();
+    await expect(field(page, '-every')).toHaveValue('2');
+    await quickDay(page, 1).click();
+    expect(await savedRepeat(page)).toMatchObject({
+      ...rule,
+      anchor_on: first!.anchor_on,
+      stands_on: first!.stands_on,
+      position: 1,
+    });
+    await expect(taskIn(page, 'tomorrow', marker)).toBeVisible();
+    await expect(task(page)).toHaveCount(1);
+
+    // Only the end changes: on a day, the first one the calendar takes.
+    await task(page).getByTestId('task-edit').click();
+    await pick(page, '-ends', 1);
+    await page.getByTestId('task-save').click();
+    await expect(page.getByTestId('task-dialog').getByRole('alert')).toBeVisible();
+    await field(page, '-until').click();
+    await page.locator('[role="gridcell"] button:enabled').first().click();
+    expect(await savedRepeat(page)).toMatchObject({
+      ...rule,
+      until: dayFromToday(1),
+      times: null,
+      anchor_on: first!.anchor_on,
+      stands_on: first!.stands_on,
+    });
+  });
+
+  test('focus goes to the task beside one that was deleted somewhere else', async ({ page }) => {
+    const gone = await seed('a gone', dayFromToday(0));
+    const beside = await seed('b beside', dayFromToday(0));
+    await openTasks(page);
+    await page.locator(`[data-task-id="${gone}"]`).getByTestId('task-edit').focus();
+    await page.keyboard.press('Enter');
+    await expect(title(page)).toBeFocused();
+    await title(page).fill(`${marker} too late`);
+    expect((await api.delete(`/tasks/${gone}`)).ok()).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(page.locator(`[data-task-id="${gone}"]`)).toHaveCount(0);
+    // What was typed is kept until the reader lets it go.
+    await expect(title(page)).toHaveValue(`${marker} too late`);
+    await page.keyboard.press('Escape');
+    await page.getByTestId('confirm-dialog-confirm').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator(`[data-task-id="${beside}"]`)).toBeFocused();
   });
 
   test('a section split between two pages has its heading on both, and an emptied last page goes back', async ({
@@ -480,9 +628,21 @@ test.describe('with Your day', () => {
       await expect(task(page)).toHaveCount(2);
 
       const failures: string[] = [];
-      for (const state of ['list', 'dialog']) {
+      for (const state of ['list', 'delete', 'dialog', 'months']) {
+        if (state === 'delete') await task(page, 'unbroken').getByTestId('task-delete').click();
         if (state === 'dialog') {
+          await page.getByTestId('task-delete-cancel').click();
+          await expect(page.getByRole('dialog')).toHaveCount(0);
           await task(page, 'unbroken').getByTestId('task-edit').click();
+          await pick(page, '', 6);
+          await pick(page, '-unit', 1);
+          await pick(page, '-ends', 2);
+          await field(page, '-times').fill('12');
+        }
+        if (state === 'months') {
+          await pick(page, '-unit', 2);
+          await pick(page, '-month', 1);
+          await expect(field(page, '-weekdays')).toHaveCount(0);
           await quickDay(page, 2).click();
           await expect(page.getByTestId('task-dialog').getByRole('alert')).toBeVisible();
         }
@@ -535,7 +695,18 @@ test.describe('with Your day', () => {
 
         await openForScan(page, TASKS, locale);
         await waitForHydration(task(page, 'gone by').getByTestId('task-edit'));
+        await task(page, 'gone by').getByTestId('task-delete').click();
+        await settleForScan(page);
+        await scan(`${TASKS}-delete`, false);
+        await page.getByTestId('task-delete-cancel').click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+
         await task(page, 'gone by').getByTestId('task-edit').click();
+        await pick(page, '', 6);
+        await pick(page, '-unit', 1);
+        await pick(page, '-ends', 2);
+        await settleForScan(page);
+        await scan(`${TASKS}-repeat`, false);
         await quickDay(page, 2).click();
         await expect(page.getByTestId('task-dialog').getByRole('alert')).toBeVisible();
         await settleForScan(page);
