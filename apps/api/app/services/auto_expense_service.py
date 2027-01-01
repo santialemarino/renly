@@ -149,6 +149,27 @@ def _due_installments(installments: list[Installment], now_utc: datetime, user_t
     return due
 
 
+# Everything this tick will charge, locked and read again before any of it is decided: a charge recorded or an
+# edit saved since the scan is seen, and one arriving now waits for this tick to commit. What is no longer
+# due drops out.
+#
+# Both kinds are locked before the first charge is written. Emitting one kind takes the card statements it
+# flags, and a payment or a transfer that holds what the other kind still needs may be waiting for those.
+async def _lock_due_plans(
+    session: AsyncSession, now_utc: datetime, user_timezones: dict[int, str]
+) -> tuple[list[tuple[Subscription, date_type]], list[tuple[Installment, date_type]]]:
+    cutoff = _scan_cutoff(now_utc)
+    subscriptions = [s for s, _ in _due_subscriptions(await subscription_repository.list_active_due(session, cutoff), now_utc, user_timezones)]
+    installments = [i for i, _ in _due_installments(await installment_repository.list_active_due(session, cutoff), now_utc, user_timezones)]
+    plans = [*subscriptions, *installments]
+    if not plans:
+        return [], []
+    await plan_lock_service.hold_parents(session, {p.user_id for p in plans}, {p.default_account_id for p in plans})
+    locked_subscriptions = await subscription_repository.lock_by_ids(session, [s.id for s in subscriptions])
+    locked_installments = await installment_repository.lock_by_ids(session, [i.id for i in installments])
+    return _due_subscriptions(locked_subscriptions, now_utc, user_timezones), _due_installments(locked_installments, now_utc, user_timezones)
+
+
 # Auto-generates expense entries for active subscriptions and installments
 # belonging to users whose local-time-now hour equals AUTO_EXPENSES_HOUR_LOCAL.
 # Users with no stored timezone fall back to UTC. Idempotent on re-runs.
@@ -158,9 +179,11 @@ async def generate_auto_expenses(session: AsyncSession, *, now_utc: datetime | N
 
     user_timezones = await user_settings_repository.get_all_timezones(session)
 
+    due_subscriptions, due_installments = await _lock_due_plans(session, now_utc, user_timezones)
+
     announcements: list[ChargeAnnouncement] = []
-    sub_created, sub_advanced = await _generate_subscription_expenses(session, now_utc, user_timezones, announcements)
-    inst_created, inst_advanced = await _generate_installment_expenses(session, now_utc, user_timezones, announcements)
+    sub_created, sub_advanced = await _generate_subscription_expenses(session, now_utc, due_subscriptions, announcements)
+    inst_created, inst_advanced = await _generate_installment_expenses(session, now_utc, due_installments, announcements)
 
     # Commit also on emission-free ticks that advanced a cursor (pre-paid cycles): the
     # dedup suppresses the insert but the cursor catch-up must persist.
@@ -172,29 +195,16 @@ async def generate_auto_expenses(session: AsyncSession, *, now_utc: datetime | N
     return sub_created + inst_created
 
 
-# Emits expense_entries for active subscriptions belonging to eligible users
-# (those whose local hour matches AUTO_EXPENSES_HOUR_LOCAL on this tick).
+# Emits expense_entries for the due subscriptions, already locked (_lock_due_plans).
 # Returns (created, advanced): entries inserted and plan cursors moved. The caller commits
 # when either is non-zero — cycle-proximity dedup can advance a cursor past a pre-paid
 # cycle without inserting anything, and that advance must still persist.
 async def _generate_subscription_expenses(
     session: AsyncSession,
     now_utc: datetime,
-    user_timezones: dict[int, str],
+    pending: list[tuple[Subscription, date_type]],
     announcements: list[ChargeAnnouncement],
 ) -> tuple[int, int]:
-    subscriptions = await subscription_repository.list_active_due(session, _scan_cutoff(now_utc))
-    if not subscriptions:
-        return 0, 0
-
-    due = [sub for sub, _ in _due_subscriptions(subscriptions, now_utc, user_timezones)]
-    if not due:
-        return 0, 0
-    # Locked and read again before anything is decided, so a charge recorded or an edit saved since the scan
-    # is seen, and one arriving now waits for this tick to commit. What is no longer due drops out.
-    await plan_lock_service.hold_parents(session, {s.user_id for s in due}, {s.default_account_id for s in due})
-    locked = await subscription_repository.lock_by_ids(session, [s.id for s in due])
-    pending = _due_subscriptions(locked, now_utc, user_timezones)
     if not pending:
         return 0, 0
 
@@ -345,27 +355,16 @@ async def _mark_touched_buckets_stale(session: AsyncSession, touched: dict[tuple
         await card_reconciliation_service.mark_stale_for_date(session, card_id, currency, earliest)
 
 
-# Emits expense_entries for active installment plans belonging to eligible users.
+# Emits expense_entries for the due installment plans, already locked (_lock_due_plans).
 # Returns (created, advanced): entries inserted and plan cursors moved. The caller commits
 # when either is non-zero — cycle-proximity dedup can advance a cursor past a pre-paid
 # cuota without inserting anything, and that advance must still persist.
 async def _generate_installment_expenses(
     session: AsyncSession,
     now_utc: datetime,
-    user_timezones: dict[int, str],
+    pending: list[tuple[Installment, date_type]],
     announcements: list[ChargeAnnouncement],
 ) -> tuple[int, int]:
-    installments = await installment_repository.list_active_due(session, _scan_cutoff(now_utc))
-    if not installments:
-        return 0, 0
-
-    due = [inst for inst, _ in _due_installments(installments, now_utc, user_timezones)]
-    if not due:
-        return 0, 0
-    # Locked and read again before anything is decided, as for subscriptions.
-    await plan_lock_service.hold_parents(session, {i.user_id for i in due}, {i.default_account_id for i in due})
-    locked = await installment_repository.lock_by_ids(session, [i.id for i in due])
-    pending = _due_installments(locked, now_utc, user_timezones)
     if not pending:
         return 0, 0
 

@@ -473,14 +473,14 @@ class TestSchedulerHonoursTheDefault:
     async def test_a_back_filled_charge_before_the_opening_date_stays_unattributed(self, monkeypatch):
         # End to end: the plan qualifies, but the back-fill reaches back past the account's opening.
         sub = _subscription(default_account_id=7, next_billing_date=date(2026, 6, 1))
-        session = _scheduler_session([sub], [])
+        session = _scheduler_session([])
         monkeypatch.setattr(
             auto_expense_service.account_repository,
             "get_by_ids_across_users",
             AsyncMock(return_value=[_account(currency="ARS", opening_date=date(2026, 8, 1))]),
         )
 
-        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), {1: "UTC"}, [])
+        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), _due([sub]), [])
 
         entries = _added_entries(session)
         assert created == 3  # June, July and August cycles
@@ -503,7 +503,7 @@ class TestSchedulerHonoursTheDefault:
     @pytest.mark.asyncio
     async def test_a_back_filled_charge_into_a_reconciled_period_stays_unattributed(self, monkeypatch):
         sub = _subscription(default_account_id=7, next_billing_date=date(2026, 6, 1))
-        session = _scheduler_session([sub], [])
+        session = _scheduler_session([])
         monkeypatch.setattr(auto_expense_service.account_repository, "get_by_ids_across_users", AsyncMock(return_value=[_account()]))
         monkeypatch.setattr(
             auto_expense_service.account_reconciliation_repository,
@@ -511,7 +511,7 @@ class TestSchedulerHonoursTheDefault:
             AsyncMock(return_value={7: date(2026, 7, 1)}),
         )
 
-        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), {1: "UTC"}, [])
+        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), _due([sub]), [])
 
         assert created == 3
         # June and July are inside the reconciled period; only August moves the balance.
@@ -525,10 +525,10 @@ class TestSchedulerHonoursTheDefault:
     async def test_an_emitted_subscription_charge_carries_the_account(self, monkeypatch):
         # End to end through the emit loop, not just the resolver: the link has to reach the row.
         sub = _subscription(default_account_id=7, next_billing_date=date(2026, 8, 1))
-        session = _scheduler_session([sub], [])
+        session = _scheduler_session([])
         monkeypatch.setattr(auto_expense_service.account_repository, "get_by_ids_across_users", AsyncMock(return_value=[_account(currency="ARS")]))
 
-        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), {1: "UTC"}, [])
+        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), _due([sub]), [])
 
         assert created == 1
         assert [e.account_id for e in _added_entries(session)] == [7]
@@ -536,10 +536,10 @@ class TestSchedulerHonoursTheDefault:
     @pytest.mark.asyncio
     async def test_an_emitted_charge_is_unattributed_when_the_default_no_longer_qualifies(self, monkeypatch):
         sub = _subscription(default_account_id=7, next_billing_date=date(2026, 8, 1))
-        session = _scheduler_session([sub], [])
+        session = _scheduler_session([])
         monkeypatch.setattr(auto_expense_service.account_repository, "get_by_ids_across_users", AsyncMock(return_value=[_account(currency="USD")]))
 
-        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), {1: "UTC"}, [])
+        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), _due([sub]), [])
 
         # The charge still lands — a stale default must never block a scheduled expense.
         assert created == 1
@@ -548,10 +548,10 @@ class TestSchedulerHonoursTheDefault:
     @pytest.mark.asyncio
     async def test_an_emitted_installment_cuota_carries_the_account(self, monkeypatch):
         plan = _installment(default_account_id=7, start_date=date(2026, 8, 1), installments_count=1)
-        session = _scheduler_session([plan], [])
+        session = _scheduler_session([])
         monkeypatch.setattr(auto_expense_service.account_repository, "get_by_ids_across_users", AsyncMock(return_value=[_account(currency="ARS")]))
 
-        created, _ = await auto_expense_service._generate_installment_expenses(session, _tick(), {1: "UTC"}, [])
+        created, _ = await auto_expense_service._generate_installment_expenses(session, _tick(), _due([plan]), [])
 
         assert created == 1
         assert [e.account_id for e in _added_entries(session)] == [7]
@@ -562,15 +562,18 @@ def _tick() -> datetime:
     return datetime(2026, 8, 2, auto_expense_service.AUTO_EXPENSES_HOUR_LOCAL, tzinfo=UTC)
 
 
-# Mirrors the two queries an emit pass runs: the due plans, then their linked expense dates.
+# The plans as an emit pass receives them: due at the tick, each with its owner's today.
+def _due(plans: list) -> list:
+    return [(plan, _tick().date()) for plan in plans]
+
+
+# Mirrors the one query an emit pass runs: the linked expense dates.
 # (The account load is monkeypatched at the repository, so it consumes no execute() call.)
-def _scheduler_session(plans: list, linked_rows: list):
-    plans_result = Mock()
-    plans_result.scalars.return_value.all.return_value = plans
+def _scheduler_session(linked_rows: list):
     linked_result = Mock()
     linked_result.all.return_value = linked_rows
     session = AsyncMock()
-    session.execute = AsyncMock(side_effect=[plans_result, linked_result])
+    session.execute = AsyncMock(side_effect=[linked_result])
     session.add = Mock()
     session.flush = AsyncMock()
     return session

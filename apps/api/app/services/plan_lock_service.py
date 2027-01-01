@@ -17,9 +17,12 @@
 # plan and then unlinks its expenses, which is steps 2 and 3 in the same order. Credit cards are left out:
 # a card that any plan or expense uses cannot be deleted.
 #
-# The scheduler runs the sequence twice in one transaction, for subscriptions and then for installments.
-# That holds because step 1 waits only for a deletion (or an account being reconciled), and no deletion can
-# be waiting for a subscription the first pass holds: its owner and its account are already held.
+# The scheduler charges subscriptions and then installments in one transaction, and goes through steps 1 and
+# 2 once for both before it writes anything. Taking them per kind would reach for an installment while
+# holding the card statement a subscription's charge has just flagged, which a payment of that installment
+# wants next, and for a second account after a higher one, which a transfer locks in id order. The accounts
+# are the ones the plans named when the tick scanned them: one a plan was moved to in the moment before its
+# lock is only taken at the insert.
 
 from collections.abc import Iterable
 
@@ -61,7 +64,7 @@ async def lock_plans(
         await installment_repository.lock_by_ids(session, installments, user_id=user_id)
 
 
-# Step 1 on its own, for the scheduler, which locks many users' plans of one kind at a time.
+# Step 1 on its own, for the scheduler, which locks many users' plans at once.
 async def hold_parents(session: AsyncSession, user_ids: Iterable[int], account_ids: Iterable[int | None]) -> None:
     await user_repository.lock_against_deletion(session, user_ids)
     accounts = [i for i in account_ids if i is not None]

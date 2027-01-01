@@ -25,10 +25,12 @@ from app.repositories import (
 from app.services import (
     account_service,
     auto_expense_service,
+    card_reconciliation_service,
     expense_service,
     installment_service,
     payment_obligation_service,
     subscription_service,
+    transfer_service,
 )
 
 # A recurring plan's row is moved by three writers: an edit of the plan, an expense linked to it and the
@@ -217,6 +219,19 @@ class _Gate:
             if not self.reached.is_set():
                 await self.wait_here()
             return await real(*args, **kwargs)
+
+        monkeypatch.setattr(owner, name, gated)
+
+    # Stops the first call of `name` on `owner` once it has run, so what it wrote is locked.
+    def after_call(self, monkeypatch, owner, name: str) -> None:
+        real = getattr(owner, name)
+
+        async def gated(*args, **kwargs):
+            first = not self.reached.is_set()
+            result = await real(*args, **kwargs)
+            if first:
+                await self.wait_here()
+            return result
 
         monkeypatch.setattr(owner, name, gated)
 
@@ -498,6 +513,87 @@ class TestNoDeadlockWithADeletion:
             )
         assert [r for r in results if isinstance(r, BaseException)] == []
         assert await world.scalar("SELECT count(*) FROM expense_entries WHERE id = :i", i=entry.id) == 0
+
+
+# The scheduler charges subscriptions and then installments in one transaction, so what it holds after the
+# first half must leave nothing the second half still has to wait for.
+class TestTheSchedulerAgainstAnotherWriter:
+    _TICK = datetime(2026, 3, 10, 1, 5, tzinfo=UTC)
+
+    # Both plans are paid by one card, whose statement up to the end of April is already reconciled. The
+    # subscription's charge flags that statement, and so does the user's own payment of the installment.
+    async def test_a_card_payment_of_an_installment_between_its_two_halves(self, world, monkeypatch):
+        async with world.maker() as s:
+            row = await s.execute(
+                text("INSERT INTO credit_cards (user_id, name, closing_day, due_day, currency) VALUES (:u, 'race', 25, 5, 'USD') RETURNING id"),
+                {"u": world.user.id},
+            )
+            card_id = row.scalar_one()
+            for plan in _PLANS[:2]:
+                await s.execute(
+                    text(f"UPDATE {plan.table} SET default_account_id = NULL, payment_method = 'credit_card', credit_card_id = :c WHERE id = :i"),
+                    {"c": card_id, "i": world.ids[plan.table]},
+                )
+            await s.execute(
+                text(
+                    "INSERT INTO card_reconciliations (user_id, card_id, currency, period_start, period_end, statement_balance, "
+                    "computed_balance, difference) VALUES (:u, :c, 'USD', '2026-03-26', '2026-04-25', 0, 0, 0)"
+                ),
+                {"u": world.user.id, "c": card_id},
+            )
+            await s.commit()
+        gate = _Gate()
+        gate.after_call(monkeypatch, card_reconciliation_service, "mark_stale_for_date")
+        async with world.maker() as a, world.maker() as b:
+            results = await _race(
+                gate,
+                auto_expense_service.generate_auto_expenses(a, now_utc=self._TICK),
+                world.pay(b, _PLANS[1], _APR, payment_method="credit_card", credit_card_id=card_id),
+            )
+        assert [r for r in results if isinstance(r, BaseException)] == []
+        assert results[0] == 2
+        assert await world.linked_dates(_PLANS[0]) == [_MAR]
+        assert await world.linked_dates(_PLANS[1]) == [_MAR, _APR]
+        assert await world.cursor(_PLANS[1]) == _PLANS[1].marks[_MAY]
+        assert await world.scalar("SELECT is_stale FROM card_reconciliations WHERE card_id = :c", c=card_id) is True
+
+    # The subscription is paid from the account with the higher id and the installment from the lower one,
+    # while a transfer between the two locks them low to high.
+    async def test_a_transfer_between_the_accounts_of_its_two_halves(self, world, monkeypatch):
+        async with world.maker() as s:
+            second = await account_service.create_account(
+                s, world.user, name="second", type="bank", currency="USD", opening_balance=Decimal("0"), opening_date=date(2026, 1, 1)
+            )
+            await world.edit(s, _PLANS[0], default_account_id=second.id)
+        assert second.id > world.account_id
+        gate = _Gate()
+        gate.before_call(monkeypatch, expense_repository, "linked_subscription_dates_across_users")
+        async with world.maker() as a, world.maker() as b:
+            results = await _race(
+                gate,
+                auto_expense_service.generate_auto_expenses(a, now_utc=self._TICK),
+                transfer_service.create_transfer(
+                    b, world.user, from_account_id=world.account_id, to_account_id=second.id, date=_MAR, from_amount=Decimal("5")
+                ),
+            )
+        assert [r for r in results if isinstance(r, BaseException)] == []
+        assert results[0] == 2
+        assert [await world.linked_dates(plan) for plan in _PLANS[:2]] == [[_MAR], [_MAR]]
+
+    # Each half is decided on the rows as they stand once locked: what was paid or archived since the scan
+    # is left out without holding back the other plan.
+    @_by_scheduled_plan
+    @pytest.mark.parametrize("change", ["paid", "archived"])
+    async def test_a_plan_changed_since_the_scan_does_not_hold_back_the_other(self, world, plan, change):
+        other = _PLANS[1] if plan is _PLANS[0] else _PLANS[0]
+        gate = _Gate()
+        async with world.maker() as a, world.maker() as b:
+            gate.before_commit(a)
+            writer = world.pay(a, plan, date(2026, 3, 9)) if change == "paid" else world.edit(a, plan, is_active=False)
+            _, created = await _race(gate, writer, auto_expense_service.generate_auto_expenses(b, now_utc=self._TICK))
+        assert created == 1
+        assert await world.linked_dates(other) == [_MAR]
+        assert await world.linked_dates(plan) == ([date(2026, 3, 9)] if change == "paid" else [])
 
 
 async def _delete_user(s: AsyncSession, user_id: int) -> None:
