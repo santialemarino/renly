@@ -9,7 +9,8 @@
 #   1. the USER, then the ACCOUNTS — held against deletion only (FOR KEY SHARE);
 #   2. the PLANS — obligations, subscriptions, installments, each in id order (FOR NO KEY UPDATE);
 #   3. the EXPENSE being edited or deleted (FOR UPDATE);
-#   4. whatever the write itself touches: new expenses, card reconciliations.
+#   4. whatever the write itself touches: new expenses, then the card statements it flags as out of date,
+#      once per transaction, by card, currency and period (card_reconciliation_service.mark_stale_for_buckets).
 #
 # Step 1 takes nothing the write would not take anyway through its foreign keys, only earlier. Deleting a
 # user or an account locks that row and then, by the cascade, its plans and expenses; a writer that held

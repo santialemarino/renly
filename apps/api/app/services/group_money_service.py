@@ -71,6 +71,8 @@ async def update_settings(
     auto_finalise_settlements: bool | None = None,
 ) -> GroupMoneySettingsResponse:
     _, viewer = await group_service.require_admin(session, group_id, user)
+    # Held before the row below it that this writes (group_repository, "The row-lock order").
+    await group_repository.lock_against_deletion(session, [group_id])
     settings = await _require_settings(session, group_id)
     if default_split_method is not None:
         settings.default_split_method = default_split_method

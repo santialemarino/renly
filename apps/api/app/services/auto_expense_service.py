@@ -182,8 +182,11 @@ async def generate_auto_expenses(session: AsyncSession, *, now_utc: datetime | N
     due_subscriptions, due_installments = await _lock_due_plans(session, now_utc, user_timezones)
 
     announcements: list[ChargeAnnouncement] = []
-    sub_created, sub_advanced = await _generate_subscription_expenses(session, now_utc, due_subscriptions, announcements)
-    inst_created, inst_advanced = await _generate_installment_expenses(session, now_utc, due_installments, announcements)
+    touched_buckets: dict[tuple[int, str], date_type] = {}
+    sub_created, sub_advanced = await _generate_subscription_expenses(session, now_utc, due_subscriptions, announcements, touched_buckets)
+    inst_created, inst_advanced = await _generate_installment_expenses(session, now_utc, due_installments, announcements, touched_buckets)
+    # Once for both kinds, so the statements are taken in one order (mark_stale_for_buckets).
+    await _mark_touched_buckets_stale(session, touched_buckets)
 
     # Commit also on emission-free ticks that advanced a cursor (pre-paid cycles): the
     # dedup suppresses the insert but the cursor catch-up must persist.
@@ -204,6 +207,7 @@ async def _generate_subscription_expenses(
     now_utc: datetime,
     pending: list[tuple[Subscription, date_type]],
     announcements: list[ChargeAnnouncement],
+    touched_buckets: dict[tuple[int, str], date_type],
 ) -> tuple[int, int]:
     if not pending:
         return 0, 0
@@ -214,7 +218,6 @@ async def _generate_subscription_expenses(
 
     created = 0
     advanced = 0
-    touched_buckets: dict[tuple[int, str], date_type] = {}
     for sub, today_for_user in pending:
         dates = subscription_dates_to_emit(
             sub.next_billing_date,
@@ -265,7 +268,6 @@ async def _generate_subscription_expenses(
 
     if created:
         await session.flush()
-        await _mark_touched_buckets_stale(session, touched_buckets)
         logger.info("Auto-expenses: created %d subscription charges at %s UTC.", created, now_utc.isoformat())
     return created, advanced
 
@@ -351,8 +353,7 @@ def _track_card_bucket(touched: dict[tuple[int, str], date_type], card_id: int |
 # reconciled statement; without this the statement keeps rendering as reconciled while its figures no
 # longer match. Does not commit: the caller owns the transaction.
 async def _mark_touched_buckets_stale(session: AsyncSession, touched: dict[tuple[int, str], date_type]) -> None:
-    for (card_id, currency), earliest in touched.items():
-        await card_reconciliation_service.mark_stale_for_date(session, card_id, currency, earliest)
+    await card_reconciliation_service.mark_stale_for_buckets(session, [(*bucket, earliest) for bucket, earliest in touched.items()])
 
 
 # Emits expense_entries for the due installment plans, already locked (_lock_due_plans).
@@ -364,6 +365,7 @@ async def _generate_installment_expenses(
     now_utc: datetime,
     pending: list[tuple[Installment, date_type]],
     announcements: list[ChargeAnnouncement],
+    touched_buckets: dict[tuple[int, str], date_type],
 ) -> tuple[int, int]:
     if not pending:
         return 0, 0
@@ -374,7 +376,6 @@ async def _generate_installment_expenses(
 
     created = 0
     advanced = 0
-    touched_buckets: dict[tuple[int, str], date_type] = {}
     for inst, today_for_user in pending:
         cuotas = installment_cuotas_to_emit(
             inst.start_date,
@@ -425,7 +426,6 @@ async def _generate_installment_expenses(
 
     if created:
         await session.flush()
-        await _mark_touched_buckets_stale(session, touched_buckets)
         logger.info("Auto-expenses: created %d installment charges at %s UTC.", created, now_utc.isoformat())
     return created, advanced
 

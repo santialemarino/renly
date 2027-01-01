@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import func, select
 
 from app.models.account import Account
+from app.models.group import Group
 from app.models.investment import Investment
 from app.models.pot import Pot, PotMemberPermission
 from app.repositories.utils import chunked
@@ -97,8 +98,22 @@ async def delete(session: AsyncSession, pot: Pot) -> None:
 #
 # Second in the app's one row-lock order — group, pot, seat — stated once in group_repository ("The
 # row-lock order"): a path that needs a seat's lock as well takes it after this one, never before.
+#
+# The pot's group is held against deletion first, for every caller: deleting a group locks its row and then,
+# by the cascade, its pots, so a write holding the pot and reaching for the group only at its audit entry
+# would deadlock with it.
 async def lock(session: AsyncSession, pot_id: int) -> None:
+    group_id = select(Pot.group_id).where(Pot.id == pot_id).scalar_subquery()
+    await session.execute(select(Group.id).where(Group.id == group_id).with_for_update(read=True, key_share=True))
     await session.execute(select(Pot).where(Pot.id == pot_id).with_for_update().execution_options(populate_existing=True))
+
+
+# The same lock on every pot of several groups, in id order, for an account's deletion: it holds those groups
+# already, and nothing may be put into one of their pots between moving the holdings out and deleting it.
+async def lock_by_groups(session: AsyncSession, group_ids: list[int]) -> None:
+    if not group_ids:
+        return
+    await session.execute(select(Pot.id).where(Pot.group_id.in_(group_ids)).order_by(Pot.id).with_for_update())
 
 
 # How many investments and accounts a pot holds. One query per table rather than a union: the two are
@@ -229,6 +244,7 @@ class PotRepository:
     list_permissions_by_pots = staticmethod(list_permissions_by_pots)
     list_visible = staticmethod(list_visible)
     lock = staticmethod(lock)
+    lock_by_groups = staticmethod(lock_by_groups)
     save = staticmethod(save)
     save_permission = staticmethod(save_permission)
 

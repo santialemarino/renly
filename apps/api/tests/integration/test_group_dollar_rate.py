@@ -819,9 +819,9 @@ class TestTheGroupsCreatorDeletesTheirAccount:
     async def _delete_account(seeded) -> None:
         async with seeded["app"]() as s, seeded["admin"]() as admin_session:
             set_session_user(s, seeded["users"]["admin"])
-            s.info["deleting"] = True
+            admin_session.info["deleting"] = True
             user = await s.get(User, seeded["users"]["admin"])
-            await user_account_service.delete_account(s, admin_session, user, "password", _EMAILS["admin"])
+            await user_account_service.delete_account(admin_session, user, "password", _EMAILS["admin"])
 
     @staticmethod
     async def _write(seeded, write) -> None:
@@ -836,10 +836,11 @@ class TestTheGroupsCreatorDeletesTheirAccount:
         lock = getattr(group_repository, lock_name)
 
         async def lock_then_pause(session, *args, **kwargs):
-            await lock(session, *args, **kwargs)
+            locked = await lock(session, *args, **kwargs)
             if session.info.get("deleting", False) is deleting:
                 holding.set()
                 await resume.wait()
+            return locked
 
         monkeypatch.setattr(group_repository, lock_name, lock_then_pause)
         return holding, resume
@@ -848,7 +849,7 @@ class TestTheGroupsCreatorDeletesTheirAccount:
     @pytest.mark.parametrize("write", [_remove_the_leaver, _pay_the_leaver, _delete_the_group])
     async def test_a_write_arriving_during_the_deletion_waits_and_both_finish(self, seeded, monkeypatch, write):
         await self._prepare(seeded, monkeypatch)
-        holding, resume = self._pause_after(monkeypatch, "lock_members", deleting=True)
+        holding, resume = self._pause_after(monkeypatch, "lock_members_of_user", deleting=True)
         deleting = asyncio.create_task(self._delete_account(seeded))
         await asyncio.wait_for(holding.wait(), timeout=10)
         writing = asyncio.create_task(self._write(seeded, write))

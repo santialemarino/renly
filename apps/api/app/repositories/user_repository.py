@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 
+from sqlalchemy import delete as sa_delete
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
@@ -53,9 +54,10 @@ async def save(session: AsyncSession, user: User) -> None:
     session.add(user)
 
 
-# Deletes a user; FK ON DELETE CASCADE removes all the user's owned rows (AUTH-6).
-async def delete(session: AsyncSession, user: User) -> None:
-    await session.delete(user)
+# Deletes a user by id; FK ON DELETE CASCADE removes all the user's owned rows (AUTH-6). By id, because the
+# caller deletes on another session than the one its user was loaded on. Deletes nothing when it is gone.
+async def delete_by_id(session: AsyncSession, user_id: int) -> None:
+    await session.execute(sa_delete(User).where(User.id == user_id))
 
 
 # Takes a row lock on the user for the rest of the transaction and re-reads the row into the copy the
@@ -85,7 +87,7 @@ async def lock_against_deletion(session: AsyncSession, user_ids: Iterable[int]) 
 # Namespace to call repository functions (e.g. user_repository.get_by_email).
 class UserRepository:
     create = staticmethod(create)
-    delete = staticmethod(delete)
+    delete_by_id = staticmethod(delete_by_id)
     get_by_email = staticmethod(get_by_email)
     get_by_id = staticmethod(get_by_id)
     get_by_ids = staticmethod(get_by_ids)

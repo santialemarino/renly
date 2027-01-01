@@ -122,6 +122,8 @@ export function SnapshotFormDialog({
   const [priceConverted, setPriceConverted] = useState(false);
   const [priceLoading, setPriceLoading] = useState(false);
   const [priceFetched, setPriceFetched] = useState(false);
+  // Why there is no price, when it is something other than the price not existing.
+  const [priceMessage, setPriceMessage] = useState<string | null>(null);
   const [quantityMode, setQuantityMode] = useState(false);
 
   // True when the snapshot being created would be the earliest for this investment.
@@ -146,11 +148,18 @@ export function SnapshotFormDialog({
       setPriceFetched(false);
       const startTime = Date.now();
       try {
-        const result = await fetchPriceForDate(ticker, date, category, baseCurrency, investmentId);
+        const { price: result, message } = await fetchPriceForDate(
+          ticker,
+          date,
+          category,
+          baseCurrency,
+          investmentId,
+        );
         const elapsed = Date.now() - startTime;
         if (elapsed < PRICE_DISPLAY_DELAY_MS) {
           await new Promise((r) => setTimeout(r, PRICE_DISPLAY_DELAY_MS - elapsed));
         }
+        setPriceMessage(message);
         if (result) {
           setFetchedPrice(result.price);
           setFetchedPriceCurrency(result.currency);
@@ -173,6 +182,7 @@ export function SnapshotFormDialog({
           setPriceConverted(false);
         }
       } catch {
+        setPriceMessage(null);
         setFetchedPrice(null);
         setFetchedPriceCurrency(null);
         setEffectivePrice(null);
@@ -310,6 +320,9 @@ export function SnapshotFormDialog({
   const hasPrice = fetchedPrice !== null;
   const hasEffectivePrice = effectivePrice !== null;
   const showToggle = hasTicker && hasEffectivePrice;
+  // With no price there is nothing to work the value out from, so it is typed by hand whatever the toggle,
+  // which is hidden then, was left on.
+  const valueFromQuantity = quantityMode && hasEffectivePrice;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -402,7 +415,9 @@ export function SnapshotFormDialog({
                             })}
                           </span>
                         )}
-                        {!priceLoading && !hasPrice && <span>{t('form.price.notFound')}</span>}
+                        {!priceLoading && !hasPrice && (
+                          <span>{priceMessage ?? t('form.price.notFound')}</span>
+                        )}
                       </div>
                       {showToggle && (
                         <div className="flex shrink-0 items-center gap-x-2">
@@ -438,7 +453,7 @@ export function SnapshotFormDialog({
                     <FormItem
                       required
                       className="flex-1 min-w-0"
-                      {...(quantityMode ? { inert: true } : {})}
+                      {...(valueFromQuantity ? { inert: true } : {})}
                     >
                       <FormLabel>{t('form.value.label')}</FormLabel>
                       <FormControl>
@@ -448,7 +463,7 @@ export function SnapshotFormDialog({
                           placeholder={t('form.value.placeholder')}
                           className={cn(
                             'transition-colors',
-                            quantityMode && 'bg-muted text-muted-foreground',
+                            valueFromQuantity && 'bg-muted text-muted-foreground',
                           )}
                         />
                       </FormControl>
@@ -534,7 +549,7 @@ export function SnapshotFormDialog({
                         render={({ field }) => (
                           <FormItem
                             className="flex-1 min-w-0"
-                            {...(quantityMode ? { inert: true } : {})}
+                            {...(valueFromQuantity ? { inert: true } : {})}
                           >
                             <FormLabel>{t('form.transaction.amount')}</FormLabel>
                             <FormControl>
@@ -544,7 +559,7 @@ export function SnapshotFormDialog({
                                 placeholder={t('form.transaction.amountPlaceholder')}
                                 className={cn(
                                   'transition-colors',
-                                  quantityMode && 'bg-muted text-muted-foreground',
+                                  valueFromQuantity && 'bg-muted text-muted-foreground',
                                 )}
                               />
                             </FormControl>

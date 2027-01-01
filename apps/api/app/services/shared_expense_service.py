@@ -46,6 +46,7 @@ from app.repositories import (
     pot_repository,
     shared_expense_repository,
 )
+from app.repositories.utils import read_back
 from app.schemas.shared_expense import SharedExpenseListResponse, SharedExpenseResponse, SharedExpenseSplitInput, SharedExpenseSplitResponse
 from app.services import (
     card_reconciliation_service,
@@ -271,7 +272,7 @@ async def create_expense(
     await _audit(session, group_id, user, AuditAction.created, expense)
     recipients = await group_service.list_notifiable_user_ids(session, group_id, exclude_user_id=user.id)
     # Read back before the commit: once it releases the locks, a waiting group deletion can take the row.
-    await session.refresh(expense)
+    await read_back(session, expense)
     await session.commit()
 
     # The figure notified is the expense's TOTAL, in its own currency, and not the reader's share. One
@@ -355,12 +356,14 @@ async def update_expense(
     written = await _write_splits(session, expense, shares, funding.paid_by)
     # Both the card the charge LEFT and the one it landed on have to be re-flagged: a statement
     # reconciled over either date now covers a different set of charges.
+    touched = []
     if old_card_id is not None:
-        await card_reconciliation_service.mark_stale_for_date(session, old_card_id, old_currency, old_date)
+        touched.append((old_card_id, old_currency, old_date))
     if funding.credit_card_id is not None:
-        await card_reconciliation_service.mark_stale_for_date(session, funding.credit_card_id, currency, date)
+        touched.append((funding.credit_card_id, currency, date))
+    await card_reconciliation_service.mark_stale_for_buckets(session, touched)
     await _audit(session, group_id, user, AuditAction.updated, expense)
-    await session.refresh(expense)
+    await read_back(session, expense)
     await session.commit()
     return _build_response(
         expense,

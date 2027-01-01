@@ -557,6 +557,87 @@ class TestTheSchedulerAgainstAnotherWriter:
         assert await world.cursor(_PLANS[1]) == _PLANS[1].marks[_MAY]
         assert await world.scalar("SELECT is_stale FROM card_reconciliations WHERE card_id = :c", c=card_id) is True
 
+    # A reconciled statement of a new card, over the charges up to `through`.
+    async def _statement(self, world, s: AsyncSession, card_id: int, start: date, through: date) -> int:
+        row = await s.execute(
+            text(
+                "INSERT INTO card_reconciliations (user_id, card_id, currency, period_start, period_end, statement_balance, "
+                "computed_balance, difference) VALUES (:u, :c, 'USD', :s, :e, 0, 0, 0) RETURNING id"
+            ),
+            {"u": world.user.id, "c": card_id, "s": start, "e": through},
+        )
+        return row.scalar_one()
+
+    async def _card(self, world, s: AsyncSession) -> int:
+        row = await s.execute(
+            text("INSERT INTO credit_cards (user_id, name, closing_day, due_day, currency) VALUES (:u, 'race', 25, 5, 'USD') RETURNING id"),
+            {"u": world.user.id},
+        )
+        return row.scalar_one()
+
+    # The subscription is paid by the second card and the installment by the first, while an edit moves a
+    # charge from the first card to the second: each flags a statement of both.
+    async def test_a_charge_moved_between_the_cards_of_its_two_halves(self, world, monkeypatch):
+        async with world.maker() as s:
+            cards = [await self._card(world, s) for _ in range(2)]
+            for card_id in cards:
+                await self._statement(world, s, card_id, date(2026, 3, 26), date(2026, 4, 25))
+            for plan, card_id in zip(_PLANS[:2], reversed(cards), strict=True):
+                await s.execute(
+                    text(f"UPDATE {plan.table} SET default_account_id = NULL, payment_method = 'credit_card', credit_card_id = :c WHERE id = :i"),
+                    {"c": card_id, "i": world.ids[plan.table]},
+                )
+            await s.commit()
+            entry, _ = await expense_service.create_expense(
+                s, world.user, date=_FEB, amount=Decimal("7"), currency="USD", payment_method="credit_card", credit_card_id=cards[0]
+            )
+            await s.execute(text("UPDATE card_reconciliations SET is_stale = false WHERE user_id = :u"), {"u": world.user.id})
+            await s.commit()
+        gate = _Gate()
+        gate.after_call(monkeypatch, card_reconciliation_service, "mark_stale_for_date")
+        async with world.maker() as a, world.maker() as b:
+            results = await _race(
+                gate,
+                auto_expense_service.generate_auto_expenses(a, now_utc=self._TICK),
+                expense_service.update_expense(b, entry.id, world.user, credit_card_id=cards[1]),
+            )
+        assert [r for r in results if isinstance(r, BaseException)] == []
+        assert results[0] == 2
+        assert await world.scalar("SELECT credit_card_id FROM expense_entries WHERE id = :i", i=entry.id) == cards[1]
+        assert await world.scalar("SELECT count(*) FROM card_reconciliations WHERE user_id = :u AND is_stale", u=world.user.id) == 2
+
+    # Two statements of one card, the later one recorded first. Recording the earlier one again takes its row
+    # and then the later one's, and an edit flags both.
+    async def test_a_charge_edited_while_an_earlier_statement_is_replaced(self, world, monkeypatch):
+        async with world.maker() as s:
+            card_id = await self._card(world, s)
+            later = await self._statement(world, s, card_id, date(2026, 3, 26), date(2026, 4, 25))
+            await self._statement(world, s, card_id, date(2026, 2, 26), date(2026, 3, 25))
+            await s.commit()
+            entry, _ = await expense_service.create_expense(
+                s, world.user, date=_FEB, amount=Decimal("7"), currency="USD", payment_method="credit_card", credit_card_id=card_id
+            )
+            await s.execute(text("UPDATE card_reconciliations SET is_stale = false WHERE user_id = :u"), {"u": world.user.id})
+            await s.commit()
+        gate = _Gate()
+        gate.before_call(monkeypatch, card_reconciliation_service, "mark_stale_for_date")
+        async with world.maker() as a, world.maker() as b:
+            results = await _race(
+                gate,
+                card_reconciliation_service.create_or_replace(
+                    a,
+                    card_id,
+                    world.user,
+                    currency="USD",
+                    period_start=date(2026, 2, 26),
+                    period_end=date(2026, 3, 25),
+                    statement_balance=Decimal("9"),
+                ),
+                expense_service.update_expense(b, entry.id, world.user, amount=Decimal("8")),
+            )
+        assert [r for r in results if isinstance(r, BaseException)] == []
+        assert await world.scalar("SELECT is_stale FROM card_reconciliations WHERE id = :i", i=later) is True
+
     # The subscription is paid from the account with the higher id and the installment from the lower one,
     # while a transfer between the two locks them low to high.
     async def test_a_transfer_between_the_accounts_of_its_two_halves(self, world, monkeypatch):

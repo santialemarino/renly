@@ -121,9 +121,19 @@ async def delete(session: AsyncSession, reconciliation: CardReconciliation) -> N
 
 
 # Bulk-mark a set of reconciliations as stale (id list). Used by stale-detection hooks.
+#
+# The rows are locked first, by bucket and then by period, because an UPDATE alone takes them in whatever
+# order it finds them. Period order is the one a replaced or deleted reconciliation already goes in: its own
+# row, then the later ones.
 async def mark_stale(session: AsyncSession, reconciliation_ids: list[int]) -> None:
     if not reconciliation_ids:
         return
+    await session.execute(
+        select(CardReconciliation.id)
+        .where(CardReconciliation.id.in_(reconciliation_ids))
+        .order_by(CardReconciliation.card_id, CardReconciliation.currency, CardReconciliation.period_end)
+        .with_for_update(key_share=True)
+    )
     await session.execute(update(CardReconciliation).where(CardReconciliation.id.in_(reconciliation_ids)).values(is_stale=True))
 
 

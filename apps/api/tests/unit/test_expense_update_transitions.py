@@ -451,7 +451,7 @@ class TestStaleMarkOnlyFiresWhenABalanceMoves:
         assert stale.await_args.args[1:] == (7, "USD", date(2026, 6, 5))
 
     @pytest.mark.asyncio
-    async def test_a_date_move_flags_both_the_old_and_the_new_position(self, monkeypatch):
+    async def test_a_date_move_flags_once_from_the_earlier_of_the_two_dates(self, monkeypatch):
         entry = _entry(credit_card_id=7)
         entry.payment_method = "credit_card"
         _mock_repos(monkeypatch, entry)
@@ -460,5 +460,5 @@ class TestStaleMarkOnlyFiresWhenABalanceMoves:
 
         await expense_service.update_expense(AsyncMock(), 1, USER, date=date(2026, 8, 9))
 
-        flagged = {call.args[3] for call in stale.await_args_list}
-        assert flagged == {date(2026, 6, 5), date(2026, 8, 9)}
+        # A flag reaches every statement from its date forward, so the earlier one covers both.
+        assert [call.args[1:] for call in stale.await_args_list] == [(7, "USD", date(2026, 6, 5))]

@@ -61,6 +61,7 @@ from app.models.shared_audit import AuditAction, AuditEntityType
 from app.models.user import User
 from app.models.utils import utcnow
 from app.repositories import account_repository, group_repository, pot_ownership_repository, pot_repository
+from app.repositories.utils import read_back
 from app.schemas.pot import PotOwnershipEventListResponse, PotOwnershipEventResponse
 from app.services import exchange_rate_service, notification_service, pot_service, shared_audit_service
 from app.utils.metrics import RateLookup
@@ -980,7 +981,7 @@ async def confirm_event(session: AsyncSession, pot_id: int, event_id: int, user:
         counterparty=counterparty_name,
     )
     # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
-    await session.refresh(event)
+    await read_back(session, event)
     await session.commit()
     await _announce_confirmation(session, pot, event, members_by_id, viewer, user, "confirmed")
     return _build_response(event, members_by_id, viewer_member_id=viewer.id, may_write=may_write)
@@ -1010,7 +1011,7 @@ async def unconfirm_event(session: AsyncSession, pot_id: int, event_id: int, use
         counterparty=counterparty_name,
     )
     # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
-    await session.refresh(event)
+    await read_back(session, event)
     await session.commit()
     # Announced as well, unlike a settlement's un-confirm, which tells nobody. Withdrawing a
     # confirmation RE-ARMS a deletion the lock had closed off, so the other seat's standing genuinely
