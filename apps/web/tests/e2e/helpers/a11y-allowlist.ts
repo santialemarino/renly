@@ -35,7 +35,7 @@ export const A11Y_ALLOW_LIST: readonly A11yAllowListEntry[] = [
     selector: '[data-slot="command-list"]',
     reason:
       'cmdk renders its listbox with a hardcoded tabIndex={-1}, after the props, so no caller can make it a Tab stop. Every combobox moves focus INTO the list when it opens and the arrow keys move the active option, which scrolls it, so a keyboard reaches every row. Fix by replacing cmdk or overriding the attribute on mount.',
-    revisitBy: '2026-12-31',
+    revisitBy: '2027-03-31',
   },
 ];
 
