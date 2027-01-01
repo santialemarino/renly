@@ -904,25 +904,30 @@ test.describe('with Your day', () => {
         await option(page, kind).click();
         // The press leaves the focus, and so the keyboard, where it was.
         await expect(body(page)).toBeFocused();
-        await expect
-          .poll(async () => {
-            const box = (await page.getByTestId('quick-save').boundingBox())!;
-            const text = (await body(page).boundingBox())!;
-            const save = (await submit(page).boundingBox())!;
-            return (
-              box.y >= visible.top &&
-              box.y + box.height <= visible.top + visible.height &&
-              text.y + text.height <= save.y &&
-              save.y + save.height < box.y + box.height
-            );
-          })
-          .toBe(true);
+        const inReach = () =>
+          expect
+            .poll(async () => {
+              const box = (await page.getByTestId('quick-save').boundingBox())!;
+              const save = (await submit(page).boundingBox())!;
+              return (
+                box.y >= visible.top &&
+                box.y + box.height <= visible.top + visible.height &&
+                save.y + save.height < box.y + box.height
+              );
+            })
+            .toBe(true);
+        await inReach();
+        const text = (await body(page).boundingBox())!;
+        expect(text.y + text.height).toBeLessThanOrEqual((await submit(page).boundingBox())!.y);
         if (kind === NOTE) return;
         // Again until it stays: it moves while the day is still opening.
         await expect(async () => {
           await page.getByTestId('task-day').scrollIntoViewIfNeeded();
           await expect(page.getByTestId('task-day')).toBeInViewport({ ratio: 1, timeout: 300 });
         }).toPass();
+        // Only the fields scroll: Save is where it was.
+        await page.getByTestId('quick-save').evaluate((box) => box.scrollTo(0, 0));
+        await inReach();
       });
     }
 
