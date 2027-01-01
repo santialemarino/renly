@@ -247,8 +247,7 @@ def _due(sub: Subscription, now_utc: datetime) -> list[tuple[Subscription, date]
 
 class TestSchedulerCycleDedup:
     def _session(self, linked_rows):
-        # First execute() call loads active subscriptions, second loads linked expense
-        # dates ((sub_id, date) rows) — mirror the service's two queries.
+        # The emission's one query: the linked expense dates, as (sub_id, date) rows.
         linked_result = Mock()
         linked_result.all.return_value = linked_rows
         session = AsyncMock()
