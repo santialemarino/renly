@@ -9,6 +9,7 @@ from app.models.income_entry import IncomeCategory, IncomeEntry
 from app.models.user import User
 from app.repositories import group_repository, income_repository
 from app.repositories.income_repository import IncomeListRow
+from app.repositories.utils import read_back
 from app.schemas.income import IncomeListResponse, IncomeResponse
 from app.services import account_service, exchange_rate_service, settings_service
 from app.services.utils import group_names_by_id, group_sections
@@ -202,8 +203,8 @@ async def update_income(
     for key, value in fields.items():
         setattr(entry, key, value)
     await income_repository.save(session, entry)
+    await read_back(session, entry)
     await session.commit()
-    await session.refresh(entry)
     return entry
 
 

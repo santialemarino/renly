@@ -395,8 +395,8 @@ async def mark_read(session: AsyncSession, notification_id: int, user: User) -> 
         raise NotFoundError("Notification not found")
     updated = 0 if notification.read_at is not None else 1
     await notification_repository.mark_read(session, notification)
-    await session.commit()
     unread = await notification_repository.count_unread(session, user.id, exclude_events=hidden)
+    await session.commit()
     return NotificationReadResponse(updated=updated, unread=unread)
 
 
@@ -405,8 +405,8 @@ async def mark_read(session: AsyncSession, notification_id: int, user: User) -> 
 async def mark_all_read(session: AsyncSession, user: User) -> NotificationReadResponse:
     hidden = _hidden_events(await _overrides(session, user.id))
     updated = await notification_repository.mark_all_read(session, user.id, exclude_events=hidden)
-    await session.commit()
     unread = await notification_repository.count_unread(session, user.id, exclude_events=hidden)
+    await session.commit()
     return NotificationReadResponse(updated=updated, unread=unread)
 
 
@@ -443,8 +443,9 @@ async def set_preference(
     session: AsyncSession, user: User, *, event: NotificationEvent, channel: NotificationChannel, enabled: bool
 ) -> NotificationPreferencesResponse:
     await notification_repository.save_preference(session, user.id, event, channel, enabled=enabled)
+    preferences = await get_preferences(session, user)
     await session.commit()
-    return await get_preferences(session, user)
+    return preferences
 
 
 # Records how often the caller wants their emails, and returns the whole grid for the same reason
@@ -456,8 +457,9 @@ async def set_preference(
 # the email was owed before the switch, and dropping it would silently lose the only notice of it.
 async def set_email_cadence(session: AsyncSession, user: User, *, cadence: EmailCadence) -> NotificationPreferencesResponse:
     await settings_service.set_email_cadence(session, user.id, cadence)
+    preferences = await get_preferences(session, user)
     await session.commit()
-    return await get_preferences(session, user)
+    return preferences
 
 
 # Registers the calling browser for web push, or refreshes the keys of one already registered.
@@ -485,8 +487,9 @@ async def subscribe_push(
         session,
         PushSubscription(user_id=user.id, endpoint=endpoint, p256dh=p256dh, auth=auth, user_agent=user_agent),
     )
+    preferences = await get_preferences(session, user)
     await session.commit()
-    return await get_preferences(session, user)
+    return preferences
 
 
 # Stops sending push to one browser. Idempotent: unsubscribing something already gone is not an error,
@@ -494,5 +497,6 @@ async def subscribe_push(
 # reasoning as revoking a group invite.
 async def unsubscribe_push(session: AsyncSession, user: User, *, endpoint: str) -> NotificationPreferencesResponse:
     await push_subscription_repository.delete_by_endpoint(session, endpoint)
+    preferences = await get_preferences(session, user)
     await session.commit()
-    return await get_preferences(session, user)
+    return preferences

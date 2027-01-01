@@ -76,7 +76,7 @@ async def create_investment(
     current_user: CurrentUser,
     session: SessionDep,
 ) -> InvestmentResponse:
-    investment = await investment_service.create_investment(
+    return await investment_service.create_investment(
         session,
         current_user,
         name=body.name,
@@ -86,7 +86,6 @@ async def create_investment(
         broker=body.broker,
         notes=body.notes,
     )
-    return await investment_service.build_response(session, investment)
 
 
 # Updates an investment. Only provided fields are updated. Returns 404 if not found.
@@ -98,8 +97,7 @@ async def update_investment(
     session: SessionDep,
 ) -> InvestmentResponse:
     payload = body.model_dump(exclude_unset=True)
-    investment = await investment_service.update_investment(session, investment_id, current_user, **payload)
-    return await investment_service.build_response(session, investment)
+    return await investment_service.update_investment(session, investment_id, current_user, **payload)
 
 
 # Deletes an investment with no snapshots and no transactions. Returns 204; 409 when it has history

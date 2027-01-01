@@ -19,6 +19,7 @@ from app.domain import (
 from app.models.installment import Installment
 from app.models.user import User
 from app.repositories import credit_card_repository, installment_repository
+from app.repositories.utils import read_back
 from app.schemas.installment import InstallmentResponse
 from app.services import account_service, exchange_rate_service, plan_lock_service
 from app.utils.metrics import RateLookup, convert_optional
@@ -205,8 +206,8 @@ async def update_installment(
     for key, value in fields.items():
         setattr(installment, key, value)
     await installment_repository.save(session, installment)
+    await read_back(session, installment)
     await session.commit()
-    await session.refresh(installment)
     return installment
 
 

@@ -223,6 +223,7 @@ class TestCardDefaultAccount:
         monkeypatch.setattr(credit_card_service.account_service.account_repository, "get_by_id_any_scope", get_by_id)
         save_mock = AsyncMock()
         monkeypatch.setattr(credit_card_service.credit_card_repository, "save", save_mock)
+        monkeypatch.setattr(credit_card_service, "to_responses", AsyncMock(side_effect=lambda _s, cards, _u: cards))
 
         card = await credit_card_service.update_card(AsyncMock(), 5, USER, currency="USD")
 
@@ -255,6 +256,7 @@ class TestCardDefaultAccount:
         monkeypatch.setattr(credit_card_service.account_service.account_repository, "get_by_id_any_scope", get_by_id)
         save_mock = AsyncMock()
         monkeypatch.setattr(credit_card_service.credit_card_repository, "save", save_mock)
+        monkeypatch.setattr(credit_card_service, "to_responses", AsyncMock(side_effect=lambda _s, cards, _u: cards))
 
         card = await credit_card_service.update_card(AsyncMock(), 5, USER, name="Visa Signature")
 
@@ -269,6 +271,7 @@ class TestCardDefaultAccount:
         monkeypatch.setattr(credit_card_service.account_service.account_repository, "get_by_id", get_by_id)
         monkeypatch.setattr(credit_card_service.account_service.account_repository, "get_by_id_any_scope", get_by_id)
         monkeypatch.setattr(credit_card_service.credit_card_repository, "save", AsyncMock())
+        monkeypatch.setattr(credit_card_service, "to_responses", AsyncMock(side_effect=lambda _s, cards, _u: cards))
 
         card = await credit_card_service.update_card(AsyncMock(), 5, USER, currency="USD", default_account_id=None)
 

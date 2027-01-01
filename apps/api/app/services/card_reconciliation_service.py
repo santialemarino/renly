@@ -21,6 +21,7 @@ from app.repositories import (
     credit_card_repository,
     expense_repository,
 )
+from app.repositories.utils import read_back
 from app.schemas.card_reconciliation import CardReconciliationListResponse, CardReconciliationResponse
 from app.services import settings_service
 from app.utils.dates import compute_statement_period, resolve_day_in_month
@@ -302,8 +303,8 @@ async def create_or_replace(
         reconciliation.adjustment_expense_id = adjustment_expense.id
         await card_reconciliation_repository.save(session, reconciliation)
 
+    await read_back(session, reconciliation)
     await session.commit()
-    await session.refresh(reconciliation)
     return reconciliation
 
 

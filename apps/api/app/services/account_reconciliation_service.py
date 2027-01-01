@@ -72,6 +72,7 @@ from app.repositories import (
     shared_income_repository,
     transfer_repository,
 )
+from app.repositories.utils import read_back
 from app.schemas.account_reconciliation import (
     AccountComputedBalanceResponse,
     AccountReconciliationListResponse,
@@ -539,7 +540,7 @@ async def create_or_replace(
     *,
     as_of_date: date_type,
     statement_balance: Decimal,
-) -> AccountReconciliation:
+) -> AccountReconciliationResponse:
     account = await account_service.get_account_in_scope(session, account_id, user)
     scope = await _lock_parent(session, account, user)
     today = await settings_service.get_user_today(session, user.id)
@@ -593,9 +594,10 @@ async def create_or_replace(
         else:
             await _announce_replace(session, account, scope, user, superseded_difference=superseded_difference, difference=difference)
 
+    await read_back(session, reconciliation)
+    response = to_response(reconciliation, await get_reconciler_names(session, account))
     await session.commit()
-    await session.refresh(reconciliation)
-    return reconciliation
+    return response
 
 
 # The adjustment a PRIVATE account's difference needs: one expense_entries / income_entries row owned by

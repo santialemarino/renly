@@ -16,6 +16,7 @@ from app.models.expense_entry import ExpenseCategory
 from app.models.payment_obligation import PaymentObligation
 from app.models.user import User
 from app.repositories import credit_card_repository, expense_repository, payment_obligation_repository
+from app.repositories.utils import read_back
 from app.schemas.payment_obligation import PaymentObligationResponse
 from app.services import account_service, exchange_rate_service, plan_lock_service
 from app.utils.dates import OBLIGATION_MONTH_STEP, add_months_anchored
@@ -192,8 +193,8 @@ async def update_obligation(
     if "next_due_date" in fields and fields["next_due_date"] is not None:
         obligation.anchor_day = obligation.next_due_date.day
     await payment_obligation_repository.save(session, obligation)
+    await read_back(session, obligation)
     await session.commit()
-    await session.refresh(obligation)
     return obligation
 
 

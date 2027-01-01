@@ -309,6 +309,7 @@ class TestAccountCurrencyLock:
         monkeypatch.setattr(account_service, "account_has_links", AsyncMock(return_value=False))
         monkeypatch.setattr(account_service, "count_default_references", AsyncMock(return_value=0))
         monkeypatch.setattr(account_service.account_repository, "save", AsyncMock())
+        monkeypatch.setattr(account_service, "to_responses", AsyncMock(side_effect=lambda _s, accounts, _u: accounts))
         session = AsyncMock()
 
         result = await account_service.update_account(session, 7, USER, currency="USD")
@@ -341,6 +342,7 @@ class TestAccountCurrencyLock:
         counter = AsyncMock(return_value=3)
         monkeypatch.setattr(account_service, "count_default_references", counter)
         monkeypatch.setattr(account_service.account_repository, "save", AsyncMock())
+        monkeypatch.setattr(account_service, "to_responses", AsyncMock(side_effect=lambda _s, accounts, _u: accounts))
 
         await account_service.update_account(AsyncMock(), 7, USER, opening_date=date(2026, 2, 1))
 
@@ -352,6 +354,7 @@ class TestAccountCurrencyLock:
         has_links = AsyncMock(return_value=True)
         monkeypatch.setattr(account_service, "account_has_links", has_links)
         monkeypatch.setattr(account_service.account_repository, "save", AsyncMock())
+        monkeypatch.setattr(account_service, "to_responses", AsyncMock(side_effect=lambda _s, accounts, _u: accounts))
         session = AsyncMock()
 
         await account_service.update_account(session, 7, USER, currency="ARS")
