@@ -73,9 +73,14 @@ async def _safe_send(message: EmailMessage) -> None:
 # Resolves a raw token to its invite, or raises InvalidTokenError for anything a user cannot act on:
 # unknown, already claimed, or past its window. One error for all three on purpose — telling a holder
 # WHICH it was would let them probe tokens, and the remedy ("ask for a new link") is the same.
-# `lock` is passed by the claim path only: see get_by_hash for why a shareable link needs it.
+# `lock` is passed by the claim path only: see get_by_hash for why a shareable link needs it. The invite's
+# group is held first, as by every write below a group (group_repository, "The row-lock order").
 async def _require_live_invite(admin_session: AsyncSession, raw_token: str, *, lock: bool = False) -> GroupInvite:
-    invite = await group_invite_repository.get_by_hash(admin_session, _hash_token(raw_token), for_update=lock)
+    token_hash = _hash_token(raw_token)
+    if lock:
+        group_id = await group_invite_repository.get_group_id_by_hash(admin_session, token_hash)
+        await group_repository.lock_against_deletion(admin_session, [group_id] if group_id is not None else [])
+    invite = await group_invite_repository.get_by_hash(admin_session, token_hash, for_update=lock)
     if invite is None or invite.consumed_at is not None or invite.expires_at <= utcnow():
         raise InvalidTokenError()
     return invite
@@ -93,6 +98,8 @@ async def create_invite(
     email: str | None = None,
 ) -> GroupInviteCreatedResponse:
     group, inviter = await group_service.require_admin(session, group_id, user)
+    # Held before the row below it that this writes (group_repository, "The row-lock order").
+    await group_repository.lock_against_deletion(session, [group.id])
     member = await group_repository.get_member(session, group.id, member_id)
     if member is None or not member.is_active:
         raise NotFoundError("Group member not found")
@@ -171,6 +178,8 @@ async def create_invite(
 # the caller's intent ("this link must not work") is satisfied either way.
 async def revoke_invite(session: AsyncSession, group_id: int, member_id: int, user: User) -> None:
     group, _ = await group_service.require_admin(session, group_id, user)
+    # Held before the row below it that this writes (group_repository, "The row-lock order").
+    await group_repository.lock_against_deletion(session, [group.id])
     member = await group_repository.get_member(session, group.id, member_id)
     if member is None:
         raise NotFoundError("Group member not found")

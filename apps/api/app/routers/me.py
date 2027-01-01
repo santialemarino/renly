@@ -89,5 +89,5 @@ async def update_profile(
 # confirmation (AUTH-6). FK ON DELETE CASCADE removes every owned row; the invite that created the
 # account is cleared on the privileged session (RLS hides it from the user's own session).
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_account(body: DeleteAccountRequest, current_user: CurrentUser, session: SessionDep, admin_session: AdminSessionDep) -> None:
-    await user_account_service.delete_account(session, admin_session, current_user, body.password, body.confirmation)
+async def delete_account(body: DeleteAccountRequest, current_user: CurrentUser, admin_session: AdminSessionDep) -> None:
+    await user_account_service.delete_account(admin_session, current_user, body.password, body.confirmation)

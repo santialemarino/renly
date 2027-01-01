@@ -29,6 +29,7 @@ from app.models.shared_audit import AuditAction, AuditEntityType
 from app.models.user import User
 from app.models.utils import utcnow
 from app.repositories import group_invite_repository, group_repository
+from app.repositories.utils import read_back
 from app.schemas.group import GroupMemberResponse, GroupResponse
 from app.services import shared_audit_service
 from app.utils.pagination import MAX_LIST_ROWS
@@ -110,7 +111,7 @@ async def require_admin(session: AsyncSession, group_id: int, user: User) -> tup
 # first; the others hold the group's row against its deletion, which takes the group and then its seats.
 # A seat that only lost its account stays usable, as any name-only seat is.
 async def lock_active_seats(session: AsyncSession, group_id: int, member_ids: list[int]) -> None:
-    await group_repository.lock_against_deletion(session, group_id)
+    await group_repository.lock_against_deletion(session, [group_id])
     await group_repository.lock_members(session, member_ids, shared=True)
     active_ids = {seat.id for seat in await group_repository.list_members(session, group_id) if seat.is_active}
     if not active_ids.issuperset(member_ids):
@@ -244,7 +245,7 @@ async def update_group(
         payload={"group": group.name},
     )
     # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
-    await session.refresh(group)
+    await read_back(session, group)
     response = await get_group(session, group.id, user)
     await session.commit()
     return response
@@ -285,7 +286,7 @@ async def add_member(
         payload={"member": member.display_name},
     )
     # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
-    await session.refresh(member)
+    await read_back(session, member)
     response = await get_group(session, group.id, user)
     await session.commit()
     return response
@@ -305,6 +306,8 @@ async def update_member(
     is_active: Literal[True] | None = None,
 ) -> GroupResponse:
     group, _ = await require_admin(session, group_id, user)
+    # Held before the row below it that this writes (group_repository, "The row-lock order").
+    await group_repository.lock_against_deletion(session, [group.id])
     member = await group_repository.get_member(session, group.id, member_id)
     if member is None:
         raise NotFoundError("Group member not found")
@@ -329,8 +332,8 @@ async def update_member(
         payload={"member": member.display_name},
     )
     # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
-    # The refresh brings in the `updated_at` the trigger set, which memory does not have.
-    await session.refresh(member)
+    # It brings in the `updated_at` the trigger set, which memory does not have.
+    await read_back(session, member)
     response = await get_group(session, group.id, user)
     await session.commit()
     return response

@@ -3,6 +3,7 @@ import re
 from datetime import timedelta
 
 import pytest
+from sqlalchemy.exc import DBAPIError
 from sqlmodel import SQLModel
 
 import app.models  # noqa: F401  (registers every table on SQLModel.metadata for the export-coverage test)
@@ -31,6 +32,9 @@ async def _drain_sends() -> None:
 
 # Fake session: the flows only need commit/flush to be awaitable no-ops (the fake repos hold state).
 class FakeSession:
+    def expire_all(self) -> None:
+        return None
+
     async def commit(self) -> None:
         return None
 
@@ -75,9 +79,9 @@ class FakeUserRepo:
     async def save(self, session, user):
         self.users[user.id] = user
 
-    async def delete(self, session, user):
-        self.deleted.append(user.id)
-        self.users.pop(user.id, None)
+    async def delete_by_id(self, session, user_id):
+        self.deleted.append(user_id)
+        self.users.pop(user_id, None)
 
 
 class FakeTokenRepo:
@@ -409,7 +413,7 @@ class TestDeleteAccount:
         users, _tokens, _email = wired
         user = await users.create(None, User(name="S", email="u@example.com", password_hash=await auth_service.hash_password(_PASSWORD)))
 
-        await user_account_service.delete_account(FakeSession(), FakeSession(), user, _PASSWORD, "U@Example.com")
+        await user_account_service.delete_account(FakeSession(), user, _PASSWORD, "U@Example.com")
 
         assert user.id in users.deleted
 
@@ -418,7 +422,7 @@ class TestDeleteAccount:
         users, _tokens, _email = wired
         user = await users.create(None, User(name="S", email="u@example.com", password_hash=await auth_service.hash_password(_PASSWORD)))
         with pytest.raises(InvalidCredentialsError):
-            await user_account_service.delete_account(FakeSession(), FakeSession(), user, "wrong", "u@example.com")
+            await user_account_service.delete_account(FakeSession(), user, "wrong", "u@example.com")
         assert users.deleted == []
 
     @pytest.mark.asyncio
@@ -426,7 +430,7 @@ class TestDeleteAccount:
         users, _tokens, _email = wired
         user = await users.create(None, User(name="S", email="u@example.com", password_hash=await auth_service.hash_password(_PASSWORD)))
         with pytest.raises(InvalidCredentialsError):
-            await user_account_service.delete_account(FakeSession(), FakeSession(), user, _PASSWORD, "not-the-email")
+            await user_account_service.delete_account(FakeSession(), user, _PASSWORD, "not-the-email")
         assert users.deleted == []
 
     @pytest.mark.asyncio
@@ -435,22 +439,21 @@ class TestDeleteAccount:
         invites = FakeInviteRepo(emails=["u@example.com"])
         monkeypatch.setattr(user_account_service, "invite_repository", invites)
         user = await users.create(None, User(name="S", email="u@example.com", password_hash=await auth_service.hash_password(_PASSWORD)))
-        request_session, admin_session = FakeSession(), FakeSession()
+        admin_session = FakeSession()
 
-        await user_account_service.delete_account(request_session, admin_session, user, _PASSWORD, "u@example.com")
+        await user_account_service.delete_account(admin_session, user, _PASSWORD, "u@example.com")
 
         assert user.id in users.deleted
         assert invites.deleted == ["u@example.com"]
         # The invite is keyed to the inviting admin, so it must be cleared on the privileged session
-        # (RLS hides it from the user's own session) — never the request session.
+        # (RLS hides it from the user's own session).
         assert invites.sessions == [admin_session]
 
     @pytest.mark.asyncio
     async def test_delete_collects_orphaned_groups_before_the_account_and_removes_them_after(self, wired, monkeypatch):
         # Ordering is the whole rule, in both directions. The READ has to precede the account delete:
         # afterwards the user's seats read user_id NULL and "was this the only account-holder" is
-        # unanswerable. The DELETE has to follow it, so that a failure there leaves unreachable rows
-        # (the state that existed before this cleanup) instead of destroying a live user's groups.
+        # unanswerable. The DELETE follows it, once nothing of the account is left in them.
         users, _tokens, _email = wired
         calls: list[str] = []
 
@@ -465,18 +468,18 @@ class TestDeleteAccount:
 
             # Every seat sits in one of the orphaned groups here, so the balance guard has nothing
             # left to check — which is the point: nobody is owed anything in a group nobody is left in.
-            async def list_active_members(self, session, user_id):
+            async def lock_members_of_user(self, session, user_id):
                 return [GroupMember(id=1, group_id=41, user_id=user_id, display_name="S")]
 
             async def delete_by_ids(self, session, group_ids):
                 calls.append(f"delete:{group_ids}")
                 self.sessions.append(session)
 
-            async def lock_many(self, session, group_ids):
+            async def lock_all_of_user(self, session, user_id):
                 return None
 
-            async def lock_members(self, session, member_ids, shared=False):
-                return []
+            async def lock_for_deletion(self, session, group_ids):
+                return None
 
         groups = FakeGroupRepo()
         monkeypatch.setattr(user_account_service, "group_repository", groups)
@@ -485,20 +488,60 @@ class TestDeleteAccount:
             def __init__(self, inner):
                 self._inner = inner
 
-            async def delete(self, session, user):
+            async def delete_by_id(self, session, user_id):
                 calls.append("delete-account")
-                await self._inner.delete(session, user)
+                await self._inner.delete_by_id(session, user_id)
 
         monkeypatch.setattr(user_account_service, "user_repository", RecordingUserRepo(users))
         user = User(id=7, name="S", email="u@example.com", password_hash=await auth_service.hash_password(_PASSWORD))
-        request_session, admin_session = FakeSession(), FakeSession()
+        admin_session = FakeSession()
 
-        await user_account_service.delete_account(request_session, admin_session, user, _PASSWORD, "u@example.com")
+        await user_account_service.delete_account(admin_session, user, _PASSWORD, "u@example.com")
 
-        assert calls == ["collect", "delete-account", "delete:[41, 42]"]
+        assert calls == ["collect", "collect", "delete-account", "delete:[41, 42]"]
         # A group is reachable only through membership, and the leaving user's seat may not even be
-        # active, so both halves run privileged.
-        assert groups.sessions == [admin_session, admin_session]
+        # active, so all of it runs privileged.
+        assert groups.sessions == [admin_session] * 3
+
+    # A deadlock is the one failure worth running again: the other side has finished by then. Anything else
+    # fails at once, and a deadlock that keeps coming back is let out after the third.
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("sqlstate", "failures", "runs", "deleted"),
+        [("40P01", 2, 3, True), ("40P01", 3, 3, False), ("23503", 1, 1, False)],
+    )
+    async def test_a_deletion_ended_by_a_deadlock_runs_again(self, wired, monkeypatch, sqlstate, failures, runs, deleted):
+        users, _tokens, _email = wired
+        user = await users.create(None, User(name="S", email="u@example.com", password_hash=await auth_service.hash_password(_PASSWORD)))
+        attempts, rollbacks = [], []
+
+        class DatabaseError(Exception):
+            pass
+
+        async def delete_by_id(_session, user_id):
+            attempts.append(user_id)
+            if len(attempts) <= failures:
+                error = DatabaseError()
+                error.sqlstate = sqlstate
+                raise DBAPIError("DELETE", {}, error)
+            users.deleted.append(user_id)
+
+        class Session(FakeSession):
+            async def rollback(self) -> None:
+                rollbacks.append(len(attempts))
+
+        monkeypatch.setattr(users, "delete_by_id", delete_by_id)
+        deletion = user_account_service.delete_account(Session(), user, _PASSWORD, "u@example.com")
+        if deleted:
+            await deletion
+        else:
+            with pytest.raises(DBAPIError):
+                await deletion
+
+        assert attempts == [user.id] * runs
+        # Every run but the last one that failed is undone before the next.
+        assert rollbacks == list(range(1, runs))
+        assert (users.deleted == [user.id]) is deleted
 
 
 # --- Data export (AUTH-6) ---

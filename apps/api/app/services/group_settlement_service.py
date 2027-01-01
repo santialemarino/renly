@@ -67,6 +67,7 @@ from app.repositories import (
     shared_expense_repository,
     shared_income_repository,
 )
+from app.repositories.utils import read_back
 from app.schemas.group_settlement import (
     GroupBalancesResponse,
     GroupCurrencyBalanceResponse,
@@ -264,7 +265,7 @@ async def record_settlement(
     settlement.created_by = user.id
     await _audit(session, group_id, user, AuditAction.created, settlement, members_by_id)
     # Read back before the commit: once it releases the locks, a waiting group deletion can take the row.
-    await session.refresh(settlement)
+    await read_back(session, settlement)
     await session.commit()
 
     recipients, variant = _settlement_audience(settlement, members_by_id, viewer)
@@ -439,10 +440,10 @@ async def record_waterfall(
     # the notification makes, and for the same reason: the rows are an accounting of which buckets one
     # payment cleared, so an entry per row would record three payments where one was made.
     await _audit(session, group_id, user, AuditAction.created, created[0], members_by_id, amount=amount, currency=currency)
-    # One refresh per row, for the `updated_at` the database set. Bounded by the number of currencies the
+    # One read back per row, for the `updated_at` the database set. Bounded by the number of currencies the
     # payer owes in, so at most the supported set.
     for settlement in created:
-        await session.refresh(settlement)
+        await read_back(session, settlement)
     await session.commit()
 
     # ONE notification for the whole waterfall, naming what was actually handed over — the `amount` the
@@ -505,7 +506,7 @@ async def record_write_off(
     )
     settlement.created_by = user.id
     await _audit(session, group_id, user, AuditAction.created, settlement, members_by_id)
-    await session.refresh(settlement)
+    await read_back(session, settlement)
     await session.commit()
 
     # The DEBTOR is told, and they are the only one who could not otherwise find out: only the creditor
@@ -531,7 +532,7 @@ async def confirm_settlement(session: AsyncSession, group_id: int, settlement_id
     settlement.confirmed_at = utcnow()
     await group_settlement_repository.save(session, settlement)
     await _audit(session, group_id, user, AuditAction.confirmed, settlement, members_by_id)
-    await session.refresh(settlement)
+    await read_back(session, settlement)
     await session.commit()
 
     # The PAYER is told their money was acknowledged, which closes the loop they opened by recording it.
@@ -556,7 +557,7 @@ async def unconfirm_settlement(session: AsyncSession, group_id: int, settlement_
     settlement.confirmed_at = None
     await group_settlement_repository.save(session, settlement)
     await _audit(session, group_id, user, AuditAction.unconfirmed, settlement, members_by_id)
-    await session.refresh(settlement)
+    await read_back(session, settlement)
     await session.commit()
     return _build_response(settlement, members_by_id, viewer.id)
 
@@ -618,7 +619,7 @@ async def set_leg(
         members_by_id,
         variant=_LEG_ATTACHED_VARIANT if account_id is not None else _LEG_CLEARED_VARIANT,
     )
-    await session.refresh(settlement)
+    await read_back(session, settlement)
     await session.commit()
     return _build_response(settlement, members_by_id, viewer.id)
 
@@ -921,6 +922,8 @@ async def _require_settlement(
     session: AsyncSession, group_id: int, settlement_id: int, user: User
 ) -> tuple[GroupSettlement, Group, dict[int, GroupMember], GroupMember]:
     group, viewer = await group_service.require_member(session, group_id, user)
+    # Held before the row below it that this writes (group_repository, "The row-lock order").
+    await group_repository.lock_against_deletion(session, [group_id])
     settlement = await group_settlement_repository.get_by_id(session, settlement_id, for_update=True)
     if settlement is None or settlement.group_id != group_id:
         raise NotFoundError("Settlement not found")

@@ -11,6 +11,7 @@
 from collections import defaultdict
 
 from sqlalchemy import delete as sa_delete
+from sqlalchemy import or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import func, select
 
@@ -70,29 +71,37 @@ async def delete(session: AsyncSession, group: Group) -> None:
 #   3. the SEAT   (`lock_members`)    — exclusive while a seat goes inactive or account-less, shared
 #      while a ledger write hands that seat units or a settlement, shared expense or income names it.
 #
-# No path takes the group and a pot together, so 1 and 2 never meet; what makes the order hold is how
-# the locks combine with the KEY SHARE locks Postgres takes implicitly, on the row a new row's foreign
-# key points at. The group's lock is FOR NO KEY UPDATE, which those do NOT wait for, so a ledger write
-# holding a pot and a seat can still insert its audit row naming the group while somebody holds the
-# group. The seat's exclusive lock is FOR UPDATE, which they DO wait for, so a settlement, a shared
-# expense or a shared income naming a seat that is going waits for it to go. Those take the seats they
-# name SHARED before they write and check again that each is active (group_service.lock_active_seats):
-# waiting at the insert alone would let the row land on the seat once it had gone. Before the seats they
-# take the group's row KEY SHARE (`lock_against_deletion`): deleting a group locks its row and then, by
-# the cascade, its seats, so a write holding seats and reaching for the group only at its insert would
-# deadlock with it. Removing a member takes the group THEN the seat. Account deletion takes the group of
-# EVERY active seat of the account (the groups that outlive it and the ones that go with it), then those
-# seats, and only then the user row, which its delete locks. That delete's cascade writes the same seats,
-# and the row of every group the account created (`created_by` SET NULL): without the groups first, a
-# removal, a settle-up or a group's deletion holding the group and waiting for the seat would deadlock
-# with it. Renaming the account into its seats takes the seats and then the user row
-# (user_repository.lock), and no group lock, because it writes no group's row and a seat's name decides
-# nothing from a balance.
+# What makes the order hold is how the locks combine with the KEY SHARE locks Postgres takes implicitly, on
+# the row a new row's foreign key points at. The group's lock is FOR NO KEY UPDATE, which those do NOT wait
+# for, so a ledger write holding a pot and a seat can still insert its audit row naming the group while
+# somebody holds the group. The seat's exclusive lock is FOR UPDATE, which they DO wait for, so a
+# settlement, a shared expense or a shared income naming a seat that is going waits for it to go. Those take
+# the seats they name SHARED before they write and check again that each is active
+# (group_service.lock_active_seats): waiting at the insert alone would let the row land on the seat once it
+# had gone.
 #
-# Two orders this does not cover, each ending in one rolled-back request. Two accounts deleted at once,
-# when one created a group it has since left and the other is still in it: the row policies hide that
-# group from the first, so it cannot be locked up front. And a group's deletion against an edit of one
-# of its seats or pots, which holds that row and reaches for the group at its audit insert.
+# ▸ Deleting a group. It locks the group's row and then, by the cascade, everything under it. So every write
+# that holds a row under a group (a pot, a seat, an invite, a settlement, the settings) before its audit
+# entry names the group takes the group's row KEY SHARE first (`lock_against_deletion`), whichever of the
+# three locks it takes after. pot_repository.lock does it for its callers; a write whose first act is an
+# insert naming the group gets it there. It waits for a deletion of the group and for nothing else.
+#
+# ▸ Removing a member takes the group THEN the seat.
+#
+# ▸ Renaming the account into its seats takes their groups against deletion, the seats, and then the user row
+# (user_repository.lock). It does not take the groups' own lock: it writes no group's row, and a seat's name
+# decides nothing from a balance.
+#
+# ▸ Deleting an account (user_account_service.delete_account) takes, on the privileged session: every group
+# the account holds or ever held a seat in or created, because the cascade writes all of them; then, for the
+# groups nobody else is left in, which go with it, their rows FOR UPDATE and their pots; then every seat of
+# the account; and only then the user row, which its delete locks. It is the one path that takes a group and
+# a pot together.
+#
+# One pair no order covers: an account deleted while it writes from another tab. Nearly every row names its
+# user, so the write holds some row and reaches for the user at its insert, while the cascade holds the user
+# and reaches for that row. Postgres ends one of the two: the deletion runs itself again, and a write that is
+# the one picked fails in an account that is about to be gone.
 #
 # Takes a row lock on the group for the rest of the transaction, so two writers cannot derive the same
 # balances and both act on them.
@@ -114,19 +123,31 @@ async def lock(session: AsyncSession, group_id: int) -> None:
     await session.execute(select(Group.id).where(Group.id == group_id).with_for_update(key_share=True))
 
 
-# The same lock on several groups, in id order so two callers take the ones they share in the same order.
-# For account deletion, the one path that needs more than one group.
-async def lock_many(session: AsyncSession, group_ids: list[int]) -> None:
+# The same lock on every group an account's deletion writes: each one it holds or ever held a seat in, and
+# each one it created (the cascade clears `created_by`). In id order, so two deletions take the groups they
+# share in the same order. Privileged session: the row policies hide a group the account has left.
+async def lock_all_of_user(session: AsyncSession, user_id: int) -> None:
+    seated = select(GroupMember.group_id).where(GroupMember.user_id == user_id)
+    await session.execute(
+        select(Group.id).where(or_(Group.created_by == user_id, Group.id.in_(seated))).order_by(Group.id).with_for_update(key_share=True)
+    )
+
+
+# Locks groups that are about to be deleted, FOR UPDATE as the DELETE itself would, before anything below
+# them: a writer that already holds one against deletion is waited for here, while it can still finish.
+async def lock_for_deletion(session: AsyncSession, group_ids: list[int]) -> None:
     if not group_ids:
         return
-    await session.execute(select(Group.id).where(Group.id.in_(group_ids)).order_by(Group.id).with_for_update(key_share=True))
+    await session.execute(select(Group.id).where(Group.id.in_(group_ids)).order_by(Group.id).with_for_update())
 
 
-# Holds the group's row against deletion alone, for the rest of the transaction: FOR KEY SHARE, the lock
-# the caller's own insert would take through its foreign key, only earlier. It waits for nothing but the
-# group's deletion, and in particular not for a holder of `lock` above.
-async def lock_against_deletion(session: AsyncSession, group_id: int) -> None:
-    await session.execute(select(Group.id).where(Group.id == group_id).with_for_update(read=True, key_share=True))
+# Holds groups' rows against deletion alone, for the rest of the transaction: FOR KEY SHARE, the lock the
+# caller's own insert would take through its foreign key, only earlier. It waits for nothing but a group's
+# deletion, and in particular not for a holder of `lock` above.
+async def lock_against_deletion(session: AsyncSession, group_ids: list[int]) -> None:
+    if not group_ids:
+        return
+    await session.execute(select(Group.id).where(Group.id.in_(group_ids)).order_by(Group.id).with_for_update(read=True, key_share=True))
 
 
 # Locks seats, in id order so two callers locking overlapping sets cannot deadlock against each other,
@@ -154,6 +175,15 @@ async def lock_members(session: AsyncSession, member_ids: list[int], *, shared: 
         .with_for_update(read=shared)
         .execution_options(populate_existing=True)
     )
+
+
+# Locks every seat an account holds or ever held, exclusively and in id order, and returns them as they stand
+# once locked. For account deletion, whose cascade takes the account off all of them, former seats included.
+async def lock_members_of_user(session: AsyncSession, user_id: int) -> list[GroupMember]:
+    result = await session.execute(
+        select(GroupMember).where(GroupMember.user_id == user_id).order_by(GroupMember.id).with_for_update().execution_options(populate_existing=True)
+    )
+    return list(result.scalars().all())
 
 
 # Ids of the groups that become unreachable once this user's account is gone: groups they hold a seat
@@ -290,8 +320,10 @@ class GroupRepository:
     list_visible = staticmethod(list_visible)
     lock = staticmethod(lock)
     lock_against_deletion = staticmethod(lock_against_deletion)
-    lock_many = staticmethod(lock_many)
+    lock_all_of_user = staticmethod(lock_all_of_user)
+    lock_for_deletion = staticmethod(lock_for_deletion)
     lock_members = staticmethod(lock_members)
+    lock_members_of_user = staticmethod(lock_members_of_user)
     save = staticmethod(save)
     save_member = staticmethod(save_member)
 

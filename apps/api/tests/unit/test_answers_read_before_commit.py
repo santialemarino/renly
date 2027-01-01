@@ -26,8 +26,6 @@ _ALLOWED = {
     "invite_service.resend_invite",
     "pot_ownership_service.confirm_event",
     "pot_ownership_service.unconfirm_event",
-    # Deletes in several steps, each committed, and answers with nothing.
-    "user_account_service.delete_account",
 }
 
 Key = tuple[str, str]

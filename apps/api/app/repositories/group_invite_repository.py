@@ -54,6 +54,13 @@ async def get_by_hash(session: AsyncSession, token_hash: str, *, for_update: boo
     return result.scalar_one_or_none()
 
 
+# The group an invite is for, or None when no invite matches: what the claim path holds before it locks the
+# invite itself.
+async def get_group_id_by_hash(session: AsyncSession, token_hash: str) -> int | None:
+    result = await session.execute(select(GroupInvite.group_id).where(GroupInvite.token_hash == token_hash))
+    return result.scalar_one_or_none()
+
+
 # Persists a new invite and flushes to get the id.
 async def create(session: AsyncSession, invite: GroupInvite) -> GroupInvite:
     session.add(invite)
@@ -77,6 +84,7 @@ class GroupInviteRepository:
     create = staticmethod(create)
     delete_by_member = staticmethod(delete_by_member)
     get_by_hash = staticmethod(get_by_hash)
+    get_group_id_by_hash = staticmethod(get_group_id_by_hash)
     get_by_member = staticmethod(get_by_member)
     list_by_group = staticmethod(list_by_group)
     list_by_groups = staticmethod(list_by_groups)

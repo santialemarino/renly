@@ -59,6 +59,7 @@ from app.repositories import (
     pot_repository,
     shared_income_repository,
 )
+from app.repositories.utils import read_back
 from app.schemas.shared_income import SharedIncomeListResponse, SharedIncomeResponse, SharedIncomeSplitInput, SharedIncomeSplitResponse
 from app.services import exchange_rate_service, group_service, notification_service, pot_ownership_service, shared_audit_service
 from app.utils.metrics import RateLookup, convert_optional
@@ -292,7 +293,7 @@ async def create_income(
     await _audit(session, group_id, user, AuditAction.created, income)
     recipients = await group_service.list_notifiable_user_ids(session, group_id, exclude_user_id=user.id)
     # Read back before the commit: once it releases the locks, a waiting group deletion can take the row.
-    await session.refresh(income)
+    await read_back(session, income)
     await session.commit()
 
     # The TOTAL received, in its own currency — the expense mirror, and for the same reason: one payload
@@ -374,7 +375,7 @@ async def update_income(
     await session.flush()
     written = await _write_splits(session, income, shares, landing.received_by)
     await _audit(session, group_id, user, AuditAction.updated, income)
-    await session.refresh(income)
+    await read_back(session, income)
     await session.commit()
     return _build_response(
         income,
