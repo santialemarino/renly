@@ -45,6 +45,7 @@ from app.services import (
     pot_service,
     shared_expense_service,
     shared_income_service,
+    user_account_service,
 )
 
 APP_URL = os.getenv("RLS_TEST_DATABASE_URL")
@@ -780,3 +781,102 @@ class TestTheGroupIsDeletedRightAfterAWriteCommits:
         assert rows
         # The trigger sets `updated_at`, so matching it proves the answer was read back from the database.
         assert [row.updated_at for row in rows] == [saved[row.id] for row in rows]
+
+
+# The group writes that take the group's row and then the deleted account's seat, made by the owner.
+async def _remove_the_leaver(seeded, s, admin_session, user):
+    await group_service.remove_member(s, admin_session, seeded["group"], seeded["seats"]["admin"], user)
+
+
+async def _pay_the_leaver(seeded, s, admin_session, user):
+    seats = seeded["seats"]
+    await group_settlement_service.record_waterfall(
+        s, seeded["group"], user, from_member_id=seats["owner"], to_member_id=seats["admin"], **_FIVE_DOLLARS
+    )
+
+
+async def _delete_the_group(seeded, s, admin_session, user):
+    await group_service.delete_group(s, seeded["group"], user)
+
+
+class TestTheGroupsCreatorDeletesTheirAccount:
+    # Deleting an account writes the row of every group it created, and holds its seats while it does. Every
+    # other writer takes the group first and the seat second, so the deletion has to as well.
+
+    @staticmethod
+    async def _prepare(seeded, monkeypatch) -> None:
+        async def correct(*_args) -> bool:
+            return True
+
+        monkeypatch.setattr(user_account_service.auth_service, "verify_password", correct)
+        async with seeded["admin"]() as s:
+            await s.execute(text("UPDATE group_members SET role = 'admin' WHERE id = :m"), {"m": seeded["seats"]["owner"]})
+            await s.commit()
+
+    @staticmethod
+    async def _delete_account(seeded) -> None:
+        async with seeded["app"]() as s, seeded["admin"]() as admin_session:
+            set_session_user(s, seeded["users"]["admin"])
+            s.info["deleting"] = True
+            user = await s.get(User, seeded["users"]["admin"])
+            await user_account_service.delete_account(s, admin_session, user, "password", _EMAILS["admin"])
+
+    @staticmethod
+    async def _write(seeded, write) -> None:
+        async with seeded["app"]() as s, seeded["admin"]() as admin_session:
+            set_session_user(s, seeded["users"]["owner"])
+            await write(seeded, s, admin_session, _user(seeded, "owner"))
+
+    # Makes one side stop right after it takes a lock, until `resume` is set.
+    @staticmethod
+    def _pause_after(monkeypatch, lock_name: str, *, deleting: bool) -> tuple[asyncio.Event, asyncio.Event]:
+        holding, resume = asyncio.Event(), asyncio.Event()
+        lock = getattr(group_repository, lock_name)
+
+        async def lock_then_pause(session, *args, **kwargs):
+            await lock(session, *args, **kwargs)
+            if session.info.get("deleting", False) is deleting:
+                holding.set()
+                await resume.wait()
+
+        monkeypatch.setattr(group_repository, lock_name, lock_then_pause)
+        return holding, resume
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("write", [_remove_the_leaver, _pay_the_leaver, _delete_the_group])
+    async def test_a_write_arriving_during_the_deletion_waits_and_both_finish(self, seeded, monkeypatch, write):
+        await self._prepare(seeded, monkeypatch)
+        holding, resume = self._pause_after(monkeypatch, "lock_members", deleting=True)
+        deleting = asyncio.create_task(self._delete_account(seeded))
+        await asyncio.wait_for(holding.wait(), timeout=10)
+        writing = asyncio.create_task(self._write(seeded, write))
+        await asyncio.sleep(0.5)
+        assert not writing.done(), "the write did not wait for the deletion"
+        resume.set()
+        outcomes = await asyncio.wait_for(asyncio.gather(deleting, writing, return_exceptions=True), timeout=15)
+
+        assert outcomes == [None, None]
+        async with seeded["admin"]() as s:
+            assert await _scalar(s, "SELECT count(*) FROM users WHERE id = :u", u=seeded["users"]["admin"]) == 0
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("write", "refusal"),
+        # A removal leaves the deletion nothing to object to; a payment leaves the account owing it.
+        [(_remove_the_leaver, None), (_pay_the_leaver, GroupBalanceOutstandingError)],
+    )
+    async def test_a_deletion_arriving_during_a_write_waits_and_sees_what_it_did(self, seeded, monkeypatch, write, refusal):
+        await self._prepare(seeded, monkeypatch)
+        holding, resume = self._pause_after(monkeypatch, "lock", deleting=False)
+        writing = asyncio.create_task(self._write(seeded, write))
+        await asyncio.wait_for(holding.wait(), timeout=10)
+        deleting = asyncio.create_task(self._delete_account(seeded))
+        await asyncio.sleep(0.5)
+        assert not deleting.done(), "the deletion did not wait for the write"
+        resume.set()
+        written, deleted = await asyncio.wait_for(asyncio.gather(writing, deleting, return_exceptions=True), timeout=15)
+
+        assert written is None, written
+        assert deleted is None if refusal is None else isinstance(deleted, refusal), deleted
+        async with seeded["admin"]() as s:
+            assert await _scalar(s, "SELECT count(*) FROM users WHERE id = :u", u=seeded["users"]["admin"]) == (refusal is not None)

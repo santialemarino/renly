@@ -80,12 +80,14 @@ async def delete(session: AsyncSession, group: Group) -> None:
 # waiting at the insert alone would let the row land on the seat once it had gone. Before the seats they
 # take the group's row KEY SHARE (`lock_against_deletion`): deleting a group locks its row and then, by
 # the cascade, its seats, so a write holding seats and reaching for the group only at its insert would
-# deadlock with it. Removing a member takes the group THEN the seat. Account deletion takes EVERY active
-# seat of the account (in the groups that outlive it and the ones that go with it) and only then the
-# user row, which its delete locks and whose cascade writes those same seats; it takes no group lock,
-# deciding nothing from a group's balances under one. Renaming the account into its seats takes the same
-# two in the same order, the seats and then the user row (user_repository.lock), and no group lock
-# either, because a seat's name decides nothing from a balance and moves no money.
+# deadlock with it. Removing a member takes the group THEN the seat. Account deletion takes the group of
+# EVERY active seat of the account (the groups that outlive it and the ones that go with it), then those
+# seats, and only then the user row, which its delete locks. That delete's cascade writes the same seats,
+# and the row of every group the account created (`created_by` SET NULL): without the groups first, a
+# removal, a settle-up or a group's deletion holding the group and waiting for the seat would deadlock
+# with it. Renaming the account into its seats takes the seats and then the user row
+# (user_repository.lock), and no group lock, because it writes no group's row and a seat's name decides
+# nothing from a balance.
 #
 # Takes a row lock on the group for the rest of the transaction, so two writers cannot derive the same
 # balances and both act on them.
@@ -105,6 +107,14 @@ async def delete(session: AsyncSession, group: Group) -> None:
 # member may take it.
 async def lock(session: AsyncSession, group_id: int) -> None:
     await session.execute(select(Group.id).where(Group.id == group_id).with_for_update(key_share=True))
+
+
+# The same lock on several groups, in id order so two callers cannot deadlock against each other. For
+# account deletion, the one path that needs more than one group.
+async def lock_many(session: AsyncSession, group_ids: list[int]) -> None:
+    if not group_ids:
+        return
+    await session.execute(select(Group.id).where(Group.id.in_(group_ids)).order_by(Group.id).with_for_update(key_share=True))
 
 
 # Holds the group's row against deletion alone, for the rest of the transaction: FOR KEY SHARE, the lock
@@ -275,6 +285,7 @@ class GroupRepository:
     list_visible = staticmethod(list_visible)
     lock = staticmethod(lock)
     lock_against_deletion = staticmethod(lock_against_deletion)
+    lock_many = staticmethod(lock_many)
     lock_members = staticmethod(lock_members)
     save = staticmethod(save)
     save_member = staticmethod(save_member)
