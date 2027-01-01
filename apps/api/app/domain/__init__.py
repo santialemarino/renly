@@ -187,7 +187,7 @@ from app.domain.shared_flow import (
     minimise_transfers,
     plan_waterfall,
 )
-from app.domain.task_repeat import RepeatChoice, next_repeat_day, repeat_choice_of
+from app.domain.task_repeat import RepeatChoice, next_repeat_day, repeat_choice_of, same_pattern
 
 __all__ = [
     "AccountCardExclusivityError",
@@ -369,6 +369,7 @@ __all__ = [
     "reconciliation_refusal",
     "repeat_choice_of",
     "replay_units",
+    "same_pattern",
     "series_interval",
     "share_values",
     "spread_remainder",

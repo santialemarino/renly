@@ -1587,13 +1587,13 @@ class SharedSplitTotalError(DomainError):
         return {"stated": str(self.stated), "expected": str(self.expected)}
 
 
-# A repeating task would end before the first of its times. Mapped to 422.
+# A repeating task would end before the time it is on, by its day or by its number. Mapped to 422.
 class TaskRepeatEndsBeforeStartError(DomainError):
     code = "task_repeat_ends_before_start"
     status_code = 422
 
     def __init__(self) -> None:
-        self.message = "The day it stops repeating cannot be before the day of the task."
+        self.message = "A task cannot stop repeating before the time it is on."
         super().__init__(self.message)
 
 

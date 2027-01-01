@@ -1,6 +1,8 @@
 import calendar
+import json
 import random
 from datetime import date, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -9,8 +11,10 @@ from app.models.task import TaskRepeatFrom, TaskRepeatMonthBy, TaskRepeatUnit
 
 # Which day comes after each time of a repeating task. The expected days are read off a calendar (6 July 2026
 # is a Monday), and a second, slow implementation that walks one day at a time checks thousands more.
-
-_MON = date(2026, 7, 6)
+#
+# The cases are in one file because the web works the next day out too, before a task is saved:
+# `task-repeat.cross-app.test.ts` there reads the same list.
+_CASES = json.loads((Path(__file__).parent / "fixtures" / "task_repeat_days.json").read_text())
 
 
 # A choice, complete for its unit unless told otherwise.
@@ -37,162 +41,29 @@ def _next(choice: RepeatChoice, anchor: date, repeat_on: date | None = None, tod
     return next_repeat_day(choice, anchor=anchor, remaining=remaining, repeat_on=repeat_on, today=today or repeat_on)
 
 
-class TestEverySoManyDays:
-    @pytest.mark.parametrize(
-        ("every", "repeat_on", "today", "expected"),
-        [
-            (1, date(2026, 7, 6), date(2026, 7, 6), date(2026, 7, 7)),
-            (3, date(2026, 7, 6), date(2026, 7, 6), date(2026, 7, 9)),
-            (3, date(2026, 7, 6), date(2026, 7, 13), date(2026, 7, 15)),
-            (3, date(2026, 7, 6), date(2026, 7, 12), date(2026, 7, 15)),
-            (3, date(2026, 7, 9), date(2026, 7, 7), date(2026, 7, 12)),
-            (3, date(2026, 7, 9), date(2026, 7, 10), date(2026, 7, 12)),
-            (999, date(2026, 7, 6), date(2026, 7, 6), date(2029, 3, 31)),
-        ],
-        ids=["daily", "every 3", "a week late", "late, on a day of the pattern", "done early", "a day late", "the longest step"],
-    )
-    def test_next(self, every, repeat_on, today, expected):
-        assert _next(_choice("day", every), _MON, repeat_on, today) == expected
+# The rule of a case as the API takes it, read into a choice. A weekly or monthly one names all its parts.
+def _case_choice(rule: dict) -> RepeatChoice:
+    fields = {name: value for name, value in rule.items() if name not in ("every", "unit", "from")}
+    if "weekdays" in fields:
+        fields["weekdays"] = tuple(fields["weekdays"])
+    if "until" in fields:
+        fields["until"] = date.fromisoformat(fields["until"])
+    return _choice(rule["unit"], rule["every"], counted_from=rule["from"], **fields)
 
 
-class TestWeekdays:
-    @pytest.mark.parametrize(
-        ("every", "weekdays", "anchor", "repeat_on", "today", "expected"),
-        [
-            (1, (1, 3, 5), _MON, date(2026, 7, 6), None, date(2026, 7, 8)),
-            (1, (1, 3, 5), _MON, date(2026, 7, 10), None, date(2026, 7, 13)),
-            (1, (1, 2, 3, 4, 5), _MON, date(2026, 7, 10), date(2026, 7, 11), date(2026, 7, 13)),
-            (1, (1,), date(2026, 7, 7), date(2026, 7, 7), None, date(2026, 7, 13)),
-            # The rule lands on the weeks of 6 July, 20 July and 3 August, whichever weekday it starts on.
-            (2, (1, 4), date(2026, 7, 8), date(2026, 7, 8), None, date(2026, 7, 9)),
-            (2, (1, 4), date(2026, 7, 8), date(2026, 7, 9), None, date(2026, 7, 20)),
-            (2, (1, 4), date(2026, 7, 8), date(2026, 7, 9), date(2026, 7, 14), date(2026, 7, 20)),
-            (2, (1, 4), date(2026, 7, 8), date(2026, 7, 9), date(2026, 7, 23), date(2026, 8, 3)),
-            # Sunday closes its week: the next one is two weeks on, not the day after tomorrow's Monday.
-            (2, (7,), date(2026, 7, 12), date(2026, 7, 12), None, date(2026, 7, 26)),
-            (1, (1,), date(2026, 7, 13), date(2026, 7, 13), date(2026, 7, 10), date(2026, 7, 20)),
-            (1, (1,), _MON, date(2026, 7, 13), date(2026, 7, 10), date(2026, 7, 20)),
-            (1, (1,), _MON, date(2026, 7, 13), date(2026, 7, 15), date(2026, 7, 20)),
-        ],
-        ids=[
-            "later this week",
-            "over the weekend",
-            "weekdays, done on a Saturday",
-            "first day not one of them",
-            "every 2, same week",
-            "every 2, skips a week",
-            "every 2, late in the week between",
-            "every 2, late past a whole cycle",
-            "every 2, Sundays",
-            "the first time, done the Friday before",
-            "a later one, done the Friday before",
-            "done the Wednesday after",
-        ],
-    )
-    def test_next(self, every, weekdays, anchor, repeat_on, today, expected):
-        assert _next(_choice("week", every, weekdays=weekdays), anchor, repeat_on, today) == expected
+@pytest.mark.parametrize("case", _CASES, ids=lambda case: case["name"])
+def test_the_next_day_of_every_shared_case(case):
+    anchor, stands_on, today = (date.fromisoformat(case[name]) for name in ("anchor_on", "stands_on", "today"))
+    day = _next(_case_choice(case["rule"]), anchor, stands_on, today, case.get("remaining"))
+    assert (day and day.isoformat()) == case["next_on"]
 
 
-class TestMonths:
-    def test_a_month_end_never_drifts(self):
-        days, day = [], date(2026, 1, 31)
-        for _ in range(5):
-            day = _next(_choice("month"), date(2026, 1, 31), day)
-            days.append(day)
-        assert days == [date(2026, 2, 28), date(2026, 3, 31), date(2026, 4, 30), date(2026, 5, 31), date(2026, 6, 30)]
-
-    @pytest.mark.parametrize(
-        ("every", "anchor", "repeat_on", "today", "expected"),
-        [
-            (1, date(2026, 1, 31), date(2028, 1, 31), None, date(2028, 2, 29)),
-            (3, date(2026, 11, 30), date(2026, 11, 30), None, date(2027, 2, 28)),
-            (3, date(2026, 11, 30), date(2027, 2, 28), None, date(2027, 5, 30)),
-            (3, date(2026, 11, 30), date(2026, 11, 30), date(2027, 3, 1), date(2027, 5, 30)),
-            (1, date(2026, 7, 15), date(2026, 7, 15), date(2026, 8, 14), date(2026, 8, 15)),
-            (1, date(2026, 7, 15), date(2026, 7, 15), date(2026, 8, 15), date(2026, 9, 15)),
-        ],
-        ids=["29 February", "every 3, into February", "every 3, out of it", "every 3, late", "the day before", "late, on the day itself"],
-    )
-    def test_by_day_number(self, every, anchor, repeat_on, today, expected):
-        assert _next(_choice("month", every), anchor, repeat_on, today) == expected
-
-    @pytest.mark.parametrize(
-        ("every", "anchor", "repeat_on", "expected"),
-        [
-            (1, _MON, _MON, date(2026, 8, 3)),
-            (1, _MON, date(2026, 8, 3), date(2026, 9, 7)),
-            (1, date(2026, 7, 23), date(2026, 7, 23), date(2026, 8, 27)),
-            # The fourth Thursday stays the fourth in October 2026, which has five.
-            (1, date(2026, 7, 23), date(2026, 9, 24), date(2026, 10, 22)),
-            (1, date(2026, 7, 31), date(2026, 7, 31), date(2026, 8, 28)),
-            (1, date(2026, 7, 31), date(2026, 8, 28), date(2026, 9, 25)),
-            (1, date(2026, 7, 31), date(2026, 9, 25), date(2026, 10, 30)),
-            (2, _MON, _MON, date(2026, 9, 7)),
-        ],
-        ids=[
-            "first Monday",
-            "and again",
-            "fourth Thursday",
-            "fourth of five",
-            "fifth Friday is the last",
-            "still the last",
-            "a fifth again",
-            "every 2",
-        ],
-    )
-    def test_by_weekday(self, every, anchor, repeat_on, expected):
-        assert _next(_choice("month", every, month_by="weekday"), anchor, repeat_on) == expected
-
-
-class TestYears:
-    @pytest.mark.parametrize(
-        ("every", "anchor", "repeat_on", "today", "expected"),
-        [
-            (1, _MON, _MON, None, date(2027, 7, 6)),
-            (2, _MON, _MON, date(2027, 7, 6), date(2028, 7, 6)),
-            (1, date(2028, 2, 29), date(2028, 2, 29), None, date(2029, 2, 28)),
-            (1, date(2028, 2, 29), date(2031, 2, 28), None, date(2032, 2, 29)),
-        ],
-        ids=["yearly", "every 2, a year late", "29 February in a common year", "and back in a leap one"],
-    )
-    def test_next(self, every, anchor, repeat_on, today, expected):
-        assert _next(_choice("year", every), anchor, repeat_on, today) == expected
-
-
-class TestCountedFromTheDayItWasDone:
-    @pytest.mark.parametrize(
-        ("unit", "every", "today", "expected"),
-        [
-            ("day", 10, date(2026, 7, 25), date(2026, 8, 4)),
-            ("week", 3, date(2026, 7, 22), date(2026, 8, 12)),
-            ("week", 1, date(2026, 7, 6), date(2026, 7, 13)),
-            ("month", 1, date(2027, 1, 31), date(2027, 2, 28)),
-            ("year", 1, date(2028, 2, 29), date(2029, 2, 28)),
-        ],
-        ids=["days", "weeks", "done early", "months", "years"],
-    )
-    def test_neither_the_plan_nor_the_first_day_counts(self, unit, every, today, expected):
-        choice = _choice(unit, every, counted_from="done")
-        assert _next(choice, date(2026, 7, 1), date(2026, 7, 20), today) == expected
-
-
-class TestTheEnd:
-    @pytest.mark.parametrize("counted_from", ["due", "done"])
-    @pytest.mark.parametrize(("today", "expected"), [(date(2026, 7, 7), date(2026, 7, 8)), (date(2026, 7, 8), None), (date(2026, 9, 1), None)])
-    def test_the_last_day_is_included(self, counted_from, today, expected):
-        choice = _choice("day", until=date(2026, 7, 8), counted_from=counted_from)
-        assert _next(choice, _MON, date(2026, 7, 7), today) == expected
-
-    @pytest.mark.parametrize("counted_from", ["due", "done"])
-    @pytest.mark.parametrize(("remaining", "expected"), [(3, date(2026, 7, 7)), (2, date(2026, 7, 7)), (1, None)])
-    def test_the_last_of_so_many_times(self, counted_from, remaining, expected):
-        assert _next(_choice("day", times=3, counted_from=counted_from), _MON, remaining=remaining) == expected
-
-    @pytest.mark.parametrize("counted_from", ["due", "done"])
-    @pytest.mark.parametrize("unit", ["day", "week", "month", "year"])
-    def test_there_is_no_day_past_the_last_a_date_can_hold(self, unit, counted_from):
-        weekdays = (1,) if unit == "week" and counted_from == "due" else None
-        assert _next(_choice(unit, 999, weekdays=weekdays, counted_from=counted_from), date(9999, 12, 31)) is None
+# A list that lost a kind of rule would leave it unchecked on both sides.
+def test_the_shared_cases_cover_every_kind_of_rule():
+    kinds = {(case["rule"]["unit"], case["rule"].get("month_by"), case["rule"]["from"]) for case in _CASES}
+    planned = {("day", None), ("week", None), ("month", "day"), ("month", "weekday"), ("year", None)}
+    assert kinds == {(*kind, "due") for kind in planned} | {(*kind, "done") for kind in planned if kind[1] != "weekday"}
+    assert {"until", "times"} <= {name for case in _CASES for name in case["rule"]}
 
 
 # Whether a day belongs to the pattern, asked of that day alone.
