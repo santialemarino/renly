@@ -185,6 +185,17 @@ test.describe('with Your day', () => {
     await setModules(['money', 'day']);
   });
 
+  // The API answers one account 100 requests a minute on `/notes`, reads and writes together, and a fast
+  // machine gets through several tests in one. One test may use up to 40, so it starts on a
+  // new minute when fewer are left.
+  test.beforeEach(async () => {
+    const headers = (await api.get('/notes')).headers();
+    if (Number(headers['x-ratelimit-remaining']) > 40) return;
+    const reset = Number(headers['x-ratelimit-reset']) * 1000;
+    test.setTimeout(test.info().timeout + 60_000);
+    await new Promise((done) => setTimeout(done, Math.max(0, reset - Date.now()) + 1000));
+  });
+
   test.afterEach(removeSeeded);
 
   test.afterAll(async () => {
@@ -619,16 +630,6 @@ test.describe('with Your day', () => {
       await button.click();
       await expect(body(page)).toBeFocused();
     }
-
-    // The API takes 100 reads and saves of notes a minute from one person, and a fast machine gets through
-    // the tests above and these within one. So these start on a new minute when little of it is left.
-    test.beforeAll(async () => {
-      test.setTimeout(90_000);
-      const headers = (await api.get('/notes')).headers();
-      if (Number(headers['x-ratelimit-remaining']) > 60) return;
-      const reset = Number(headers['x-ratelimit-reset']) * 1000;
-      await new Promise((done) => setTimeout(done, Math.max(0, reset - Date.now()) + 1_000));
-    });
 
     test.afterEach(async () => {
       for (const marker of marked.splice(0)) {
