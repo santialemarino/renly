@@ -131,8 +131,6 @@ export function TaskDialog({
     }
     toast.error(task && result === 'gone' ? t('edit.gone') : t(`${mode}.error`));
     onOpenChange(true);
-    // Save lost focus while it was disabled.
-    if (document.activeElement === document.body) form.setFocus('title');
   }
 
   const formId = `task-form-${task?.id ?? 'new'}`;
@@ -170,7 +168,7 @@ export function TaskDialog({
             >
               {t('form.cancel')}
             </Button>
-            <Button brand type="submit" form={formId} disabled={saving} data-testid="task-save">
+            <Button brand type="submit" form={formId} pending={saving} data-testid="task-save">
               {saving ? t('form.cta.loading') : t('form.cta.label')}
             </Button>
           </DialogFooter>

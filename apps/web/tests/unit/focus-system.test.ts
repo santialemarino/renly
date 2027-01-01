@@ -156,7 +156,7 @@ describe('the focus line is solid and thin', () => {
  * submits leaves the keyboard nowhere when the save is refused. It says `pending` instead (the shared
  * Button), and `disabled` stays for what can't be pressed yet.
  */
-describe('a button waiting on its own form keeps the focus', () => {
+describe('a button waiting on its own press keeps the focus', () => {
   const buttons = APP.filter(([path]) => path.endsWith('.tsx')).flatMap(([path, source]) =>
     openingTags(source, /<Button\b/g).map((tag) => [path, tag] as const),
   );
@@ -167,11 +167,27 @@ describe('a button waiting on its own form keeps the focus', () => {
     ).toBeGreaterThanOrEqual(35);
   });
 
-  it('never disables one while its form submits', () => {
-    const offenders = buttons
-      .filter(([, tag]) => /\bdisabled=\{[^}]*\bisSubmitting\b/.test(tag))
+  // What a button is called while its own press runs, under the names the app gives it.
+  const BUSY =
+    /(?<![-\w])disabled=\{[^}]*\b(?:isSubmitting|saving|loading|deleting|archiving|creating|confirming|updating|busy|pending|isPending)\b/;
+  // Buttons that may turn `disabled` while they wait, by file and the word they wait on.
+  const ELSEWHERE: Record<string, string> = {
+    'quick-save.tsx': 'puts the focus back in the text itself',
+    'quick-add-trigger.tsx': 'opens a form, which takes the focus',
+  };
+  const busy = buttons.filter(([, tag]) => BUSY.test(tag));
+
+  it('never disables one while its own press runs', () => {
+    const offenders = busy
+      .filter(([path]) => !((path.split(sep).pop() ?? '') in ELSEWHERE))
       .map(([path, tag]) => `${path}: ${tag}`);
     expect(offenders).toEqual([]);
+  });
+
+  it('keeps every exemption pointing at a real button', () => {
+    const files = busy.map(([path]) => path.split(sep).pop());
+    expect(Object.keys(ELSEWHERE).filter((file) => !files.includes(file))).toEqual([]);
+    expect(files).toHaveLength(Object.keys(ELSEWHERE).length);
   });
 });
 

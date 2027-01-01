@@ -65,7 +65,7 @@ export function InvestmentArchiveFormDialog({
           </Button>
           <Button
             onClick={handleArchive}
-            disabled={archiving}
+            pending={archiving}
             variant="destructive"
             className="whitespace-nowrap"
           >

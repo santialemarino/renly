@@ -147,10 +147,15 @@ export function RestoreSection() {
             )}
 
             <div className="flex items-center justify-end gap-x-3">
-              <Button variant="outline" onClick={reset} disabled={confirming}>
+              <Button variant="outline" onClick={reset} pending={confirming}>
                 {t('restore.back')}
               </Button>
-              <Button brand onClick={handleConfirm} disabled={totalToRestore === 0 || confirming}>
+              <Button
+                brand
+                onClick={handleConfirm}
+                pending={confirming}
+                disabled={totalToRestore === 0}
+              >
                 {confirming
                   ? t('restore.restoring')
                   : t('restore.confirm', { count: totalToRestore })}

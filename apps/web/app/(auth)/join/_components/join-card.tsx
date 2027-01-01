@@ -101,7 +101,7 @@ export function JoinCard({ token, preview, isLoggedIn, signupMode }: JoinCardPro
               {failure && <StyledHint variant="error">{failure}</StyledHint>}
 
               {isLoggedIn ? (
-                <Button brand size="lg" onClick={handleAccept} disabled={isPending}>
+                <Button brand size="lg" onClick={handleAccept} pending={isPending}>
                   {isPending ? t('cta.loading') : t('cta.label')}
                 </Button>
               ) : (

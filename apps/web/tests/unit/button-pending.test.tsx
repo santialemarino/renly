@@ -29,11 +29,17 @@ vi.mock('../../../../packages/ui/node_modules/@radix-ui/react-dialog', async () 
     Description: part,
     Trigger: () => null,
     Close: () => null,
-    Content: ({ children, onClickCapture, onSubmitCapture }: ComponentProps<'div'>) => (
+    Content: ({
+      children,
+      onClickCapture,
+      onSubmitCapture,
+      onKeyDownCapture,
+    }: ComponentProps<'div'>) => (
       <div
         data-state={useContext(Open) ? 'open' : 'closed'}
         onClickCapture={onClickCapture}
         onSubmitCapture={onSubmitCapture}
+        onKeyDownCapture={onKeyDownCapture}
       >
         {children}
       </div>
@@ -123,6 +129,27 @@ describe('a pending button', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  it('calls no handler of the link it renders as', () => {
+    const onClick = vi.fn();
+    const link = (pending: boolean) => (
+      <Button asChild pending={pending}>
+        <a href="#next" onClick={onClick}>
+          Save
+        </a>
+      </Button>
+    );
+    const { rerender } = render(link(true));
+    const element = screen.getByText('Save');
+    expect(element).toHaveAttribute('aria-busy', 'true');
+    expect(fireEvent.click(element)).toBe(false);
+    expect(onClick).not.toHaveBeenCalled();
+
+    rerender(link(false));
+    expect(element).not.toHaveAttribute('aria-busy');
+    fireEvent.click(element);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
   it('looks like a disabled one', () => {
     render(<Button pending>Save</Button>);
     expect(button()).toHaveClass('pointer-events-none', 'opacity-50');
@@ -157,5 +184,49 @@ describe('a dialog fading out', () => {
     rerender(content(true));
     await act(async () => button().click());
     expect(save).toHaveBeenCalledTimes(2);
+  });
+  it('still calls a caller’s own handlers, while it is open', () => {
+    const onClickCapture = vi.fn();
+    const onSubmitCapture = vi.fn((event: React.FormEvent) => event.preventDefault());
+    const content = (open: boolean) => (
+      <Dialog open={open}>
+        <DialogContent
+          aria-describedby={undefined}
+          onClickCapture={onClickCapture}
+          onSubmitCapture={onSubmitCapture}
+        >
+          <DialogTitle>New expense</DialogTitle>
+          <form aria-label="form">
+            <button type="button">Press</button>
+          </form>
+        </DialogContent>
+      </Dialog>
+    );
+    const { rerender } = render(content(true));
+    fireEvent.click(screen.getByText('Press'));
+    fireEvent.submit(screen.getByLabelText('form'));
+    rerender(content(false));
+    fireEvent.click(screen.getByText('Press'));
+    fireEvent.submit(screen.getByLabelText('form'));
+    expect(onClickCapture).toHaveBeenCalledOnce();
+    expect(onSubmitCapture).toHaveBeenCalledOnce();
+  });
+});
+
+describe('an Enter held down since before a dialog opened', () => {
+  it('presses nothing in it, and still types in a text', () => {
+    render(
+      <Dialog open>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Delete it?</DialogTitle>
+          <textarea aria-label="text" />
+          <Button>Keep</Button>
+        </DialogContent>
+      </Dialog>,
+    );
+    const held = { key: 'Enter', repeat: true };
+    expect(fireEvent.keyDown(screen.getByText('Keep'), held)).toBe(false);
+    expect(fireEvent.keyDown(screen.getByText('Keep'), { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(screen.getByLabelText('text'), held)).toBe(true);
   });
 });

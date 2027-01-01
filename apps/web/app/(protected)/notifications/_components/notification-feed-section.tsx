@@ -104,7 +104,7 @@ export function NotificationFeedSection({ feed, page }: NotificationFeedSectionP
             variant="outline"
             size="sm"
             onClick={handleMarkAll}
-            disabled={saving || isRefreshing}
+            pending={saving || isRefreshing}
           >
             {t('feed.markAll')}
           </Button>

@@ -52,12 +52,25 @@ function ignoreWhileClosing(event: React.SyntheticEvent<HTMLDivElement>) {
   event.stopPropagation();
 }
 
+/*
+ * An Enter still held down from before the dialog opened belongs to the press that opened it, and would
+ * answer the dialog before it is read. A text field keeps its repeats.
+ */
+function ignoreHeldEnter(event: React.KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== 'Enter' || !event.repeat || !(event.target instanceof Element)) return;
+  if (event.currentTarget.contains(event.target) && event.target.closest('button, a'))
+    event.preventDefault();
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
   closeOnClickOutside = true,
   onCloseAutoFocus,
+  onClickCapture,
+  onSubmitCapture,
+  onKeyDownCapture,
   ref,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
@@ -98,8 +111,18 @@ function DialogContent({
           }
           props.onInteractOutside?.(e);
         }}
-        onClickCapture={ignoreWhileClosing}
-        onSubmitCapture={ignoreWhileClosing}
+        onClickCapture={(event) => {
+          ignoreWhileClosing(event);
+          if (!event.isPropagationStopped()) onClickCapture?.(event);
+        }}
+        onSubmitCapture={(event) => {
+          ignoreWhileClosing(event);
+          if (!event.isPropagationStopped()) onSubmitCapture?.(event);
+        }}
+        onKeyDownCapture={(event) => {
+          ignoreHeldEnter(event);
+          onKeyDownCapture?.(event);
+        }}
         ref={returnFocus.ref}
         onCloseAutoFocus={returnFocus.onCloseAutoFocus}
       >

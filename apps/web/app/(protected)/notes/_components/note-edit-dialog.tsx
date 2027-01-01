@@ -99,8 +99,6 @@ export function NoteEditDialog({
     }
     toast.error(result === 'gone' ? t('gone') : t('error'));
     onOpenChange(true);
-    // Save lost focus while it was disabled.
-    if (document.activeElement === document.body) form.setFocus('body');
   }
 
   const formId = `note-form-${note.id}`;
@@ -132,13 +130,7 @@ export function NoteEditDialog({
             >
               {t('cancel')}
             </Button>
-            <Button
-              brand
-              type="submit"
-              form={formId}
-              disabled={saving}
-              data-testid="note-edit-save"
-            >
+            <Button brand type="submit" form={formId} pending={saving} data-testid="note-edit-save">
               {saving ? t('cta.loading') : t('cta.label')}
             </Button>
           </DialogFooter>

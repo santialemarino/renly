@@ -57,10 +57,12 @@ function pendingProps(
       if (event.key === 'Enter' && event.repeat) event.preventDefault();
       onKeyDown?.(event);
     },
-    // The press goes nowhere, as on a disabled button: Enter in a field presses its form's button too.
+    // The press goes nowhere, as on a disabled button: Enter in a field presses its form's button too. Caught
+    // on the way down, so that with `asChild` the child's own handler hears nothing either.
     ...(pending && {
       'aria-disabled': true,
-      onClick: (event) => {
+      'aria-busy': true,
+      onClickCapture: (event) => {
         event.preventDefault();
         event.stopPropagation();
       },
