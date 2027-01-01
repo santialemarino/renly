@@ -7,7 +7,7 @@ from app.deps.auth import CurrentUser
 from app.deps.db import SessionDep
 from app.deps.pagination import PageQuery
 from app.models.investment import InvestmentCategory
-from app.rate_limit import REFRESH_PRICES_LIMIT, limiter
+from app.rate_limit import PRICE_LOOKUP_LIMIT, REFRESH_PRICES_LIMIT, limiter
 from app.schemas.asset_price import AssetPriceListResponse, AssetPriceResponse, PriceLookupResponse, RefreshPricesResponse
 from app.schemas.params import CURRENCY_CODE_MAX_LENGTH, TICKER_MAX_LENGTH
 from app.services import asset_price_service
@@ -15,10 +15,17 @@ from app.services import asset_price_service
 router = APIRouter(prefix="/asset-prices", tags=["asset-prices"])
 
 
+# NOTE: every @limiter.limit endpoint must declare `request: Request` and `response: Response`
+# parameters; SlowAPI reads the request from the signature and injects rate-limit headers.
+
+
 # Returns the price for a ticker on a specific date. Fetches from provider if not in DB.
 # When convert_to is provided, converts the price to the target currency using the rate map.
 @router.get("/{ticker}/lookup", response_model=PriceLookupResponse | None)
+@limiter.limit(PRICE_LOOKUP_LIMIT)
 async def lookup_price(
+    request: Request,
+    response: Response,
     ticker: Annotated[str, Path(max_length=TICKER_MAX_LENGTH, description="Asset symbol (e.g. AAPL, AAPL.BA).")],
     current_user: CurrentUser,
     session: SessionDep,
@@ -57,10 +64,6 @@ async def get_price_history(
     end_date: date_type | None = Query(default=None, description="End date filter."),
 ) -> AssetPriceListResponse:
     return await asset_price_service.get_price_history(session, ticker, start_date, end_date, page=page_query.page, page_size=page_query.page_size)
-
-
-# NOTE: every @limiter.limit endpoint must declare `request: Request` and `response: Response`
-# parameters; SlowAPI reads the request from the signature and injects rate-limit headers.
 
 
 # Triggers an on-demand price refresh for the caller's ticker-linked investments only.

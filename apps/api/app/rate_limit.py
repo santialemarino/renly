@@ -40,6 +40,10 @@ FEEDBACK_LIMIT = "10/hour"
 # On-demand price refresh (one call to an outside price provider per ticker the user holds); prices
 # change once a day, so bounded per user well under what a provider would block the whole app for.
 REFRESH_PRICES_LIMIT = "10/hour"
+# Price of one ticker on one date (one call to an outside price provider when it is not stored yet). The
+# snapshot form asks once when it opens and once per date picked, so per user this leaves room for entering
+# years of history in one sitting while a script cannot use the app to drain a provider.
+PRICE_LOOKUP_LIMIT = "30/minute;300/hour"
 
 
 # Headers the web server sends on its own API calls: the real client's IP, and the shared secret that
