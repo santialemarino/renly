@@ -704,7 +704,8 @@ export function SharedExpenseFormDialog({
             brand
             type="submit"
             form="shared-expense-form"
-            disabled={form.formState.isSubmitting || blockedNames.length > 0}
+            pending={form.formState.isSubmitting}
+            disabled={blockedNames.length > 0}
           >
             {form.formState.isSubmitting ? t('form.cta.loading') : t('expenses.form.cta')}
           </Button>

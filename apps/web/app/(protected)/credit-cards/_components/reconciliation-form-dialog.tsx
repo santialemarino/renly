@@ -26,6 +26,7 @@ import { MoneyFigure } from '@/components/money-figure';
 import { StyledHint } from '@/components/styled-hint';
 import type { StatementPeriod } from '@/lib/api/card-reconciliations';
 import { useFormatters } from '@/lib/i18n/formatters';
+import { focusDialogTitle } from '@/lib/utils/focus-dialog-title';
 
 interface ReconciliationFormDialogProps {
   open: boolean;
@@ -109,7 +110,9 @@ export function ReconciliationFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      {/* A stale one opens filled in and posts a new difference, so the title has the focus: an Enter too
+          many replaces nothing. */}
+      <DialogContent onOpenAutoFocus={isStale ? focusDialogTitle : undefined}>
         {/* Hint banners live inside the DialogHeader so the header's pb-4 fires once at the
             bottom of the whole banner block, matching the gap-4 between subsequent siblings. */}
         <DialogHeader>
@@ -207,7 +210,7 @@ export function ReconciliationFormDialog({
             brand
             type="submit"
             form="reconciliation-form"
-            disabled={form.formState.isSubmitting}
+            pending={form.formState.isSubmitting}
           >
             {form.formState.isSubmitting
               ? t('form.saveLoading')

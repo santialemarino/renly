@@ -264,7 +264,7 @@ export function SettlementLegDialog({
             brand
             type="submit"
             form="settlement-leg-form"
-            disabled={form.formState.isSubmitting}
+            pending={form.formState.isSubmitting}
           >
             {form.formState.isSubmitting ? t('form.cta.loading') : t('settlements.leg.cta')}
           </Button>

@@ -65,6 +65,7 @@ import { toHandover, type ExpenseHandover } from '@/lib/entry-handover';
 import { useFormatters } from '@/lib/i18n/formatters';
 import { methodMatchedAccountId } from '@/lib/quick-add';
 import { sortExpenseCategoriesByLabel } from '@/lib/utils/categories';
+import { focusDialogTitle } from '@/lib/utils/focus-dialog-title';
 
 // Pre-fill payload passed by the obligations table "Mark paid" action (Phase 3, Step E).
 // When supplied (and `expense` is absent), the form opens in CREATE mode with values
@@ -476,6 +477,7 @@ export function ExpenseFormDialog({
     return card.name;
   }
 
+  // Always called through `form.handleSubmit`, the confirmations included: that is what marks the save as running.
   async function doSubmit(values: ExpenseFormValues) {
     try {
       const result = isEdit ? await updateExpense(expense.id, values) : await createExpense(values);
@@ -954,7 +956,7 @@ export function ExpenseFormDialog({
               brand
               type="submit"
               form="expense-form"
-              disabled={form.formState.isSubmitting}
+              pending={form.formState.isSubmitting}
               data-testid="expense-form-submit"
             >
               {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
@@ -972,7 +974,7 @@ export function ExpenseFormDialog({
       >
         {/* Narrower than the form (sm:max-w-md vs sm:max-w-xl) so the dimmed
             form peeks out around the edges, giving the stack a depth feel. */}
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md" onOpenAutoFocus={focusDialogTitle}>
           <DialogHeader>
             <DialogTitle>{t('form.novelCurrency.title')}</DialogTitle>
           </DialogHeader>
@@ -990,8 +992,10 @@ export function ExpenseFormDialog({
             </Button>
             <Button
               brand
-              onClick={() => novelCurrencyPending && doSubmit(novelCurrencyPending)}
-              disabled={form.formState.isSubmitting}
+              onClick={form.handleSubmit(
+                async () => novelCurrencyPending && doSubmit(novelCurrencyPending),
+              )}
+              pending={form.formState.isSubmitting}
             >
               {t('form.novelCurrency.confirm')}
             </Button>
@@ -1003,7 +1007,7 @@ export function ExpenseFormDialog({
           as novel-currency — fires when the candidate entry matches an existing
           scheduler-generated expense within the API's match window. */}
       <Dialog open={!!autoChargeMatch} onOpenChange={(open) => !open && setAutoChargeMatch(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md" onOpenAutoFocus={focusDialogTitle}>
           <DialogHeader>
             <DialogTitle>{t('form.autoChargeMatch.title')}</DialogTitle>
           </DialogHeader>
@@ -1019,8 +1023,10 @@ export function ExpenseFormDialog({
             </Button>
             <Button
               brand
-              onClick={() => autoChargeMatch && doSubmit(autoChargeMatch.values)}
-              disabled={form.formState.isSubmitting}
+              onClick={form.handleSubmit(
+                async () => autoChargeMatch && doSubmit(autoChargeMatch.values),
+              )}
+              pending={form.formState.isSubmitting}
             >
               {t('form.autoChargeMatch.confirm')}
             </Button>
@@ -1039,7 +1045,7 @@ export function ExpenseFormDialog({
         open={!!cycleAdvancePending}
         onOpenChange={(open) => !open && setCycleAdvancePending(null)}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md" onOpenAutoFocus={focusDialogTitle}>
           <DialogHeader>
             <DialogTitle>{t('form.cycleAdvance.title')}</DialogTitle>
           </DialogHeader>
@@ -1061,8 +1067,10 @@ export function ExpenseFormDialog({
             </Button>
             <Button
               brand
-              onClick={() => cycleAdvancePending && doSubmit(cycleAdvancePending.values)}
-              disabled={form.formState.isSubmitting}
+              onClick={form.handleSubmit(
+                async () => cycleAdvancePending && doSubmit(cycleAdvancePending.values),
+              )}
+              pending={form.formState.isSubmitting}
             >
               {t('form.cycleAdvance.confirm')}
             </Button>

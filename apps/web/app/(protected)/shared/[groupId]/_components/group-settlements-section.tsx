@@ -147,7 +147,7 @@ export function GroupSettlementsSection({
                   settlement={settlement}
                   mySeatId={mySeatId}
                   accounts={accounts}
-                  disabled={pendingAction}
+                  pending={pendingAction}
                   onConfirm={() =>
                     run(
                       () => confirmSettlement(group.id, settlement.id),
@@ -221,7 +221,7 @@ interface SettlementRowProps {
   settlement: GroupSettlement;
   mySeatId: number | null;
   accounts: Account[];
-  disabled: boolean;
+  pending: boolean;
   onConfirm: () => void;
   onUnconfirm: () => void;
   onAttach: () => void;
@@ -240,7 +240,7 @@ function SettlementRow({
   settlement,
   mySeatId,
   accounts,
-  disabled,
+  pending,
   onConfirm,
   onUnconfirm,
   onAttach,
@@ -297,7 +297,7 @@ function SettlementRow({
             <RowActionButton
               icon={Check}
               tooltip={t('settlements.actions.confirm')}
-              disabled={disabled}
+              pending={pending}
               onClick={onConfirm}
             />
           )}
@@ -306,7 +306,7 @@ function SettlementRow({
               icon={Undo2}
               tooltip={t('settlements.actions.unconfirm')}
               variant="muted"
-              disabled={disabled}
+              pending={pending}
               onClick={onUnconfirm}
             />
           )}
@@ -315,7 +315,7 @@ function SettlementRow({
               icon={Wallet}
               tooltip={t('settlements.actions.attachAccount')}
               variant="muted"
-              disabled={disabled}
+              pending={pending}
               onClick={onAttach}
             />
           )}
@@ -324,7 +324,7 @@ function SettlementRow({
               icon={Trash2}
               tooltip={t('settlements.actions.remove')}
               variant="destructive"
-              disabled={disabled}
+              pending={pending}
               onClick={onRemove}
             />
           )}

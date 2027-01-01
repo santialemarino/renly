@@ -94,7 +94,7 @@ export function IntegrationsShortcut({
             placeholder={defaultCurrencies || t('shortcut.currencies.placeholder')}
             surface
           />
-          <Button variant="outline" size="sm" onClick={handleSave} disabled={saving}>
+          <Button variant="outline" size="sm" onClick={handleSave} pending={saving}>
             {saving ? t('shortcut.currencies.saving') : t('shortcut.currencies.save')}
           </Button>
         </div>

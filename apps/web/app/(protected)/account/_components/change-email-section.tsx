@@ -89,7 +89,7 @@ export function ChangeEmailSection({ currentEmail }: ChangeEmailSectionProps) {
             )}
           />
 
-          <Button brand type="submit" className="self-start" disabled={form.formState.isSubmitting}>
+          <Button brand type="submit" className="self-start" pending={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? t('email.cta.loading') : t('email.cta.label')}
           </Button>
         </form>

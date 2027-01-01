@@ -266,7 +266,7 @@ export function LocalizationForm({ initialSettings }: LocalizationFormProps) {
         </div>
       </div>
 
-      <Button brand type="submit" className="w-full max-w-md lg:max-w-full" disabled={isSubmitting}>
+      <Button brand type="submit" className="w-full max-w-md lg:max-w-full" pending={isSubmitting}>
         {isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
       </Button>
     </form>

@@ -332,7 +332,7 @@ export function InvestmentFormDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('form.cancel')}
           </Button>
-          <Button brand type="submit" form="investment-form" disabled={form.formState.isSubmitting}>
+          <Button brand type="submit" form="investment-form" pending={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
           </Button>
         </DialogFooter>

@@ -155,7 +155,7 @@ export function GroupMemberFormDialog({
             brand
             type="submit"
             form="group-member-form"
-            disabled={form.formState.isSubmitting}
+            pending={form.formState.isSubmitting}
           >
             {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
           </Button>

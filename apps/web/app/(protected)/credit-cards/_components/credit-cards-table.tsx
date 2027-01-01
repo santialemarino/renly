@@ -480,10 +480,11 @@ export function CreditCardsTable({
                         {!card.isActive ? (
                           <div className="flex items-center justify-center">
                             <RowActionButton
+                              key="unarchive"
                               icon={ArchiveRestore}
                               tooltip={t('actions.unarchive')}
                               onClick={() => handleUnarchive(card)}
-                              disabled={unarchiving === card.id}
+                              pending={unarchiving === card.id}
                             />
                           </div>
                         ) : (

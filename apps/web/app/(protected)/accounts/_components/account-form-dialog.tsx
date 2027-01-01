@@ -258,7 +258,7 @@ export function AccountFormDialog({
             brand
             type="submit"
             form="account-form"
-            disabled={form.formState.isSubmitting}
+            pending={form.formState.isSubmitting}
             data-testid="account-form-submit"
           >
             {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}

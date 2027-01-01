@@ -316,7 +316,8 @@ export function AccountReconcileDialog({
             brand
             type="submit"
             form="account-reconcile-form"
-            disabled={form.formState.isSubmitting || loadingBalance}
+            pending={form.formState.isSubmitting}
+            disabled={loadingBalance}
             data-testid="account-reconcile-submit"
           >
             {form.formState.isSubmitting

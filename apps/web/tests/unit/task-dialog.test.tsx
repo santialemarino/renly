@@ -22,9 +22,13 @@ vi.mock('sonner', () => ({ toast }));
 vi.mock('@repo/ui/components', () => {
   const part = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
-    Button: (props: ComponentProps<'button'> & { brand?: boolean }) => (
+    Button: ({
+      pending,
+      ...props
+    }: ComponentProps<'button'> & { brand?: boolean; pending?: boolean }) => (
       <button
         type="button"
+        aria-disabled={pending}
         {...Object.fromEntries(Object.entries(props).filter(([name]) => name !== 'brand'))}
       />
     ),
@@ -306,7 +310,7 @@ describe('a new task', () => {
     await act(async () => void fireEvent.submit(form));
     expect(save).toHaveBeenCalledTimes(1);
     expect(title()).toHaveAttribute('readonly');
-    expect(screen.getByTestId('task-save')).toBeDisabled();
+    expect(screen.getByTestId('task-save')).toHaveAttribute('aria-disabled', 'true');
     await act(async () => answer('ok'));
     expect(isOpen()).toBe(false);
   });

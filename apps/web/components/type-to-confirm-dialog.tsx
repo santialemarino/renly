@@ -97,7 +97,8 @@ export function TypeToConfirmDialog<TEntity>({
           </Button>
           <Button
             onClick={onConfirm}
-            disabled={!matches || loading}
+            pending={loading}
+            disabled={!matches}
             variant={variant}
             className="whitespace-nowrap"
           >

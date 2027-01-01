@@ -165,7 +165,7 @@ export function GroupMoneySettingsDialog({
             brand
             type="submit"
             form="money-settings-form"
-            disabled={form.formState.isSubmitting}
+            pending={form.formState.isSubmitting}
           >
             {form.formState.isSubmitting ? t('form.cta.loading') : t('moneySettings.cta')}
           </Button>

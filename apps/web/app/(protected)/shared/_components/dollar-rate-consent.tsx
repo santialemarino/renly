@@ -161,7 +161,7 @@ export function DollarRateConsent({
             {proposal.canWithdraw && (
               <Button
                 variant="outline"
-                disabled={pending}
+                pending={pending}
                 onClick={() => run(onWithdraw, t(`${copy}.withdrawSuccess`))}
               >
                 {t(`${copy}.withdraw`)}
@@ -170,7 +170,7 @@ export function DollarRateConsent({
             {proposal.canAgree && (
               <Button
                 brand
-                disabled={pending}
+                pending={pending}
                 onClick={() => run(onAgree, t(`${copy}.agreeSuccess`))}
               >
                 {t(`${copy}.agree`)}
@@ -203,7 +203,7 @@ export function DollarRateConsent({
             <Button variant="outline" onClick={() => setOpen(false)}>
               {t('form.cancel')}
             </Button>
-            <Button brand disabled={pending} onClick={handlePropose}>
+            <Button brand pending={pending} onClick={handlePropose}>
               {pending ? t(`${copy}.dialog.loading`) : t(`${copy}.dialog.submit`)}
             </Button>
           </DialogFooter>

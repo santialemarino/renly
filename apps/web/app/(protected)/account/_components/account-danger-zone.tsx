@@ -136,7 +136,12 @@ export function AccountDangerZone({ email }: AccountDangerZoneProps) {
             <Button variant="outline" onClick={() => handleDeleteOpenChange(false)}>
               {t('danger.delete.dialog.cancel')}
             </Button>
-            <Button variant="destructive" onClick={handleDelete} disabled={!canDelete || deleting}>
+            <Button
+              variant="destructive"
+              onClick={handleDelete}
+              pending={deleting}
+              disabled={!canDelete}
+            >
               {deleting ? t('danger.delete.dialog.deleting') : t('danger.delete.dialog.confirm')}
             </Button>
           </DialogFooter>

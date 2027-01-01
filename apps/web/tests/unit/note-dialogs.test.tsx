@@ -22,9 +22,13 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('@repo/ui/components', () => {
   const part = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
-    Button: (props: ComponentProps<'button'> & { brand?: boolean }) => (
+    Button: ({
+      pending,
+      ...props
+    }: ComponentProps<'button'> & { brand?: boolean; pending?: boolean }) => (
       <button
         type="button"
+        aria-disabled={pending}
         {...Object.fromEntries(Object.entries(props).filter(([name]) => name !== 'brand'))}
       />
     ),
@@ -171,7 +175,7 @@ describe('the edit dialog', () => {
     for (let press = 0; press < 2; press += 1) {
       await act(async () => void fireEvent.keyDown(field(), { key: 'Enter', metaKey: true }));
       expect(field()).toHaveAttribute('readonly');
-      expect(screen.getByTestId('note-edit-save')).toBeDisabled();
+      expect(screen.getByTestId('note-edit-save')).toHaveAttribute('aria-disabled', 'true');
     }
     expect(save).toHaveBeenCalledTimes(1);
     await click(screen.getByTestId('note-edit-cancel'));

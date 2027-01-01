@@ -212,7 +212,7 @@ export function SignupForm({
           <FormError message={form.formState.errors.root?.message} />
         </div>
 
-        <Button brand type="submit" size="lg" disabled={form.formState.isSubmitting}>
+        <Button brand type="submit" size="lg" pending={form.formState.isSubmitting}>
           {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
         </Button>
       </form>

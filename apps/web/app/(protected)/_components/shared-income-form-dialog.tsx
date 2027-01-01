@@ -828,7 +828,8 @@ export function SharedIncomeFormDialog({
             brand
             type="submit"
             form="shared-income-form"
-            disabled={form.formState.isSubmitting || blockedNames.length > 0}
+            pending={form.formState.isSubmitting}
+            disabled={blockedNames.length > 0}
           >
             {form.formState.isSubmitting ? t('form.cta.loading') : t('income.form.cta')}
           </Button>

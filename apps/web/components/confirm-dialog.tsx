@@ -67,7 +67,7 @@ export function ConfirmDialog<TEntity>({
           </Button>
           <Button
             onClick={onConfirm}
-            disabled={loading}
+            pending={loading}
             variant="destructive"
             className="whitespace-nowrap"
             data-testid="confirm-dialog-confirm"

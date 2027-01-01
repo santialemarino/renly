@@ -40,12 +40,37 @@ function DialogOverlay({
   );
 }
 
+/*
+ * A dialog stays on screen while it fades out, with the focus still on the button that closed it. A second
+ * Enter in that moment would send the form again, so a closing dialog takes no press and no submit. Only its
+ * own: a dialog opened from inside it reaches here too, through React's tree.
+ */
+function ignoreWhileClosing(event: React.SyntheticEvent<HTMLDivElement>) {
+  const content = event.currentTarget;
+  if (content.dataset.state !== 'closed' || !content.contains(event.target as Node)) return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+/*
+ * An Enter still held down from before the dialog opened belongs to the press that opened it, and would
+ * answer the dialog, or send its form from a field, before it is read. A textarea keeps its repeats.
+ */
+function ignoreHeldEnter(event: React.KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== 'Enter' || !event.repeat || !(event.target instanceof Element)) return;
+  if (event.currentTarget.contains(event.target) && event.target.closest('button, a, input'))
+    event.preventDefault();
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
   closeOnClickOutside = true,
   onCloseAutoFocus,
+  onClickCapture,
+  onSubmitCapture,
+  onKeyDownCapture,
   ref,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
@@ -85,6 +110,18 @@ function DialogContent({
             e.preventDefault();
           }
           props.onInteractOutside?.(e);
+        }}
+        onClickCapture={(event) => {
+          ignoreWhileClosing(event);
+          if (!event.isPropagationStopped()) onClickCapture?.(event);
+        }}
+        onSubmitCapture={(event) => {
+          ignoreWhileClosing(event);
+          if (!event.isPropagationStopped()) onSubmitCapture?.(event);
+        }}
+        onKeyDownCapture={(event) => {
+          ignoreHeldEnter(event);
+          onKeyDownCapture?.(event);
         }}
         ref={returnFocus.ref}
         onCloseAutoFocus={returnFocus.onCloseAutoFocus}

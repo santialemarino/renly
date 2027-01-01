@@ -142,7 +142,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           </div>
         </div>
 
-        <Button brand type="submit" size="lg" disabled={pending} data-testid="login-submit">
+        <Button brand type="submit" size="lg" pending={pending} data-testid="login-submit">
           {pending ? t('form.cta.loading') : t('form.cta.label')}
         </Button>
       </form>

@@ -344,7 +344,8 @@ export function PreferencesForm({ initialSettings, supportedCurrencies }: Prefer
         brand
         type="submit"
         className="w-full max-w-md lg:max-w-full"
-        disabled={isSubmitting || !primaryCurrency}
+        pending={isSubmitting}
+        disabled={!primaryCurrency}
       >
         {isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
       </Button>

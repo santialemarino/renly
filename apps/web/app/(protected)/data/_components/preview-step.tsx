@@ -124,7 +124,7 @@ export function PreviewStep({
       )}
 
       <div className="flex items-center justify-end gap-x-3">
-        <Button variant="outline" onClick={onReset} disabled={confirming}>
+        <Button variant="outline" onClick={onReset} pending={confirming}>
           {t('import.preview.back')}
         </Button>
         <MotionButton
@@ -132,7 +132,8 @@ export function PreviewStep({
           layout
           transition={{ duration: ANIMATION_DEFAULT }}
           onClick={onConfirm}
-          disabled={importable === 0 || confirming}
+          pending={confirming}
+          disabled={importable === 0}
         >
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span

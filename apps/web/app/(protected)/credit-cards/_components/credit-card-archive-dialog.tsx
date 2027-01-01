@@ -73,7 +73,7 @@ export function CreditCardArchiveDialog({
             variant="destructive"
             className="whitespace-nowrap"
             onClick={handleArchive}
-            disabled={archiving}
+            pending={archiving}
           >
             {archiving ? t('archive.cta.loading') : t('archive.cta.label')}
           </Button>

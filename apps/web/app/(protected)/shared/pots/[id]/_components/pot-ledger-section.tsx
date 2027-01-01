@@ -155,7 +155,7 @@ export function PotLedgerSection({ pot, events, total, page, pageSize }: PotLedg
                   key={event.id}
                   pot={pot}
                   event={event}
-                  disabled={pending}
+                  pending={pending}
                   onConfirm={() =>
                     run(
                       () => confirmPotOwnershipEvent(pot.id, event.id),
@@ -224,13 +224,13 @@ export function PotLedgerSection({ pot, events, total, page, pageSize }: PotLedg
 interface LedgerRowProps {
   pot: Pot;
   event: PotOwnershipEvent;
-  disabled: boolean;
+  pending: boolean;
   onConfirm: () => void;
   onUnconfirm: () => void;
   onDelete: () => void;
 }
 
-function LedgerRow({ pot, event, disabled, onConfirm, onUnconfirm, onDelete }: LedgerRowProps) {
+function LedgerRow({ pot, event, pending, onConfirm, onUnconfirm, onDelete }: LedgerRowProps) {
   const fmt = useFormatters();
   const t = useTranslations('shared');
 
@@ -288,7 +288,7 @@ function LedgerRow({ pot, event, disabled, onConfirm, onUnconfirm, onDelete }: L
             <RowActionButton
               icon={Check}
               tooltip={t('pots.ledger.actions.confirm')}
-              disabled={disabled}
+              pending={pending}
               testId="ledger-confirm"
               onClick={onConfirm}
             />
@@ -298,7 +298,7 @@ function LedgerRow({ pot, event, disabled, onConfirm, onUnconfirm, onDelete }: L
               icon={Undo2}
               tooltip={t('pots.ledger.actions.unconfirm')}
               variant="muted"
-              disabled={disabled}
+              pending={pending}
               testId="ledger-unconfirm"
               onClick={onUnconfirm}
             />
@@ -308,7 +308,7 @@ function LedgerRow({ pot, event, disabled, onConfirm, onUnconfirm, onDelete }: L
               icon={Trash2}
               tooltip={t('pots.ledger.deleteTitle')}
               variant="destructive"
-              disabled={disabled}
+              pending={pending}
               testId="ledger-delete"
               onClick={onDelete}
             />

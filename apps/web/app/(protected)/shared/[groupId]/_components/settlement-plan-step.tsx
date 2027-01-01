@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useId, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Checkbox } from '@repo/ui/components';
@@ -40,11 +41,24 @@ export function SettlementPlanStep({ plan, onToggle, pending }: SettlementPlanSt
   const fmt = useFormatters();
   const t = useTranslations('shared');
 
+  const introId = useId();
+  const step = useRef<HTMLDivElement>(null);
+
+  // The plan is there to be read before it is confirmed, so the focus lands on it and it is read out.
+  useEffect(() => step.current?.focus({ preventScroll: true }), []);
+
   const rows = plannedRows(plan);
 
   return (
-    <div className="flex flex-col min-w-0 gap-y-4">
-      <p className="text-paragraph-sm text-muted-foreground">
+    <div
+      ref={step}
+      role="group"
+      aria-label={t('settlements.plan.title')}
+      aria-describedby={introId}
+      tabIndex={-1}
+      className="flex flex-col min-w-0 gap-y-4 outline-none"
+    >
+      <p id={introId} className="text-paragraph-sm text-muted-foreground">
         {t('settlements.plan.intro', {
           excess: fmt.amount(plan.excess, plan.currency),
           currency: plan.currency,

@@ -320,7 +320,7 @@ export function AccountsTable({
                                     tooltip={t('actions.archive')}
                                     variant="muted"
                                     onClick={() => handleArchive(a)}
-                                    disabled={archivingId === a.id}
+                                    pending={archivingId === a.id}
                                   />
                                 </>
                               ) : (
@@ -328,7 +328,7 @@ export function AccountsTable({
                                   icon={ArchiveRestore}
                                   tooltip={t('actions.unarchive')}
                                   onClick={() => handleUnarchive(a)}
-                                  disabled={archivingId === a.id}
+                                  pending={archivingId === a.id}
                                 />
                               )}
                             </>

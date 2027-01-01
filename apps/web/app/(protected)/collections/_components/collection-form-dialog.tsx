@@ -198,7 +198,7 @@ export function CollectionFormDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('form.cancel')}
           </Button>
-          <Button brand type="submit" form="collection-form" disabled={isPending}>
+          <Button brand type="submit" form="collection-form" pending={isPending}>
             {isPending ? t('form.cta.loading') : t('form.cta.label')}
           </Button>
         </DialogFooter>

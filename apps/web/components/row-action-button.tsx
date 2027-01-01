@@ -17,7 +17,8 @@ interface RowActionButtonBaseProps {
    * second string for one concept, reviewed half as often and translated not at all.
    */
   tooltip: string;
-  disabled?: boolean;
+  // Waiting on its own press, which refuses another and keeps the focus.
+  pending?: boolean;
   // destructive: muted icon turning red on hover (delete). muted: muted icon turning to
   // the foreground color on hover (archive). default: plain ghost (edit / unarchive).
   variant?: 'default' | 'destructive' | 'muted';
@@ -43,12 +44,18 @@ type RowActionButtonProps = RowActionButtonBaseProps &
     | { href: string; onClick?: never }
   );
 
-// Ghost icon button + tooltip used in table row action cells.
+/*
+ * Ghost icon button + tooltip used in table row action cells.
+ *
+ * One that takes another action's place (Unarchive, then Edit) takes a `key` where it is rendered, or the
+ * focus stays on it and a second Enter presses an action nobody chose. One whose label changes while it opens
+ * the same dialog (Invite, then Resend) takes none: the dialog gives the focus back to it as it closes.
+ */
 export function RowActionButton(props: RowActionButtonProps) {
   const {
     icon: Icon,
     tooltip,
-    disabled,
+    pending,
     variant = 'default',
     className,
     iconClassName,
@@ -84,7 +91,7 @@ export function RowActionButton(props: RowActionButtonProps) {
             size="icon"
             className={buttonClassName}
             onClick={props.onClick}
-            disabled={disabled}
+            pending={pending}
             aria-label={tooltip}
             data-testid={testId}
             tabIndex={tabIndex}

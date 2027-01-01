@@ -213,10 +213,11 @@ export function InstallmentsTable({
                       {!inst.isActive ? (
                         <div className="flex items-center justify-center gap-x-1">
                           <RowActionButton
+                            key="unarchive"
                             icon={ArchiveRestore}
                             tooltip={t('actions.unarchive')}
                             onClick={() => handleUnarchive(inst)}
-                            disabled={archivingId === inst.id}
+                            pending={archivingId === inst.id}
                           />
                           <RowActionButton
                             icon={Trash2}
@@ -237,7 +238,7 @@ export function InstallmentsTable({
                             tooltip={t('actions.archive')}
                             variant="muted"
                             onClick={() => handleArchive(inst)}
-                            disabled={archivingId === inst.id}
+                            pending={archivingId === inst.id}
                           />
                           <RowActionButton
                             icon={Trash2}

@@ -183,12 +183,7 @@ export function PotOpeningDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('form.cancel')}
           </Button>
-          <Button
-            brand
-            type="submit"
-            form="pot-opening-form"
-            disabled={form.formState.isSubmitting}
-          >
+          <Button brand type="submit" form="pot-opening-form" pending={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? t('form.cta.loading') : t('pots.opening.cta')}
           </Button>
         </DialogFooter>

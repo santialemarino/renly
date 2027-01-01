@@ -245,7 +245,7 @@ function PermissionRow({
             icon={RotateCcw}
             tooltip={t('pots.permissions.reset')}
             variant="muted"
-            disabled={resetting || saving}
+            pending={resetting || saving}
             onClick={onReset}
           />
         )}

@@ -214,7 +214,7 @@ function MemberRow({ group, member, isAdmin, onSuccess }: MemberRowProps) {
               <RowActionButton
                 icon={member.hasPendingInvite ? Mail : UserPlus}
                 tooltip={member.hasPendingInvite ? t('invite.resend') : t('invite.title')}
-                disabled={pending}
+                pending={pending}
                 onClick={() => setInviteOpen(true)}
               />
             )}
@@ -223,7 +223,7 @@ function MemberRow({ group, member, isAdmin, onSuccess }: MemberRowProps) {
                 icon={X}
                 tooltip={t('invite.revoke')}
                 variant="muted"
-                disabled={pending}
+                pending={pending}
                 onClick={() =>
                   run(() => revokeGroupInvite(group.id, member.id), t('invite.revokeSuccess'))
                 }
@@ -233,7 +233,7 @@ function MemberRow({ group, member, isAdmin, onSuccess }: MemberRowProps) {
               <RowActionButton
                 icon={Pencil}
                 tooltip={t('members.form.titleEdit')}
-                disabled={pending}
+                pending={pending}
                 onClick={() => setEditOpen(true)}
               />
             )}
@@ -242,7 +242,7 @@ function MemberRow({ group, member, isAdmin, onSuccess }: MemberRowProps) {
                 icon={RotateCcw}
                 tooltip={t('members.reactivate')}
                 variant="muted"
-                disabled={pending}
+                pending={pending}
                 onClick={() =>
                   run(
                     () => reactivateGroupMember(group.id, member.id),
@@ -256,7 +256,7 @@ function MemberRow({ group, member, isAdmin, onSuccess }: MemberRowProps) {
                 icon={member.isSelf ? LogOut : UserMinus}
                 tooltip={member.isSelf ? t('members.leave') : t('members.remove')}
                 variant="destructive"
-                disabled={pending}
+                pending={pending}
                 onClick={() => setRemoveOpen(true)}
               />
             )}
