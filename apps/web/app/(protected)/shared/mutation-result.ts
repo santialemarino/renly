@@ -24,6 +24,12 @@ export type SharedMutationResult = { ok: true } | { ok: false; conflictDetail: s
 export type SharedDataResult<T> = { ok: true; data: T } | { ok: false; conflictDetail: string };
 
 /*
+ * The same result, for a change of who sees a pot. `hidden` is the API's 204: the change was saved and
+ * took the pot away from the person who made it, so its page no longer opens for them.
+ */
+export type PotAccessResult = { ok: true; hidden: boolean } | { ok: false; conflictDetail: string };
+
+/*
  * Turns a failed response into either a surfaced refusal or a throw. One helper for the whole module
  * so every group and pot action classifies failures identically — the alternative is twenty copies
  * that drift, and the pot actions alone are ten of them.
@@ -36,6 +42,15 @@ export async function toResult(
   const detail = isRefusal(res) ? await localizedApiError(res) : null;
   if (detail) return { ok: false, conflictDetail: detail };
   throw new Error(failureMessage);
+}
+
+// The same classification, for the three writes that can hide a pot from whoever makes them.
+export async function toPotAccessResult(
+  res: Response,
+  failureMessage: string,
+): Promise<PotAccessResult> {
+  const result = await toResult(res, failureMessage);
+  return result.ok ? { ok: true, hidden: res.status === 204 } : result;
 }
 
 /*

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
@@ -40,6 +40,8 @@ interface PotFormDialogProps {
   preferredCurrencies?: string[];
   supportedCurrencies?: string[];
   onSuccess: () => void;
+  // Called instead of onSuccess when the edit was saved and hid the pot from the person who made it.
+  onHidden?: () => void;
 }
 
 /*
@@ -60,6 +62,7 @@ export function PotFormDialog({
   preferredCurrencies,
   supportedCurrencies,
   onSuccess,
+  onHidden,
 }: PotFormDialogProps) {
   const t = useTranslations('shared');
   const tCommon = useTranslations('common');
@@ -78,6 +81,8 @@ export function PotFormDialog({
   });
 
   const isEdit = !!pot;
+  // Whether the save just made hid the pot, for the success below to choose where to go.
+  const hidden = useRef(false);
 
   const { submitWithLifecycle } = useEntityFormDialog({
     open,
@@ -91,7 +96,7 @@ export function PotFormDialog({
       visibility: p?.visibility ?? 'members',
       dollarRate: p?.dollarRate ?? groupDollarRate ?? DEFAULT_SHARED_DOLLAR_RATE,
     }),
-    onSuccess,
+    onSuccess: () => (hidden.current && onHidden ? onHidden() : onSuccess()),
   });
 
   // The cadence labels live in `common` because the snapshots grid names them too, and a page must
@@ -111,9 +116,16 @@ export function PotFormDialog({
     label: t(`pots.dollarRate.options.${rate}`),
   }));
 
+  async function save(values: PotFormValues) {
+    if (!isEdit) return createPot(groupId, values);
+    const result = await updatePot(pot.id, values);
+    hidden.current = result.ok && result.hidden;
+    return result;
+  }
+
   async function onSubmit(values: PotFormValues) {
     await submitWithLifecycle(
-      () => (isEdit ? updatePot(pot.id, values) : createPot(groupId, values)),
+      () => save(values),
       t(isEdit ? 'pots.form.updateSuccess' : 'pots.form.createSuccess'),
       t('pots.form.saveError'),
     );

@@ -22,6 +22,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.db import set_session_user
 from app.domain import (
+    GroupAdminRequiredError,
     GroupBalanceOutstandingError,
     GroupDollarRateAlreadyAgreedError,
     GroupMemberOwnsPotError,
@@ -1021,13 +1022,12 @@ class TestAnAdminTakesAwayTheirOwnViewOfAPot:
         ],
         ids=["set", "clear"],
     )
-    async def test_the_change_stands_and_the_answer_is_not_found(self, seeded, write):
+    async def test_the_change_stands_and_the_answer_holds_no_pot(self, seeded, write):
         params = {"p": seeded["pot"], "m": seeded["seats"]["admin"]}
         async with seeded["admin"]() as s:
             await s.execute(text("INSERT INTO pot_member_permissions (pot_id, member_id, can_view, can_write) VALUES (:p, :m, TRUE, TRUE)"), params)
             await s.commit()
-        with pytest.raises(NotFoundError):
-            await _as(seeded, "admin", lambda s, u: write(s, seeded, u))
+        assert await _as(seeded, "admin", lambda s, u: write(s, seeded, u)) is None
         async with seeded["admin"]() as s:
             assert await _scalar(s, "SELECT count(*) FROM pot_member_permissions WHERE pot_id = :p AND member_id = :m AND can_view", **params) == 0
 
@@ -1038,8 +1038,8 @@ class TestAnAdminTakesAwayTheirOwnViewOfAPot:
         async with seeded["admin"]() as s:
             await s.execute(text("UPDATE pots SET visibility = 'members' WHERE id = :p"), {"p": seeded["pot"]})
             await s.commit()
-        with pytest.raises(NotFoundError):
-            await _as(seeded, "admin", lambda s, u: pot_service.update_pot(s, seeded["pot"], u, name="new", visibility=PotVisibility.owners))
+        answer = await _as(seeded, "admin", lambda s, u: pot_service.update_pot(s, seeded["pot"], u, name="new", visibility=PotVisibility.owners))
+        assert answer is None
         async with seeded["admin"]() as s:
             pot = await s.execute(text("SELECT name, visibility::text FROM pots WHERE id = :p"), {"p": seeded["pot"]})
             assert pot.one() == ("new", "owners")
@@ -1061,3 +1061,24 @@ class TestAnAdminTakesAwayTheirOwnViewOfAPot:
         async with seeded["admin"]() as s:
             updated_at = await _scalar(s, "SELECT updated_at FROM pots WHERE id = :p", p=seeded["pot"])
         assert (answer.visibility, answer.updated_at) == (PotVisibility.owners, updated_at)
+
+    # The seeded pot is already hidden from the admin: an answer of "saved, and hidden" would tell them it
+    # exists. A member who sees it but does not manage the group is refused as before.
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "write",
+        [
+            lambda s, d, u: pot_service.update_pot(s, d["pot"], u, visibility=PotVisibility.owners),
+            lambda s, d, u: pot_service.set_permission(s, d["pot"], d["seats"]["admin"], u, can_view=False, can_write=False),
+            lambda s, d, u: pot_service.clear_permission(s, d["pot"], d["seats"]["owner"], u),
+        ],
+        ids=["update", "set", "clear"],
+    )
+    async def test_a_caller_who_could_not_make_the_change_is_still_refused(self, seeded, write):
+        with pytest.raises(NotFoundError):
+            await _as(seeded, "admin", lambda s, u: write(s, seeded, u))
+        with pytest.raises(GroupAdminRequiredError):
+            await _as(seeded, "owner", lambda s, u: write(s, seeded, u))
+        async with seeded["admin"]() as s:
+            assert await _scalar(s, "SELECT count(*) FROM pot_member_permissions WHERE pot_id = :p", p=seeded["pot"]) == 2
+            assert await _scalar(s, "SELECT count(*) FROM shared_audit_log WHERE pot_id = :p", p=seeded["pot"]) == 0
