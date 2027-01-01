@@ -84,6 +84,7 @@ from app.repositories import (
     snapshot_repository,
     transfer_repository,
 )
+from app.repositories.utils import read_back
 from app.schemas.pot import (
     PotDollarRateProposalResponse,
     PotDollarRateResponse,
@@ -1257,7 +1258,7 @@ async def create_pot(
     await pot_repository.save_permission(admin_session, PotMemberPermission(pot_id=pot.id, member_id=member.id, can_view=True, can_write=True))
     await _audit(admin_session, pot, user, AuditAction.created)
     # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
-    await admin_session.refresh(pot)
+    await read_back(admin_session, pot)
     response = await get_pot(admin_session, pot.id, user)
     await admin_session.commit()
     return response

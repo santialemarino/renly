@@ -29,6 +29,7 @@ from app.models.shared_audit import AuditAction, AuditEntityType
 from app.models.user import User
 from app.models.utils import utcnow
 from app.repositories import group_invite_repository, group_repository
+from app.repositories.utils import read_back
 from app.schemas.group import GroupMemberResponse, GroupResponse
 from app.services import shared_audit_service
 from app.utils.pagination import MAX_LIST_ROWS
@@ -244,7 +245,7 @@ async def update_group(
         payload={"group": group.name},
     )
     # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
-    await session.refresh(group)
+    await read_back(session, group)
     response = await get_group(session, group.id, user)
     await session.commit()
     return response
@@ -285,7 +286,7 @@ async def add_member(
         payload={"member": member.display_name},
     )
     # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
-    await session.refresh(member)
+    await read_back(session, member)
     response = await get_group(session, group.id, user)
     await session.commit()
     return response
@@ -329,8 +330,8 @@ async def update_member(
         payload={"member": member.display_name},
     )
     # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
-    # The refresh brings in the `updated_at` the trigger set, which memory does not have.
-    await session.refresh(member)
+    # It brings in the `updated_at` the trigger set, which memory does not have.
+    await read_back(session, member)
     response = await get_group(session, group.id, user)
     await session.commit()
     return response
