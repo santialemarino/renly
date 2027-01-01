@@ -1,6 +1,7 @@
 from datetime import date as date_type
+from typing import Any
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 
 from app.deps.auth import CurrentUser
 from app.deps.db import AdminSessionDep, SessionDep
@@ -32,6 +33,15 @@ router = APIRouter(prefix="/pots", tags=["pots"])
 # actually bounds is the arithmetic and the payload.
 DEFAULT_SERIES_PERIODS = 12
 MAX_SERIES_PERIODS = 52
+
+# What the three routes that can change who sees a pot answer when the caller has just hidden it from
+# themselves: the change is saved, and there is no pot left to show them. The bare Response goes out as it
+# is, past the response_model, which stays what each route declares.
+_HIDDEN_FROM_CALLER = {status.HTTP_204_NO_CONTENT: {"description": "Saved. The change hid the pot from the caller, so no pot is returned."}}
+
+
+def _pot_or_hidden(pot: PotResponse | None) -> Any:
+    return Response(status_code=status.HTTP_204_NO_CONTENT) if pot is None else pot
 
 
 # Lists every pot the user may see, each with its ownership breakdown. Optionally narrowed to one
@@ -95,20 +105,22 @@ async def create_pot(
 # Updates a pot's name, snapshot cadence or visibility. Group admin only (403 otherwise). Only
 # provided fields change. Cadence is administration rather than money movement, which is why it is
 # gated the way name and visibility are: it sets the standard the group holds its custodian to.
-@router.put("/{pot_id}", response_model=PotResponse)
+@router.put("/{pot_id}", response_model=PotResponse, responses=_HIDDEN_FROM_CALLER)
 async def update_pot(
     pot_id: int,
     body: PotUpdate,
     current_user: CurrentUser,
     session: SessionDep,
 ) -> PotResponse:
-    return await pot_service.update_pot(
-        session,
-        pot_id,
-        current_user,
-        name=body.name,
-        snapshot_cadence=body.snapshot_cadence,
-        visibility=body.visibility,
+    return _pot_or_hidden(
+        await pot_service.update_pot(
+            session,
+            pot_id,
+            current_user,
+            name=body.name,
+            snapshot_cadence=body.snapshot_cadence,
+            visibility=body.visibility,
+        )
     )
 
 
@@ -120,7 +132,7 @@ async def delete_pot(pot_id: int, current_user: CurrentUser, session: SessionDep
 
 # Grants or changes one member's access to a pot. Group admin only — and being an admin is what lets
 # you SET this, never what lets you read anything.
-@router.put("/{pot_id}/permissions/{member_id}", response_model=PotResponse)
+@router.put("/{pot_id}/permissions/{member_id}", response_model=PotResponse, responses=_HIDDEN_FROM_CALLER)
 async def set_permission(
     pot_id: int,
     member_id: int,
@@ -128,19 +140,20 @@ async def set_permission(
     current_user: CurrentUser,
     session: SessionDep,
 ) -> PotResponse:
-    return await pot_service.set_permission(session, pot_id, member_id, current_user, can_view=body.can_view, can_write=body.can_write)
+    pot = await pot_service.set_permission(session, pot_id, member_id, current_user, can_view=body.can_view, can_write=body.can_write)
+    return _pot_or_hidden(pot)
 
 
 # Removes a member's explicit permission row, dropping them back to the pot's visibility default.
 # Group admin only.
-@router.delete("/{pot_id}/permissions/{member_id}", response_model=PotResponse)
+@router.delete("/{pot_id}/permissions/{member_id}", response_model=PotResponse, responses=_HIDDEN_FROM_CALLER)
 async def clear_permission(
     pot_id: int,
     member_id: int,
     current_user: CurrentUser,
     session: SessionDep,
 ) -> PotResponse:
-    return await pot_service.clear_permission(session, pot_id, member_id, current_user)
+    return _pot_or_hidden(await pot_service.clear_permission(session, pot_id, member_id, current_user))
 
 
 # The pot's dollar rate and any pending change of it. Readable by a member who may see the pot or owns

@@ -2,7 +2,9 @@
 
 import {
   toDataResult,
+  toPotAccessResult,
   toResult,
+  type PotAccessResult,
   type SharedDataResult,
   type SharedMutationResult,
 } from '@/app/(protected)/shared/mutation-result';
@@ -64,10 +66,7 @@ export async function createPot(
 // base_currency is deliberately absent: it is the unit of every figure already in the ledger, and the
 // API's update body has no such field at all. Nor is the dollar rate: changing it takes every owner's
 // agreement, through the three actions below.
-export async function updatePot(
-  potId: number,
-  values: PotFormValues,
-): Promise<SharedMutationResult> {
+export async function updatePot(potId: number, values: PotFormValues): Promise<PotAccessResult> {
   const res = await authenticatedFetch(`/pots/${potId}`, {
     method: 'PUT',
     body: {
@@ -76,7 +75,7 @@ export async function updatePot(
       visibility: values.visibility,
     },
   });
-  return toResult(res, 'Failed to update pot');
+  return toPotAccessResult(res, 'Failed to update pot');
 }
 
 /*
@@ -123,12 +122,12 @@ export async function setPotPermission(
   potId: number,
   memberId: number,
   access: { canView: boolean; canWrite: boolean },
-): Promise<SharedMutationResult> {
+): Promise<PotAccessResult> {
   const res = await authenticatedFetch(`/pots/${potId}/permissions/${memberId}`, {
     method: 'PUT',
     body: { can_view: access.canView, can_write: access.canWrite },
   });
-  return toResult(res, 'Failed to set pot permission');
+  return toPotAccessResult(res, 'Failed to set pot permission');
 }
 
 // Drops the explicit row so the seat follows the pot's visibility default again. Separate from setting
@@ -136,11 +135,11 @@ export async function setPotPermission(
 export async function clearPotPermission(
   potId: number,
   memberId: number,
-): Promise<SharedMutationResult> {
+): Promise<PotAccessResult> {
   const res = await authenticatedFetch(`/pots/${potId}/permissions/${memberId}`, {
     method: 'DELETE',
   });
-  return toResult(res, 'Failed to clear pot permission');
+  return toPotAccessResult(res, 'Failed to clear pot permission');
 }
 
 // Moves holdings into the pot or back out of it. One action for both directions because the payload is

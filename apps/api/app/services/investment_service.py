@@ -15,6 +15,7 @@ from app.repositories import (
     snapshot_repository,
     transaction_repository,
 )
+from app.repositories.utils import read_back
 from app.schemas.investment import InvestmentCollectionInfo, InvestmentListResponse, InvestmentResponse
 from app.schemas.snapshot import SnapshotListResponse, SnapshotResponse
 from app.schemas.transaction import TransactionListResponse, TransactionResponse
@@ -182,7 +183,7 @@ async def create_investment(
     ticker: str | None = None,
     broker: str | None = None,
     notes: str | None = None,
-) -> Investment:
+) -> InvestmentResponse:
     investment = Investment(
         user_id=user.id,
         created_by=user.id,
@@ -196,8 +197,9 @@ async def create_investment(
     investment = await investment_repository.create(session, investment)
     # Retire the investments first-run sample once the user has their first investment.
     await settings_service.retire_sample(session, user.id, "investments")
+    response = await build_response(session, investment)
     await session.commit()
-    return investment
+    return response
 
 
 # Updates an existing investment. Only provided fields are updated. Returns updated investment.
@@ -213,7 +215,7 @@ async def update_investment(
     broker: str | None = None,
     notes: str | None = None,
     is_active: bool | None = None,
-) -> Investment:
+) -> InvestmentResponse:
     inv = await get_writable_investment(session, investment_id, user)
     # Prevent currency change when snapshots exist — would corrupt stored values.
     if base_currency is not None and base_currency != inv.base_currency:
@@ -234,9 +236,10 @@ async def update_investment(
     if is_active is not None:
         inv.is_active = is_active
     await investment_repository.save(session, inv)
+    await read_back(session, inv)
+    response = await build_response(session, inv)
     await session.commit()
-    await session.refresh(inv)
-    return inv
+    return response
 
 
 # Deletes an investment that has no history: no snapshot and no transaction. One with history is only
@@ -339,8 +342,8 @@ async def upsert_snapshot(
         existing.currency = currency
         existing.notes = notes
         await snapshot_repository.save(session, existing)
+        await read_back(session, existing)
         await session.commit()
-        await session.refresh(existing)
         return existing
     # Scope is inherited from the PARENT, never from the caller: a snapshot of a co-owned investment
     # belongs to the pot, and writing user_id=caller would both violate the single-owner CHECK and
@@ -460,8 +463,8 @@ async def update_transaction(
     if notes is not None:
         tx.notes = notes
     await transaction_repository.save(session, tx)
+    await read_back(session, tx)
     await session.commit()
-    await session.refresh(tx)
     return tx
 
 

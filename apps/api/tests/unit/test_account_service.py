@@ -115,6 +115,7 @@ class TestMutations:
         account = _account(is_active=True)
         monkeypatch.setattr(account_service, "get_account", AsyncMock(return_value=account))
         monkeypatch.setattr(account_service.account_repository, "save", AsyncMock())
+        monkeypatch.setattr(account_service, "to_responses", AsyncMock(side_effect=lambda _s, accounts, _u: accounts))
         session = AsyncMock()
 
         result = await account_service.archive_account(session, 7, USER)

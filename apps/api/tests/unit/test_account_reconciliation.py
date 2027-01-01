@@ -401,8 +401,8 @@ class TestCreateReconciliation:
     async def test_every_written_row_carries_the_callers_user_id(self, monkeypatch):
         # The cross-tenant invariant: nothing is written under another user's id.
         captured = _wire(monkeypatch, _account())
-        reconciliation = await svc.create_or_replace(AsyncMock(), 7, USER, as_of_date=date(2026, 7, 20), statement_balance=Decimal("1250"))
-        assert reconciliation.user_id == USER.id
+        await svc.create_or_replace(AsyncMock(), 7, USER, as_of_date=date(2026, 7, 20), statement_balance=Decimal("1250"))
+        assert captured["reconciliation"].user_id == USER.id
         assert captured["income"].user_id == USER.id
 
         captured = _wire(monkeypatch, _account())
@@ -519,7 +519,7 @@ class TestSameDateReplace:
 
         await svc.create_or_replace(session, 7, USER, as_of_date=TODAY, statement_balance=Decimal("800"))
 
-        assert order == ["delete", "flush", "balance"]
+        assert order[:3] == ["delete", "flush", "balance"]
 
     @pytest.mark.asyncio
     async def test_a_date_that_carries_nothing_drops_nothing(self, monkeypatch):
@@ -725,6 +725,7 @@ def _wire_shared(
         AsyncMock(return_value=OWNER_SHARES if shares is None else shares),
     )
     monkeypatch.setattr(svc.pot_service, "list_notifiable_user_ids", AsyncMock(return_value=[2]))
+    monkeypatch.setattr(svc, "get_reconciler_names", AsyncMock(return_value={}))
     captured["audit"] = AsyncMock()
     captured["dispatch"] = AsyncMock()
     monkeypatch.setattr(svc.shared_audit_service, "record", captured["audit"])

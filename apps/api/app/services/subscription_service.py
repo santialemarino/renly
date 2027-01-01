@@ -18,6 +18,7 @@ from app.domain import (
 from app.models.subscription import Subscription
 from app.models.user import User
 from app.repositories import credit_card_repository, subscription_repository
+from app.repositories.utils import read_back
 from app.schemas.subscription import SubscriptionResponse
 from app.services import account_service, exchange_rate_service, plan_lock_service
 from app.utils.dates import advance_by_cycle, step_back_by_cycle
@@ -178,8 +179,8 @@ async def update_subscription(
     if "next_billing_date" in fields and fields["next_billing_date"] is not None:
         subscription.anchor_day = subscription.next_billing_date.day
     await subscription_repository.save(session, subscription)
+    await read_back(session, subscription)
     await session.commit()
-    await session.refresh(subscription)
     return subscription
 
 

@@ -55,24 +55,32 @@ vi.mock('@repo/ui/components', () => {
   };
 });
 
-vi.mock('@/components/row-action-button', () => ({ RowActionButton: () => null }));
+vi.mock('@/components/row-action-button', () => ({
+  RowActionButton: ({ tooltip, onClick }: { tooltip: string; onClick: () => void }) =>
+    createElement('button', { type: 'button', onClick }, tooltip),
+}));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 const refresh = vi.hoisted(() => vi.fn());
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
+const replace = vi.hoisted(() => vi.fn());
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, replace }) }));
+vi.mock('@/lib/hooks/use-navigation-pending', () => ({
+  useNavigationPending: () => ({ begin: () => 1, settle: () => {} }),
+}));
 
 const pending = vi.hoisted(
   () =>
     [] as {
       memberId: number;
       access: { canView: boolean; canWrite: boolean };
-      resolve: (result: { ok: boolean; conflictDetail?: string }) => void;
+      resolve: (result: { ok: boolean; hidden?: boolean; conflictDetail?: string }) => void;
     }[],
 );
 
+const clear = vi.hoisted(() => vi.fn());
 vi.mock('@/app/(protected)/shared/pot-actions', () => ({
-  clearPotPermission: vi.fn(),
+  clearPotPermission: clear,
   setPotPermission: (
     _potId: number,
     memberId: number,
@@ -122,10 +130,10 @@ function viewSwitch(name: string) {
   return within(row(name)).getByRole('switch', { name: en.table.view });
 }
 
-function renderSection() {
-  render(
+function renderSection(pot: Pot = POT) {
+  return render(
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-      <PotPermissionsSection pot={POT} group={GROUP} />
+      <PotPermissionsSection pot={pot} group={GROUP} />
     </NextIntlClientProvider>,
   );
 }
@@ -141,6 +149,7 @@ describe('the pot permissions section', () => {
     vi.useFakeTimers();
     pending.length = 0;
     refresh.mockClear();
+    replace.mockClear();
     vi.mocked(toast.success).mockClear();
     vi.mocked(toast.error).mockClear();
   });
@@ -186,5 +195,49 @@ describe('the pot permissions section', () => {
     expect(toast.error).toHaveBeenCalledWith('Not allowed.');
     expect(toast.success).not.toHaveBeenCalled();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  const SEEN = {
+    ...POT,
+    permissions: [{ memberId: SELF, canView: true, canWrite: false }],
+  } as unknown as Pot;
+
+  it('leaves for the group page when the viewer takes away their own view', async () => {
+    renderSection(SEEN);
+
+    fireEvent.click(viewSwitch('Me'));
+    // Another seat is still being saved: leaving now would cancel it.
+    fireEvent.click(viewSwitch('Sam'));
+    await flushBurst();
+    await act(async () => pending[0]!.resolve({ ok: true, hidden: true }));
+    expect(replace).not.toHaveBeenCalled();
+    await act(async () => pending[1]!.resolve({ ok: true, hidden: false }));
+
+    expect(replace).toHaveBeenCalledExactlyOnceWith('/shared/7', {});
+    expect(toast.success).toHaveBeenCalledWith(en.success);
+    expect(toast.error).not.toHaveBeenCalled();
+    // A refresh would draw the not-found page where the pot was.
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('does not pull the viewer back once they have left the page themselves', async () => {
+    const { unmount } = renderSection(SEEN);
+    fireEvent.click(viewSwitch('Me'));
+    await flushBurst();
+    unmount();
+    await act(async () => pending[0]!.resolve({ ok: true, hidden: true }));
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { hidden: true, left: 1, refreshed: 0 },
+    { hidden: false, left: 0, refreshed: 1 },
+  ])('after a reset that hid the pot: $hidden', async ({ hidden, left, refreshed }) => {
+    clear.mockResolvedValue({ ok: true, hidden });
+    renderSection(SEEN);
+    await act(async () => fireEvent.click(screen.getByText(en.reset)));
+    expect(toast.success).toHaveBeenCalledWith(en.success);
+    expect(replace).toHaveBeenCalledTimes(left);
+    expect(refresh).toHaveBeenCalledTimes(refreshed);
   });
 });

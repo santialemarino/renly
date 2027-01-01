@@ -26,7 +26,9 @@ from app.repositories import (
     shared_expense_repository,
     subscription_repository,
 )
+from app.repositories.utils import read_back
 from app.schemas.card_settlement import CardSettlementListResponse, CardSettlementResponse
+from app.schemas.credit_card import CardBucketBalanceResponse, CreditCardResponse
 from app.services import account_service, card_reconciliation_service
 from app.utils.pagination import DEFAULT_PAGE_SIZE, MAX_LIST_ROWS
 
@@ -196,6 +198,32 @@ async def cards_have_expenses(session: AsyncSession, card_ids: list[int], user_i
     return {card_id: bool(linked) for card_id, linked in blockers.items()}
 
 
+# One card as the API returns it, with its per-currency bucket balances and the has_expenses flag. A card
+# with no buckets, such as one just created, shows a zero in its own currency.
+def to_response(card: CreditCard, buckets: list[CardBucketBalance], has_expenses: bool = False) -> CreditCardResponse:
+    balances = [CardBucketBalanceResponse(currency=b.currency, balance=b.balance) for b in buckets]
+    if not balances:
+        balances = [CardBucketBalanceResponse(currency=card.currency, balance=ZERO)]
+    return CreditCardResponse(**{**card.model_dump(), "balances": balances, "has_expenses": has_expenses})
+
+
+# Cards as the API returns them, their balances and flags read in one query each for the whole list.
+async def to_responses(session: AsyncSession, cards: list[CreditCard], user: User) -> list[CreditCardResponse]:
+    card_ids = [card.id for card in cards if card.id is not None]
+    balances = await get_card_balances(session, card_ids, {card.id: card.currency for card in cards if card.id is not None}, user.id)
+    has_expenses = await cards_have_expenses(session, card_ids, user.id)
+    return [to_response(card, balances.get(card.id, []), has_expenses.get(card.id, False)) for card in cards]
+
+
+# Commits a changed card and answers with it, read before the commit: once it releases the row, a waiting
+# deletion can take the card and the payments its balance is summed from.
+async def _commit_with_response(session: AsyncSession, card: CreditCard, user: User) -> CreditCardResponse:
+    await read_back(session, card)
+    [response] = await to_responses(session, [card], user)
+    await session.commit()
+    return response
+
+
 # Create a new credit card. A default funding account must be owned but may name ANY currency: a
 # settlement can now pay a bucket from an account denominated differently, recording what left that
 # account, so a peso account funding a USD card — the most common Argentine arrangement — is exactly the
@@ -237,7 +265,7 @@ async def update_card(
     card_id: int,
     user: User,
     **fields: object,
-) -> CreditCard:
+) -> CreditCardResponse:
     card = await get_card(session, card_id, user)
     new_account_id = fields.get("default_account_id", card.default_account_id)
     if new_account_id != card.default_account_id:
@@ -245,9 +273,7 @@ async def update_card(
     for key, value in fields.items():
         setattr(card, key, value)
     await credit_card_repository.save(session, card)
-    await session.commit()
-    await session.refresh(card)
-    return card
+    return await _commit_with_response(session, card, user)
 
 
 # Delete a credit card. Rejects with 409 when any expense or plan still references the card,
@@ -262,23 +288,19 @@ async def delete_card(session: AsyncSession, card_id: int, user: User) -> None:
 
 
 # Archive a credit card (set is_active = false).
-async def archive_card(session: AsyncSession, card_id: int, user: User) -> CreditCard:
+async def archive_card(session: AsyncSession, card_id: int, user: User) -> CreditCardResponse:
     card = await get_card(session, card_id, user)
     card.is_active = False
     await credit_card_repository.save(session, card)
-    await session.commit()
-    await session.refresh(card)
-    return card
+    return await _commit_with_response(session, card, user)
 
 
 # Unarchive a credit card (set is_active = true).
-async def unarchive_card(session: AsyncSession, card_id: int, user: User) -> CreditCard:
+async def unarchive_card(session: AsyncSession, card_id: int, user: User) -> CreditCardResponse:
     card = await get_card(session, card_id, user)
     card.is_active = True
     await credit_card_repository.save(session, card)
-    await session.commit()
-    await session.refresh(card)
-    return card
+    return await _commit_with_response(session, card, user)
 
 
 # --- Settlements ---

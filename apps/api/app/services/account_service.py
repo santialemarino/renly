@@ -32,6 +32,7 @@ from app.repositories import (
     subscription_repository,
     transfer_repository,
 )
+from app.repositories.utils import read_back
 from app.schemas.account import AccountListResponse, AccountResponse
 from app.services import pot_service
 from app.services.utils import pot_sections
@@ -523,6 +524,15 @@ async def count_default_references(session: AsyncSession, account_id: int, user_
     )
 
 
+# Commits a changed account and answers with it, read before the commit: once it releases the row, a
+# waiting deletion can take the account and the links its balance is summed from.
+async def _commit_with_response(session: AsyncSession, account: Account, user: User) -> AccountResponse:
+    await read_back(session, account)
+    [response] = await to_responses(session, [account], user)
+    await session.commit()
+    return response
+
+
 # Update an existing account. Only provided fields are changed. Changing the currency is blocked once
 # money links to the account — it would silently mix currencies in the derived balance (mirrors the
 # investment base-currency lock).
@@ -531,7 +541,7 @@ async def update_account(
     account_id: int,
     user: User,
     **fields: object,
-) -> Account:
+) -> AccountResponse:
     account = await get_account(session, account_id, user)
     new_currency = fields.get("currency")
     new_opening_date = fields.get("opening_date")
@@ -555,9 +565,7 @@ async def update_account(
     for key, value in fields.items():
         setattr(account, key, value)
     await account_repository.save(session, account)
-    await session.commit()
-    await session.refresh(account)
-    return account
+    return await _commit_with_response(session, account, user)
 
 
 # Delete an account. Linked expenses/income/settlements are un-attributed via ON DELETE SET NULL
@@ -581,20 +589,16 @@ async def delete_account(session: AsyncSession, account_id: int, user: User) -> 
 
 
 # Archive an account (set is_active = false).
-async def archive_account(session: AsyncSession, account_id: int, user: User) -> Account:
+async def archive_account(session: AsyncSession, account_id: int, user: User) -> AccountResponse:
     account = await get_account(session, account_id, user)
     account.is_active = False
     await account_repository.save(session, account)
-    await session.commit()
-    await session.refresh(account)
-    return account
+    return await _commit_with_response(session, account, user)
 
 
 # Unarchive an account (set is_active = true).
-async def unarchive_account(session: AsyncSession, account_id: int, user: User) -> Account:
+async def unarchive_account(session: AsyncSession, account_id: int, user: User) -> AccountResponse:
     account = await get_account(session, account_id, user)
     account.is_active = True
     await account_repository.save(session, account)
-    await session.commit()
-    await session.refresh(account)
-    return account
+    return await _commit_with_response(session, account, user)
