@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from 'react';
 
+import { useNonce } from '@/components/nonce-provider';
 import { StyledHint, type HintVariant } from '@/components/styled-hint';
 
 const NEVER_CHANGES = () => () => {};
@@ -47,6 +48,7 @@ export function DismissableHint({
   parentGap = 16,
   className,
 }: DismissableHintProps) {
+  const nonce = useNonce();
   const stored = useSyncExternalStore(
     NEVER_CHANGES,
     () => localStorage.getItem(storageKey) === 'true',
@@ -79,7 +81,12 @@ export function DismissableHint({
         {children}
       </StyledHint>
       {show && fromServer && (
-        <script dangerouslySetInnerHTML={{ __html: hideIfDismissed(storageKey) }} />
+        // The browser empties the nonce attribute once it has read it, so hydration always sees it differ.
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: hideIfDismissed(storageKey) }}
+        />
       )}
     </>
   );
