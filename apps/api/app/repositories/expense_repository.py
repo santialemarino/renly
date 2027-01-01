@@ -302,8 +302,13 @@ async def sum_by_scope(
 
 
 # Get a single expense by id and user_id.
-async def get_by_id(session: AsyncSession, expense_id: int, user_id: int) -> ExpenseEntry | None:
-    result = await session.execute(select(ExpenseEntry).where(ExpenseEntry.id == expense_id, ExpenseEntry.user_id == user_id))
+# With for_update it is locked until the transaction ends and re-read into the copy the session holds, so
+# what is decided from it still holds when written.
+async def get_by_id(session: AsyncSession, expense_id: int, user_id: int, *, for_update: bool = False) -> ExpenseEntry | None:
+    stmt = select(ExpenseEntry).where(ExpenseEntry.id == expense_id, ExpenseEntry.user_id == user_id)
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
+    result = await session.execute(stmt)
     return result.scalar_one_or_none()
 
 

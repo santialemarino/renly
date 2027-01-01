@@ -17,6 +17,7 @@ from app.services import (
     payment_obligation_service,
     subscription_service,
 )
+from tests.unit.plan_lock_stub import stub_plan_locks
 
 # Tests for the merged effective payment-pairing check the four services run on UPDATE (P06).
 # The request schema only sees same-request pairs; the service compares the request fields
@@ -24,6 +25,11 @@ from app.services import (
 # raises PaymentPairingError before any write. Everything below the service is mocked.
 
 USER = User(id=1, email="user@test", password_hash="x", session_epoch=0)
+
+
+@pytest.fixture(autouse=True)
+def _no_plan_locks(monkeypatch):
+    stub_plan_locks(monkeypatch)
 
 
 @pytest.fixture(autouse=True)

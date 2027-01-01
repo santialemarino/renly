@@ -3,6 +3,7 @@ import { test as base, expect, type Page, type TestInfo } from '@playwright/test
 
 import { A11Y_ALLOW_LIST } from './a11y-allowlist';
 import { WEB_BASE } from './api';
+import { cspViolations, recordCspViolations } from './csp';
 import { settle } from './overflow';
 
 // axe-core's own types, reached through the builder rather than a second dependency on axe-core.
@@ -193,6 +194,7 @@ export async function openForScan(
     .addCookies([
       { name: 'NEXT_LOCALE', value: locale, domain: new URL(WEB_BASE).hostname, path: '/' },
     ]);
+  await recordCspViolations(page);
   await page.goto(path);
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
   expect(new URL(page.url()).pathname, `${path} redirected`).toBe(new URL(path, WEB_BASE).pathname);
@@ -210,6 +212,7 @@ export async function openForScan(
       ? `${path} was expected to render the not-found page`
       : `${path} rendered the not-found page, not the page`,
   ).toBe(notFound ? 1 : 0);
+  expect(await cspViolations(page), `${path} needs something its own policy blocks`).toEqual([]);
 }
 
 // A file-safe attachment name for a path and locale, e.g. `shared_pots_12-es`.

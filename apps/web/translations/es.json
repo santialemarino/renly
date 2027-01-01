@@ -72,6 +72,10 @@
       },
       "togglePassword": "Mostrar contraseña"
     },
+    "editConflict": {
+      "replaces": "Al cargar la última versión se reemplaza lo que escribiste.",
+      "load": "Cargar la última versión"
+    },
     "amountMismatch": {
       "obligation": {
         "title": "¿Actualizar monto esperado?",
@@ -4733,6 +4737,7 @@
     "currency_change_blocked": "No se puede cambiar la moneda porque esta inversión tiene registros.",
     "duplicate_installment_charge": "Ya hay un cobro registrado para esta cuota en esa fecha.",
     "duplicate_subscription_charge": "Ya hay un cobro registrado para esta suscripción en esa fecha.",
+    "edit_conflict": "Esto cambió después de que lo abriste, así que tus cambios no se guardaron.",
     "email_not_verified": "Verificá tu correo antes de iniciar sesión.",
     "exchange_rate_unavailable": "No hay cotizaciones disponibles, así que no se pueden convertir los valores a {currency}.",
     "expense_cycle_obligation_gone": "Esta obligación se eliminó mientras se pagaban sus ciclos, así que no se registró nada.",

@@ -1,8 +1,14 @@
 'use server';
 
 import type { InstallmentFormValues } from '@/app/(protected)/installments/installment-form-schema';
+import { getInstallment, type Installment } from '@/lib/api/installments';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
-import { isRefusal, localizedApiError } from '@/lib/i18n/api-errors-server';
+import {
+  editRefusal,
+  isRefusal,
+  localizedApiError,
+  type EditRefusal,
+} from '@/lib/i18n/api-errors-server';
 
 function toBody(values: InstallmentFormValues) {
   const installmentNum = Number(values.installmentAmount);
@@ -30,7 +36,7 @@ function toBody(values: InstallmentFormValues) {
   };
 }
 
-export type SaveInstallmentResult = { ok: true } | { ok: false; conflictDetail: string };
+export type SaveInstallmentResult = { ok: true } | EditRefusal;
 
 export async function createInstallment(
   values: InstallmentFormValues,
@@ -47,20 +53,28 @@ export async function createInstallment(
   return { ok: true };
 }
 
+// `expectedUpdatedAt` is the `updatedAt` the form was filled from: an edit of an older version is refused
+// with `editConflict` instead of overwriting what changed since.
 export async function updateInstallment(
   id: number,
   values: InstallmentFormValues,
+  expectedUpdatedAt: string,
 ): Promise<SaveInstallmentResult> {
   const res = await authenticatedFetch(`/installments/${id}`, {
     method: 'PUT',
-    body: toBody(values),
+    body: { ...toBody(values), expected_updated_at: expectedUpdatedAt },
   });
   if (!res.ok) {
-    const detail = isRefusal(res) ? await localizedApiError(res) : null;
-    if (detail) return { ok: false, conflictDetail: detail };
+    const refusal = await editRefusal(res);
+    if (refusal) return refusal;
     throw new Error('Failed to update installment plan');
   }
   return { ok: true };
+}
+
+// The stored version, for an edit dialog whose own has gone out of date. Null when it no longer exists.
+export async function loadLatestInstallment(id: number): Promise<Installment | null> {
+  return getInstallment(id);
 }
 
 export async function deleteInstallment(id: number): Promise<void> {

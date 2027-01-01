@@ -99,3 +99,12 @@ export async function getSubscriptions(
   const raw: SubscriptionRaw[] = await res.json();
   return raw.map(mapSubscription);
 }
+
+// One subscription, archived or not. Null when it no longer exists.
+export async function getSubscription(id: number): Promise<Subscription | null> {
+  const res = await authenticatedFetch(`/subscriptions/${id}`, { method: 'GET' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('Failed to fetch subscription');
+  const raw: SubscriptionRaw = await res.json();
+  return mapSubscription(raw);
+}

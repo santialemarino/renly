@@ -58,6 +58,13 @@ class InstallmentUpdate(RequestBase):
     )
     is_active: bool | None = Field(default=None, description="Whether the installment plan is active.")
     start_date: date_type | None = Field(default=None, description="Date of the first installment.")
+    expected_updated_at: datetime | None = Field(
+        default=None,
+        description=(
+            "The `updated_at` the edit started from, sent back exactly as it was read. When the installment plan has changed since, "
+            "nothing is saved and the answer is 409 `edit_conflict`. Omit it to save without the check."
+        ),
+    )
 
     _validate_currency = field_validator("currency")(validate_supported_currency)
 

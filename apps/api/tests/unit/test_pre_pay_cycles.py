@@ -21,6 +21,7 @@ from app.models.payment_obligation import PaymentObligation
 from app.models.user import User
 from app.rate_limit import limiter
 from app.services import card_reconciliation_service, expense_service, payment_obligation_service
+from tests.unit.plan_lock_stub import stub_plan_locks
 
 # Tests for the multi-cycle Mark Paid path (Phase 3, follow-up Item 2). The service
 # function inserts N rows + walks the obligation cursor N steps before a single commit.
@@ -29,6 +30,11 @@ from app.services import card_reconciliation_service, expense_service, payment_o
 # guard.
 
 USER = User(id=1, email="user@test", password_hash="x", session_epoch=0)
+
+
+@pytest.fixture(autouse=True)
+def _no_plan_locks(monkeypatch):
+    stub_plan_locks(monkeypatch)
 
 
 def _obligation(*, recurrence: str | None = "monthly") -> PaymentObligation:

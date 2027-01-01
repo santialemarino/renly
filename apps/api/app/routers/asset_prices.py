@@ -1,12 +1,13 @@
 from datetime import date as date_type
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query, status
+from fastapi import APIRouter, Path, Query, Request, Response, status
 
 from app.deps.auth import CurrentUser
 from app.deps.db import SessionDep
 from app.deps.pagination import PageQuery
 from app.models.investment import InvestmentCategory
+from app.rate_limit import REFRESH_PRICES_LIMIT, limiter
 from app.schemas.asset_price import AssetPriceListResponse, AssetPriceResponse, PriceLookupResponse, RefreshPricesResponse
 from app.schemas.params import CURRENCY_CODE_MAX_LENGTH, TICKER_MAX_LENGTH
 from app.services import asset_price_service
@@ -58,9 +59,16 @@ async def get_price_history(
     return await asset_price_service.get_price_history(session, ticker, start_date, end_date, page=page_query.page, page_size=page_query.page_size)
 
 
+# NOTE: every @limiter.limit endpoint must declare `request: Request` and `response: Response`
+# parameters; SlowAPI reads the request from the signature and injects rate-limit headers.
+
+
 # Triggers an on-demand price refresh for the caller's ticker-linked investments only.
 @router.post("/refresh", response_model=RefreshPricesResponse, status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit(REFRESH_PRICES_LIMIT)
 async def refresh_prices(
+    request: Request,
+    response: Response,
     current_user: CurrentUser,
     session: SessionDep,
 ) -> RefreshPricesResponse:

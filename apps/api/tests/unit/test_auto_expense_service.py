@@ -11,6 +11,7 @@ from app.models.subscription import Subscription
 from app.services import auto_expense_service
 from app.services.auto_expense_service import (
     AUTO_EXPENSES_HOUR_LOCAL,
+    _due_subscriptions,
     _generate_subscription_expenses,
     _scan_cutoff,
     installment_cuotas_to_emit,
@@ -25,8 +26,14 @@ from app.utils.dates import (
     local_hour_for_user,
     today_in_timezone,
 )
+from tests.unit.plan_lock_stub import stub_plan_locks
 
 # --- subscription_dates_to_emit ---
+
+
+@pytest.fixture(autouse=True)
+def _no_plan_locks(monkeypatch):
+    stub_plan_locks(monkeypatch)
 
 
 class TestSubscriptionDatesToEmit:
@@ -233,16 +240,18 @@ class TestTimezoneAwareEligibility:
 # --- Cycle-proximity dedup in the back-fill loop ---
 
 
+# One subscription as the emission receives it: due, with its owner's local today.
+def _due(sub: Subscription, now_utc: datetime) -> list[tuple[Subscription, date]]:
+    return _due_subscriptions([sub], now_utc, {1: "America/Argentina/Buenos_Aires"})
+
+
 class TestSchedulerCycleDedup:
-    def _session(self, subscriptions, linked_rows):
-        # First execute() call loads active subscriptions, second loads linked expense
-        # dates ((sub_id, date) rows) — mirror the service's two queries.
-        subs_result = Mock()
-        subs_result.scalars.return_value.all.return_value = subscriptions
+    def _session(self, linked_rows):
+        # The emission's one query: the linked expense dates, as (sub_id, date) rows.
         linked_result = Mock()
         linked_result.all.return_value = linked_rows
         session = AsyncMock()
-        session.execute = AsyncMock(side_effect=[subs_result, linked_result])
+        session.execute = AsyncMock(side_effect=[linked_result])
         session.add = Mock()
         session.flush = AsyncMock()
         return session
@@ -266,9 +275,9 @@ class TestSchedulerCycleDedup:
         # The Jul 1 tick (04:00 UTC = 01:00 ART) must emit NOTHING for Jun 30, yet still
         # advance the cursor to Jul 30 and report the advance so the caller commits.
         sub = self._sub()
-        session = self._session([sub], [(1, date(2026, 6, 28))])
+        session = self._session([(1, date(2026, 6, 28))])
         now_utc = datetime(2026, 7, 1, 4, 0, tzinfo=UTC)
-        created, advanced = await _generate_subscription_expenses(session, now_utc, {1: "America/Argentina/Buenos_Aires"}, [])
+        created, advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [])
         assert created == 0
         assert advanced == 1
         added_entries = [c.args[0] for c in session.add.call_args_list if isinstance(c.args[0], ExpenseEntry)]
@@ -279,9 +288,9 @@ class TestSchedulerCycleDedup:
     async def test_unpaid_cycle_still_emitted(self):
         # Regression: no linked expenses -> the Jun 30 charge is emitted exactly as before.
         sub = self._sub()
-        session = self._session([sub], [])
+        session = self._session([])
         now_utc = datetime(2026, 7, 1, 4, 0, tzinfo=UTC)
-        created, advanced = await _generate_subscription_expenses(session, now_utc, {1: "America/Argentina/Buenos_Aires"}, [])
+        created, advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [])
         assert created == 1
         assert advanced == 1
         added_entries = [c.args[0] for c in session.add.call_args_list if isinstance(c.args[0], ExpenseEntry)]
@@ -294,9 +303,9 @@ class TestSchedulerCycleDedup:
         # Regression: the old exact-date dedup is subsumed — a scheduler row dated exactly
         # Jun 30 claims the Jun 30 cycle.
         sub = self._sub()
-        session = self._session([sub], [(1, date(2026, 6, 30))])
+        session = self._session([(1, date(2026, 6, 30))])
         now_utc = datetime(2026, 7, 1, 4, 0, tzinfo=UTC)
-        created, advanced = await _generate_subscription_expenses(session, now_utc, {1: "America/Argentina/Buenos_Aires"}, [])
+        created, advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [])
         assert created == 0
         assert advanced == 1
         assert sub.next_billing_date == date(2026, 7, 30)
@@ -315,13 +324,11 @@ class TestScheduledChargesFlagReconciledStatements:
     # The scheduler is the second write path into a card bucket, and it back-fills: a missed cycle can
     # land inside — or before — an already-reconciled statement. Without this hook the statement keeps
     # rendering as reconciled while its recorded figures no longer match.
-    def _session(self, subscriptions, linked_rows):
-        subs_result = Mock()
-        subs_result.scalars.return_value.all.return_value = subscriptions
+    def _session(self, linked_rows):
         linked_result = Mock()
         linked_result.all.return_value = linked_rows
         session = AsyncMock()
-        session.execute = AsyncMock(side_effect=[subs_result, linked_result])
+        session.execute = AsyncMock(side_effect=[linked_result])
         session.add = Mock()
         session.flush = AsyncMock()
         return session
@@ -346,11 +353,10 @@ class TestScheduledChargesFlagReconciledStatements:
         stale = AsyncMock()
         monkeypatch.setattr(auto_expense_service.card_reconciliation_service, "mark_stale_for_date", stale)
         sub = self._card_sub()
-        session = self._session([sub], [])
+        session = self._session([])
 
-        created, _advanced = await _generate_subscription_expenses(
-            session, datetime(2026, 7, 1, 4, 0, tzinfo=UTC), {1: "America/Argentina/Buenos_Aires"}, []
-        )
+        now_utc = datetime(2026, 7, 1, 4, 0, tzinfo=UTC)
+        created, _advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [])
 
         assert created == 1
         assert stale.await_args.args[1:] == (7, "ARS", date(2026, 6, 30))
@@ -361,11 +367,10 @@ class TestScheduledChargesFlagReconciledStatements:
         stale = AsyncMock()
         monkeypatch.setattr(auto_expense_service.card_reconciliation_service, "mark_stale_for_date", stale)
         sub = self._card_sub()
-        session = self._session([sub], [(1, date(2026, 6, 28))])
+        session = self._session([(1, date(2026, 6, 28))])
 
-        created, _advanced = await _generate_subscription_expenses(
-            session, datetime(2026, 7, 1, 4, 0, tzinfo=UTC), {1: "America/Argentina/Buenos_Aires"}, []
-        )
+        now_utc = datetime(2026, 7, 1, 4, 0, tzinfo=UTC)
+        created, _advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [])
 
         assert created == 0
         stale.assert_not_awaited()
@@ -378,11 +383,10 @@ class TestScheduledChargesFlagReconciledStatements:
         sub = self._card_sub()
         sub.credit_card_id = None
         sub.payment_method = "debit"
-        session = self._session([sub], [])
+        session = self._session([])
 
-        created, _advanced = await _generate_subscription_expenses(
-            session, datetime(2026, 7, 1, 4, 0, tzinfo=UTC), {1: "America/Argentina/Buenos_Aires"}, []
-        )
+        now_utc = datetime(2026, 7, 1, 4, 0, tzinfo=UTC)
+        created, _advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [])
 
         assert created == 1
         stale.assert_not_awaited()
@@ -405,10 +409,9 @@ def _announced(dispatched: AsyncMock) -> list:
 
 
 class TestChargesAreAnnounced:
-    # A whole tick's queries in order: the subscription scan, its linked-date load, then the same pair
-    # for installments. The linked-date load only happens when the scan found something, so the queue is
-    # built conditionally rather than assuming four — an unconditional list simply hands the wrong Mock
-    # to the wrong query and fails somewhere unrelated.
+    # A whole tick's queries in order: the two scans, then each kind's linked-date load. A load only happens
+    # when its scan found something, so the queue is built conditionally rather than assuming four — an
+    # unconditional list simply hands the wrong Mock to the wrong query and fails somewhere unrelated.
     def _session(self, subscriptions, installments, *, sub_linked_rows=()):
         def _scan(rows):
             result = Mock()
@@ -420,10 +423,9 @@ class TestChargesAreAnnounced:
             result.all.return_value = list(rows)
             return result
 
-        queries = [_scan(subscriptions)]
+        queries = [_scan(subscriptions), _scan(installments)]
         if subscriptions:
             queries.append(_linked(sub_linked_rows))
-        queries.append(_scan(installments))
         if installments:
             # No test needs linked installment rows yet; the dedup path is covered on the subscription
             # side. An empty load is what the service sees when a plan has no linked expenses.

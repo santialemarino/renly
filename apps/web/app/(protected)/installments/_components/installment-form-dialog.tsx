@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
@@ -21,6 +22,7 @@ import {
 import { CurrencyCombobox } from '@/app/(protected)/_components/currency-combobox';
 import {
   createInstallment,
+  loadLatestInstallment,
   updateInstallment,
 } from '@/app/(protected)/installments/installment-actions';
 import {
@@ -29,6 +31,7 @@ import {
 } from '@/app/(protected)/installments/installment-form-schema';
 import { AccountField } from '@/components/account-field';
 import { DatePickerInput } from '@/components/date-picker-input';
+import { EditConflictNotice } from '@/components/edit-conflict-notice';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/form';
 import { IntegerInput } from '@/components/integer-input';
 import { LocaleAmountInput } from '@/components/locale-amount-input';
@@ -78,6 +81,7 @@ export function InstallmentFormDialog({
   const fmt = useFormatters();
   const t = useTranslations('installments');
   const tCommon = useTranslations('common');
+  const router = useRouter();
 
   const schema = useMemo(
     () =>
@@ -114,7 +118,6 @@ export function InstallmentFormDialog({
   const watchedPaymentMethod = useWatch({ control: form.control, name: 'paymentMethod' });
 
   const isEdit = !!installment;
-  const isLocked = isEdit && Number(installment.currentInstallment) > 1;
 
   // Derived totals shown below the per-installment row.
   const installmentNum = Number(watchedInstallmentAmount);
@@ -139,7 +142,7 @@ export function InstallmentFormDialog({
   const showDerivedLine =
     computedTotalToPay !== null && (watchedHasInterest ? computedInterest !== null : true);
 
-  const { submitWithLifecycle } = useEntityFormDialog({
+  const { submitWithLifecycle, current, editConflict } = useEntityFormDialog({
     open,
     onOpenChange,
     form,
@@ -161,7 +164,10 @@ export function InstallmentFormDialog({
       };
     },
     onSuccess,
+    loadLatest: (i) => loadLatestInstallment(i.id),
+    onEditConflict: () => router.refresh(),
   });
+  const isLocked = !!current && current.currentInstallment > 1;
 
   // Clear originalPrice when toggling to No interest so it doesn't linger as form state.
   useEffect(() => {
@@ -172,7 +178,10 @@ export function InstallmentFormDialog({
 
   async function onSubmit(values: InstallmentFormValues) {
     await submitWithLifecycle(
-      () => (isEdit ? updateInstallment(installment.id, values) : createInstallment(values)),
+      () =>
+        current
+          ? updateInstallment(current.id, values, current.updatedAt)
+          : createInstallment(values),
       t(isEdit ? 'form.updateSuccess' : 'form.createSuccess'),
       t('form.saveError'),
     );
@@ -592,6 +601,10 @@ export function InstallmentFormDialog({
             </AnimatePresence>
           </form>
         </Form>
+
+        <AnimatePresence initial={false}>
+          {editConflict && <EditConflictNotice key="edit-conflict" conflict={editConflict} />}
+        </AnimatePresence>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

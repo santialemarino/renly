@@ -37,6 +37,9 @@ RESTORE_LIMIT = "10/hour"
 EXPORT_LIMIT = "10/hour"
 # Feedback submissions (each can email the admins); bounded per user to cap outbound volume.
 FEEDBACK_LIMIT = "10/hour"
+# On-demand price refresh (one call to an outside price provider per ticker the user holds); prices
+# change once a day, so bounded per user well under what a provider would block the whole app for.
+REFRESH_PRICES_LIMIT = "10/hour"
 
 
 # Headers the web server sends on its own API calls: the real client's IP, and the shared secret that
