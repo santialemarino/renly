@@ -31,6 +31,7 @@ from app.domain import (
 )
 from app.models.exchange_rate import DollarRate
 from app.models.group_money_settings import SplitMethod
+from app.models.pot import PotVisibility
 from app.models.shared_audit import AuditAction
 from app.models.shared_income import IncomeDestination
 from app.models.user import User
@@ -1029,3 +1030,34 @@ class TestAnAdminTakesAwayTheirOwnViewOfAPot:
             await _as(seeded, "admin", lambda s, u: write(s, seeded, u))
         async with seeded["admin"]() as s:
             assert await _scalar(s, "SELECT count(*) FROM pot_member_permissions WHERE pot_id = :p AND member_id = :m AND can_view", **params) == 0
+
+    # With no permission row, an admin sees a pot only while every member does, so leaving it to its owners
+    # hides it from them. The change and its entry in the activity are saved all the same.
+    @pytest.mark.asyncio
+    async def test_leaving_the_pot_to_its_owners_stands_and_is_recorded(self, seeded):
+        async with seeded["admin"]() as s:
+            await s.execute(text("UPDATE pots SET visibility = 'members' WHERE id = :p"), {"p": seeded["pot"]})
+            await s.commit()
+        with pytest.raises(NotFoundError):
+            await _as(seeded, "admin", lambda s, u: pot_service.update_pot(s, seeded["pot"], u, name="new", visibility=PotVisibility.owners))
+        async with seeded["admin"]() as s:
+            pot = await s.execute(text("SELECT name, visibility::text FROM pots WHERE id = :p"), {"p": seeded["pot"]})
+            assert pot.one() == ("new", "owners")
+            entries = await s.execute(
+                text("SELECT actor_user_id, action::text, payload ->> 'pot' FROM shared_audit_log WHERE pot_id = :p"), {"p": seeded["pot"]}
+            )
+            assert entries.all() == [(seeded["users"]["admin"], "updated", "new")]
+
+    @pytest.mark.asyncio
+    async def test_an_admin_who_still_sees_the_pot_gets_it_back(self, seeded):
+        async with seeded["admin"]() as s:
+            await s.execute(text("UPDATE pots SET visibility = 'members' WHERE id = :p"), {"p": seeded["pot"]})
+            await s.execute(
+                text("INSERT INTO pot_member_permissions (pot_id, member_id, can_view, can_write) VALUES (:p, :m, TRUE, FALSE)"),
+                {"p": seeded["pot"], "m": seeded["seats"]["admin"]},
+            )
+            await s.commit()
+        answer = await _as(seeded, "admin", lambda s, u: pot_service.update_pot(s, seeded["pot"], u, visibility=PotVisibility.owners))
+        async with seeded["admin"]() as s:
+            updated_at = await _scalar(s, "SELECT updated_at FROM pots WHERE id = :p", p=seeded["pot"])
+        assert (answer.visibility, answer.updated_at) == (PotVisibility.owners, updated_at)

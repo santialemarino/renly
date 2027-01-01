@@ -1268,7 +1268,8 @@ async def create_pot(
 # unit of every figure already recorded in the ledger, and neither is the dollar rate, which takes every
 # owner's agreement (propose_dollar_rate).
 # Group admin only — all three are configuration, not money movement, so they follow the membership
-# rules rather than the pot's own write permission.
+# rules rather than the pot's own write permission. An admin who hides the pot from themselves gets the
+# 404 _commit_access_change describes.
 async def update_pot(
     session: AsyncSession,
     pot_id: int,
@@ -1290,15 +1291,19 @@ async def update_pot(
         pot.name = name
     if snapshot_cadence is not None:
         pot.snapshot_cadence = snapshot_cadence
+    await pot_repository.save(session, pot)
+    # Recorded BEFORE the visibility changes, per the audit service's one ordering rule: an admin with no
+    # permission row of their own who leaves the pot to its owners has just hidden it from themselves, and
+    # the entry's own policy would then refuse the record of them doing it.
+    await _audit(session, pot, user, AuditAction.updated)
     if visibility is not None:
         pot.visibility = visibility
-    await pot_repository.save(session, pot)
-    await _audit(session, pot, user, AuditAction.updated)
-    # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
-    await session.refresh(pot)
-    response = await get_pot(session, pot.id, user)
-    await session.commit()
-    return response
+        await pot_repository.save(session, pot)
+    # Expired rather than refreshed, so the answer reads the row again, `updated_at` included, and finds
+    # no pot when the change has hidden it.
+    await session.flush()
+    session.expire(pot)
+    return await _commit_access_change(session, pot_id, user)
 
 
 # --- The dollar rate, changed by the owners' agreement ---
@@ -1680,9 +1685,9 @@ async def delete_pot(session: AsyncSession, pot_id: int, user: User) -> None:
 # Commits a change of somebody's access and answers with the pot, read before the commit: once it releases
 # the locks, a waiting deletion can take the rows. An admin may have just taken away their OWN view; that
 # change stands, and the answer is the 404 anybody who cannot see the pot gets.
-async def _commit_access_change(session: AsyncSession, pot: Pot, user: User) -> PotResponse:
+async def _commit_access_change(session: AsyncSession, pot_id: int, user: User) -> PotResponse:
     try:
-        response = await get_pot(session, pot.id, user)
+        response = await get_pot(session, pot_id, user)
     except NotFoundError:
         await session.commit()
         raise
@@ -1732,7 +1737,7 @@ async def set_permission(
         # cannot see is not a state this product has a meaning for.
         PotMemberPermission(pot_id=pot.id, member_id=member.id, can_view=can_view or can_write, can_write=can_write),
     )
-    return await _commit_access_change(session, pot, user)
+    return await _commit_access_change(session, pot_id, user)
 
 
 # Removes a member's explicit permission row, dropping them back to the pot's visibility default.
@@ -1759,7 +1764,7 @@ async def clear_permission(session: AsyncSession, pot_id: int, member_id: int, u
         payload={"pot": pot.name, "member": member.display_name if member is not None else None},
     )
     await pot_repository.delete_permission(session, permission)
-    return await _commit_access_change(session, pot, user)
+    return await _commit_access_change(session, pot_id, user)
 
 
 # Moves holdings into a pot, or back out of it into the caller's private scope.
