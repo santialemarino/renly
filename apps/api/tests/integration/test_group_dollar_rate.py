@@ -1031,6 +1031,18 @@ class TestAnAdminTakesAwayTheirOwnViewOfAPot:
         async with seeded["admin"]() as s:
             assert await _scalar(s, "SELECT count(*) FROM pot_member_permissions WHERE pot_id = :p AND member_id = :m AND can_view", **params) == 0
 
+    # The same on a pot every member sees: the row that denies them is hidden from them with the pot.
+    @pytest.mark.asyncio
+    async def test_denying_yourself_a_pot_everyone_sees_answers_with_no_pot(self, seeded):
+        async with seeded["admin"]() as s:
+            await s.execute(text("UPDATE pots SET visibility = 'members' WHERE id = :p"), {"p": seeded["pot"]})
+            await s.commit()
+        seat = seeded["seats"]["admin"]
+        answer = await _as(seeded, "admin", lambda s, u: pot_service.set_permission(s, seeded["pot"], seat, u, can_view=False, can_write=False))
+        assert answer is None
+        async with seeded["admin"]() as s:
+            assert not await _scalar(s, "SELECT can_view FROM pot_member_permissions WHERE pot_id = :p AND member_id = :m", p=seeded["pot"], m=seat)
+
     # With no permission row, an admin sees a pot only while every member does, so leaving it to its owners
     # hides it from them. The change and its entry in the activity are saved all the same.
     @pytest.mark.asyncio

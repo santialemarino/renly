@@ -1299,11 +1299,7 @@ async def update_pot(
     if visibility is not None:
         pot.visibility = visibility
         await pot_repository.save(session, pot)
-    # Expired rather than refreshed, so the answer reads the row again, `updated_at` included, and finds
-    # no pot when the change has hidden it.
-    await session.flush()
-    session.expire(pot)
-    return await _commit_access_change(session, pot_id, user)
+    return await _commit_access_change(session, pot, user)
 
 
 # --- The dollar rate, changed by the owners' agreement ---
@@ -1688,7 +1684,13 @@ async def delete_pot(session: AsyncSession, pot_id: int, user: User) -> None:
 #
 # Only for a caller already past require_visible: to anybody else, None would confirm that a pot they
 # cannot see exists, where the 404 they get says nothing.
-async def _commit_access_change(session: AsyncSession, pot_id: int, user: User) -> PotResponse | None:
+#
+# The pot is read again from the database, whose row policy is what decides here: it hides the admin's own
+# permission row along with the pot, so a pot still in memory would read as one everybody may see.
+async def _commit_access_change(session: AsyncSession, pot: Pot, user: User) -> PotResponse | None:
+    pot_id = pot.id
+    await session.flush()
+    session.expire(pot)
     try:
         response = await get_pot(session, pot_id, user)
     except NotFoundError:
@@ -1740,7 +1742,7 @@ async def set_permission(
         # cannot see is not a state this product has a meaning for.
         PotMemberPermission(pot_id=pot.id, member_id=member.id, can_view=can_view or can_write, can_write=can_write),
     )
-    return await _commit_access_change(session, pot_id, user)
+    return await _commit_access_change(session, pot, user)
 
 
 # Removes a member's explicit permission row, dropping them back to the pot's visibility default.
@@ -1767,7 +1769,7 @@ async def clear_permission(session: AsyncSession, pot_id: int, member_id: int, u
         payload={"pot": pot.name, "member": member.display_name if member is not None else None},
     )
     await pot_repository.delete_permission(session, permission)
-    return await _commit_access_change(session, pot_id, user)
+    return await _commit_access_change(session, pot, user)
 
 
 # Moves holdings into a pot, or back out of it into the caller's private scope.
