@@ -141,6 +141,17 @@ API's Sentry events.
 
 ---
 
+## Content Security Policy
+
+Every page is served with an enforced `Content-Security-Policy`, built in `apps/web/lib/content-security-policy.ts`
+and set by `apps/web/proxy.ts`. Scripts run only when they come from the app's own origin or carry the code (nonce)
+generated for that request. Two consequences for whoever deploys it:
+
+- **Pages cannot be cached by a CDN or proxy.** A cached page would repeat an old code. Static files under
+  `/_next/static` are unaffected.
+- **Anything loaded from another site has to be allowed there first**: a script, an image, a font or an API the browser
+  calls. Sentry is already allowed. An inline `<script>` needs the nonce from `useNonce()`.
+
 ## Roles
 
 Three login roles and one helper role, and which one a connection string names is the entire

@@ -46,6 +46,10 @@ export function SnapshotsToolbar({ collections, showScope }: SnapshotsToolbarPro
     setRefreshing(true);
     try {
       const result = await refreshPrices();
+      if (!result.ok) {
+        toast.error(result.message ?? t('toolbar.refreshError'));
+        return;
+      }
       toast.success(t('toolbar.refreshSuccess', { prices: result.pricesStored }));
       router.refresh();
     } catch {

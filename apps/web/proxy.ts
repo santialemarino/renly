@@ -1,4 +1,25 @@
-export { auth as proxy } from '@/auth';
+import { NextResponse } from 'next/server';
+
+import { auth } from '@/auth';
+import { contentSecurityPolicy, createNonce, NONCE_HEADER } from '@/lib/content-security-policy';
+
+/*
+ * The auth gate (`authorized` in auth.config.ts) answers first; a request it lets through is then given
+ * its Content-Security-Policy. The policy goes on the REQUEST too, which is where Next reads the nonce
+ * it puts on its own scripts.
+ */
+export const proxy = auth((request) => {
+  const nonce = createNonce();
+  const policy = contentSecurityPolicy(nonce, process.env.NODE_ENV === 'development');
+
+  const headers = new Headers(request.headers);
+  headers.set(NONCE_HEADER, nonce);
+  headers.set('Content-Security-Policy', policy);
+
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set('Content-Security-Policy', policy);
+  return response;
+});
 
 export const config = {
   /*
