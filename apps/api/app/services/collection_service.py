@@ -8,6 +8,7 @@ from app.domain import NotFoundError
 from app.models.investment_collection import InvestmentCollection
 from app.models.user import User
 from app.repositories import collection_repository, investment_repository
+from app.repositories.utils import read_back
 from app.utils.pagination import MAX_LIST_ROWS
 
 
@@ -72,9 +73,9 @@ async def update_collection(
         collection.name = name
     collection.target_percentage = target_percentage
     await collection_repository.save(session, collection)
-    await session.commit()
-    await session.refresh(collection)
+    await read_back(session, collection)
     ids = await collection_repository.get_investment_ids_by_collection(session, collection.id)
+    await session.commit()
     return (collection, ids)
 
 

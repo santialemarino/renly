@@ -16,7 +16,9 @@ import {
   TableHeader,
   TableRow,
 } from '@repo/ui/components';
+import type { PotAccessResult } from '@/app/(protected)/shared/mutation-result';
 import { clearPotPermission, setPotPermission } from '@/app/(protected)/shared/pot-actions';
+import { useLeaveHiddenPot } from '@/app/(protected)/shared/pots/[id]/_components/use-leave-hidden-pot';
 import { RowActionButton } from '@/components/row-action-button';
 import { SectionHeader } from '@/components/section-header';
 import type { Group, GroupMember } from '@/lib/api/groups';
@@ -53,6 +55,9 @@ interface PotPermissionsSectionProps {
  * is recorded here as the seat's explicit row rather than re-read with `router.refresh()`, because a
  * refresh is a navigation and would cancel the next seat's write if it started first. Reset is not a
  * toggle: it waits for its answer and refreshes, as before.
+ *
+ * An admin may take away their OWN view here. That save lands like any other, and then the page is left
+ * for the group's instead of refreshed, since it no longer opens for them.
  */
 export function PotPermissionsSection({ pot, group }: PotPermissionsSectionProps) {
   const t = useTranslations('shared');
@@ -62,6 +67,9 @@ export function PotPermissionsSection({ pot, group }: PotPermissionsSectionProps
   // Whether a save since the last refresh changed the viewer's OWN access, which the rest of the page
   // (the header, the holdings' actions) is drawn from.
   const ownAccessChanged = useRef(false);
+  // Whether a save hid the pot from the viewer, so what follows is leaving the page.
+  const hidden = useRef(false);
+  const { leave, isLeaving } = useLeaveHiddenPot(pot.groupId);
   // Explicit rows written since the server last rendered this pot, keyed by seat id. Dropped whenever
   // the server's own permissions arrive, which then include them.
   const [saved, setSaved] = useState<{ from: Pot['permissions']; rows: Map<number, Access> }>(
@@ -99,31 +107,31 @@ export function PotPermissionsSection({ pot, group }: PotPermissionsSectionProps
       if (seats.find((member) => member.id === Number(seat))?.isSelf) {
         ownAccessChanged.current = true;
       }
+      if (result.hidden) hidden.current = true;
       toast.success(t('pots.permissions.success'));
     },
     onError: (_, error) => toast.error(autosaveErrorMessage(error, t('pots.permissions.error'))),
     // Only once nothing is left to write, and only when it changes what the page shows, since a
     // refresh started before a write cancels that write. The switches wait for it like any navigation.
     onSettled: () => {
+      if (hidden.current) return leave();
       if (!ownAccessChanged.current) return;
       ownAccessChanged.current = false;
       startRefresh(() => router.refresh());
     },
   });
 
-  async function run(
-    seatId: number,
-    action: () => Promise<{ ok: boolean; conflictDetail?: string }>,
-  ) {
+  async function run(seatId: number, action: () => Promise<PotAccessResult>) {
     setPendingSeat(seatId);
     try {
       const result = await action();
       if (!result.ok) {
-        toast.error(result.conflictDetail ?? t('pots.permissions.error'));
+        toast.error(result.conflictDetail);
         return;
       }
       toast.success(t('pots.permissions.success'));
-      router.refresh();
+      if (result.hidden) leave();
+      else router.refresh();
     } catch {
       toast.error(t('pots.permissions.error'));
     } finally {
@@ -160,7 +168,7 @@ export function PotPermissionsSection({ pot, group }: PotPermissionsSectionProps
               explicit={byMember.has(seat.id)}
               access={access.value(String(seat.id))}
               saving={access.isPending(String(seat.id))}
-              resetting={pendingSeat === seat.id || isRefreshing}
+              resetting={pendingSeat === seat.id || isRefreshing || isLeaving}
               onSet={(canView, canWrite) => access.set(String(seat.id), { canView, canWrite })}
               onReset={() => run(seat.id, () => clearPotPermission(pot.id, seat.id))}
             />
@@ -179,7 +187,7 @@ interface PermissionRowProps {
   access: Access;
   // A switch's write is still settling, so there is nothing to reset to yet.
   saving: boolean;
-  // A reset, or the refresh after the viewer's own access changed, is on its way.
+  // A reset, or what follows a change of the viewer's own access, is on its way.
   resetting: boolean;
   onSet: (canView: boolean, canWrite: boolean) => void;
   onReset: () => void;

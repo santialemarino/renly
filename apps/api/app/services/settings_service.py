@@ -12,6 +12,7 @@ from app.domain.notification import DEFAULT_EMAIL_CADENCE, EmailCadence
 from app.models.user import User
 from app.models.user_settings import UserSettings
 from app.repositories import user_settings_repository
+from app.repositories.utils import read_back
 from app.schemas.settings import (
     COLLECTION_WARNING_PCT_RANGE,
     LANGUAGE_MODE_VALUES,
@@ -234,8 +235,8 @@ async def update_settings(
         settings[SETTINGS_KEY_MODULES] = modules
     row.settings = settings
     await user_settings_repository.save(session, row)
+    await read_back(session, row)
     await session.commit()
-    await session.refresh(row)
     return _settings_to_response(row.settings)
 
 

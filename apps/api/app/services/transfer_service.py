@@ -28,6 +28,7 @@ from app.models.account import Account
 from app.models.transfer import Transfer
 from app.models.user import User
 from app.repositories import account_repository, pot_repository, transfer_repository
+from app.repositories.utils import read_back
 from app.schemas.transfer import TransferListResponse, TransferResponse
 from app.services import account_service
 from app.utils.pagination import DEFAULT_PAGE_SIZE
@@ -179,8 +180,8 @@ async def create_transfer(
         notes=notes,
     )
     transfer = await transfer_repository.create(session, transfer)
+    await read_back(session, transfer)
     await session.commit()
-    await session.refresh(transfer)
     return _to_response(transfer, {source.id: source, destination.id: destination})
 
 
@@ -226,8 +227,8 @@ async def update_transfer(
         setattr(transfer, key, value)
     transfer.to_amount = resolved
     await transfer_repository.save(session, transfer)
+    await read_back(session, transfer)
     await session.commit()
-    await session.refresh(transfer)
     return _to_response(transfer, {source.id: source, destination.id: destination})
 
 

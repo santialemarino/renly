@@ -12,6 +12,7 @@ from app.models.shared_audit import AuditAction, AuditEntityType
 from app.models.user import User
 from app.models.utils import utcnow
 from app.repositories import export_repository, group_repository, invite_repository, user_repository
+from app.repositories.utils import read_back
 from app.services import auth_service, group_money_service, group_settlement_service, pot_service, shared_audit_service
 
 logger = logging.getLogger(__name__)
@@ -104,8 +105,8 @@ async def update_profile(session: AsyncSession, user: User, name: str, *, rename
         )
     user.name = name
     await user_repository.save(session, user)
+    await read_back(session, user)
     await session.commit()
-    await session.refresh(user)
     return user, len(renamed)
 
 

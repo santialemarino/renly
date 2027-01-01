@@ -1,6 +1,8 @@
 from collections.abc import Iterable
 
 from sqlalchemy import asc, desc, or_
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlmodel import SQLModel
 
 from app.domain.list_scope import ListScope
 from app.models.account import Account
@@ -141,3 +143,11 @@ def apply_entry_sort(stmt, sort_by: str | None, sort_order: str, *, sort_columns
     if clause is None:
         return stmt.order_by(*default_order)
     return stmt.order_by(clause, *tie_break)
+
+
+# Sends a changed row and reads it back, `updated_at` and every other value the database set included, for a
+# service to answer with before its commit. The flush comes first on purpose: a refresh drops whatever has
+# not been sent yet, and the commit would then save nothing.
+async def read_back(session: AsyncSession, row: SQLModel) -> None:
+    await session.flush()
+    await session.refresh(row)

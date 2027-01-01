@@ -31,6 +31,7 @@ from app.repositories import (
     subscription_repository,
 )
 from app.repositories.expense_repository import ExpenseListRow
+from app.repositories.utils import read_back
 from app.schemas.expense import ExpenseListResponse, ExpenseResponse
 from app.services import (
     account_service,
@@ -660,8 +661,8 @@ async def update_expense(
         elif plan_type == "installment":
             advance_result = await installment_service.advance_for_manual_entry(session, plan_id, user, entry.date)
 
+    await read_back(session, entry)
     await session.commit()
-    await session.refresh(entry)
     return entry, advance_result, reverse_result
 
 

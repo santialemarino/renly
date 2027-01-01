@@ -1268,7 +1268,8 @@ async def create_pot(
 # unit of every figure already recorded in the ledger, and neither is the dollar rate, which takes every
 # owner's agreement (propose_dollar_rate).
 # Group admin only — all three are configuration, not money movement, so they follow the membership
-# rules rather than the pot's own write permission.
+# rules rather than the pot's own write permission. Returns: None when the change hid the pot from
+# the admin who made it (_commit_access_change).
 async def update_pot(
     session: AsyncSession,
     pot_id: int,
@@ -1277,7 +1278,7 @@ async def update_pot(
     name: str | None = None,
     snapshot_cadence: PotCadence | None = None,
     visibility: PotVisibility | None = None,
-) -> PotResponse:
+) -> PotResponse | None:
     from app.services import group_service
 
     pot, _, _ = await require_visible(session, pot_id, user)
@@ -1290,15 +1291,15 @@ async def update_pot(
         pot.name = name
     if snapshot_cadence is not None:
         pot.snapshot_cadence = snapshot_cadence
+    await pot_repository.save(session, pot)
+    # Recorded BEFORE the visibility changes, per the audit service's one ordering rule: an admin with no
+    # permission row of their own who leaves the pot to its owners has just hidden it from themselves, and
+    # the entry's own policy would then refuse the record of them doing it.
+    await _audit(session, pot, user, AuditAction.updated)
     if visibility is not None:
         pot.visibility = visibility
-    await pot_repository.save(session, pot)
-    await _audit(session, pot, user, AuditAction.updated)
-    # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
-    await session.refresh(pot)
-    response = await get_pot(session, pot.id, user)
-    await session.commit()
-    return response
+        await pot_repository.save(session, pot)
+    return await _commit_access_change(session, pot, user)
 
 
 # --- The dollar rate, changed by the owners' agreement ---
@@ -1678,14 +1679,22 @@ async def delete_pot(session: AsyncSession, pot_id: int, user: User) -> None:
 
 
 # Commits a change of somebody's access and answers with the pot, read before the commit: once it releases
-# the locks, a waiting deletion can take the rows. An admin may have just taken away their OWN view; that
-# change stands, and the answer is the 404 anybody who cannot see the pot gets.
-async def _commit_access_change(session: AsyncSession, pot: Pot, user: User) -> PotResponse:
+# the locks, a waiting deletion can take the rows. Returns: None when an admin has just taken away their
+# OWN view. That change stands, and the answer carries nothing of a pot they no longer see.
+#
+# Only for a caller already past require_visible: to anybody else, None would confirm that a pot they
+# cannot see exists, where the 404 they get says nothing.
+#
+# The pot is read again from the database, whose row policy is what decides here: it hides the admin's own
+# permission row along with the pot, so a pot still in memory would read as one everybody may see.
+async def _commit_access_change(session: AsyncSession, pot: Pot, user: User) -> PotResponse | None:
+    pot_id = pot.id
+    await session.flush()
+    session.expire(pot)
     try:
-        response = await get_pot(session, pot.id, user)
+        response = await get_pot(session, pot_id, user)
     except NotFoundError:
-        await session.commit()
-        raise
+        response = None
     await session.commit()
     return response
 
@@ -1693,6 +1702,7 @@ async def _commit_access_change(session: AsyncSession, pot: Pot, user: User) -> 
 # Grants or changes one member's access to a pot. Group admin only, per V4/V6 — and note that being
 # an admin is what lets you SET this, never what lets you read anything: an admin with can_view false
 # sees nothing of the pot, which is the whole content of "administration never grants visibility".
+# Returns: None when the admin took away their own view (_commit_access_change).
 async def set_permission(
     session: AsyncSession,
     pot_id: int,
@@ -1701,7 +1711,7 @@ async def set_permission(
     *,
     can_view: bool,
     can_write: bool,
-) -> PotResponse:
+) -> PotResponse | None:
     from app.services import group_service
 
     pot, _, _ = await require_visible(session, pot_id, user)
@@ -1736,8 +1746,8 @@ async def set_permission(
 
 
 # Removes a member's explicit permission row, dropping them back to the pot's visibility default.
-# Group admin only.
-async def clear_permission(session: AsyncSession, pot_id: int, member_id: int, user: User) -> PotResponse:
+# Group admin only. Returns: None when that hid the pot from the admin (_commit_access_change).
+async def clear_permission(session: AsyncSession, pot_id: int, member_id: int, user: User) -> PotResponse | None:
     from app.services import group_service
 
     pot, _, _ = await require_visible(session, pot_id, user)

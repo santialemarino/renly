@@ -16,9 +16,10 @@
 #
 #     One ordering rule falls out of that, and it is the only thing a producer has to remember: AN ACT
 #     THAT REVOKES THE ACTOR'S OWN ACCESS RECORDS ITSELF FIRST. The policy's WITH CHECK asks whether
-#     the writer is a member of the group and may see the pot, so leaving a group, or clearing your own
-#     view of a pot, would refuse the very entry that says you did it. `record` therefore FLUSHES, so
-#     calling it before the revocation is enough — there are three such call sites and each is tested.
+#     the writer is a member of the group and may see the pot, so leaving a group, clearing your own
+#     view of a pot, or leaving a pot to its owners when you have no permission row, would refuse the
+#     very entry that says you did it. `record` therefore FLUSHES, so calling it before the revocation
+#     is enough — there are four such call sites and each is tested.
 #
 #   * THE ROW STORES STRUCTURE, NEVER PROSE. `entity_type.action` is a translation key and `payload`
 #     holds what that key interpolates, so the activity feed reads in whatever language its reader is

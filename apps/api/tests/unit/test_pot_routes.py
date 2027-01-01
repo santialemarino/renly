@@ -158,6 +158,27 @@ class TestSessionWiring:
         assert response.status_code in (200, 204)
         assert sessions["kind"] == "request"
 
+    # A change that hid the pot from its own author is saved, with no pot to answer with; any other answers
+    # with the pot.
+    @pytest.mark.parametrize(
+        ("name", "method", "path", "body"),
+        [
+            ("update_pot", "put", "/pots/5", {"visibility": "owners"}),
+            ("set_permission", "put", "/pots/5/permissions/100", {"can_view": False, "can_write": False}),
+            ("clear_permission", "delete", "/pots/5/permissions/100", None),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_a_change_that_hid_the_pot_from_the_caller_answers_with_no_content(self, monkeypatch, name, method, path, body):
+        client = _client({})
+        for answer, status_code in ((None, 204), (_POT_JSON, 200)):
+            monkeypatch.setattr(pot_service, name, AsyncMock(return_value=answer))
+            response = getattr(client, method)(path, **({"json": body} if body is not None else {}))
+            assert response.status_code == status_code
+            assert (response.content == b"") == (answer is None)
+        documented = client.app.openapi()["paths"][path.replace("/5", "/{pot_id}").replace("/100", "/{member_id}")][method]["responses"]
+        assert {"200", "204"} <= set(documented) and "content" not in documented["204"]
+
     @pytest.mark.parametrize(
         ("path", "body"),
         [

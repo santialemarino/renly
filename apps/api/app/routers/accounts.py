@@ -92,8 +92,7 @@ async def update_account(
     session: SessionDep,
 ) -> AccountResponse:
     payload = body.model_dump(exclude_unset=True)
-    account = await account_service.update_account(session, account_id, current_user, **payload)
-    return (await account_service.to_responses(session, [account], current_user))[0]
+    return await account_service.update_account(session, account_id, current_user, **payload)
 
 
 # Delete an account. Linked entries are un-attributed (ON DELETE SET NULL), preserving their history.
@@ -113,8 +112,7 @@ async def archive_account(
     current_user: CurrentUser,
     session: SessionDep,
 ) -> AccountResponse:
-    account = await account_service.archive_account(session, account_id, current_user)
-    return (await account_service.to_responses(session, [account], current_user))[0]
+    return await account_service.archive_account(session, account_id, current_user)
 
 
 # Unarchive an account (set is_active = true). Returns the updated account.
@@ -124,8 +122,7 @@ async def unarchive_account(
     current_user: CurrentUser,
     session: SessionDep,
 ) -> AccountResponse:
-    account = await account_service.unarchive_account(session, account_id, current_user)
-    return (await account_service.to_responses(session, [account], current_user))[0]
+    return await account_service.unarchive_account(session, account_id, current_user)
 
 
 # The account's ledger: every movement that reaches it, newest first, paginated. `balance_after` is
@@ -184,16 +181,13 @@ async def create_or_replace_reconciliation(
     current_user: CurrentUser,
     session: SessionDep,
 ) -> AccountReconciliationResponse:
-    reconciliation = await account_reconciliation_service.create_or_replace(
+    return await account_reconciliation_service.create_or_replace(
         session,
         account_id,
         current_user,
         as_of_date=body.as_of_date,
         statement_balance=body.statement_balance,
     )
-    account = await account_service.get_account_in_scope(session, account_id, current_user)
-    names = await account_reconciliation_service.get_reconciler_names(session, account)
-    return account_reconciliation_service.to_response(reconciliation, names)
 
 
 # Delete a reconciliation. Cascades to its adjustment expense or income, undoing the true-up.

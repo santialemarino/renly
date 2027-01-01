@@ -16,6 +16,7 @@ import {
   potValueDisplay,
 } from '@/app/(protected)/shared/pot-rules';
 import { PotDollarRateSection } from '@/app/(protected)/shared/pots/[id]/_components/pot-dollar-rate-section';
+import { useLeaveHiddenPot } from '@/app/(protected)/shared/pots/[id]/_components/use-leave-hidden-pot';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { MoneyFigure } from '@/components/money-figure';
 import { StatList } from '@/components/stat-list';
@@ -47,6 +48,7 @@ export function PotHeader({ pot, group, holdings }: PotHeaderProps) {
   const tCommon = useTranslations('common');
   const router = useRouter();
   const { push } = usePendingRouter();
+  const { leave } = useLeaveHiddenPot(pot.groupId);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -195,6 +197,7 @@ export function PotHeader({ pot, group, holdings }: PotHeaderProps) {
         groupId={pot.groupId}
         pot={pot}
         onSuccess={() => router.refresh()}
+        onHidden={leave}
       />
       <ConfirmDialog
         open={deleteOpen}
