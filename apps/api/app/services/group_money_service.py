@@ -87,9 +87,10 @@ async def update_settings(
         # values: naming the new split method would need a second vocabulary of their labels in both
         # locales, where the settings dialog already states them.
     )
+    # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
+    response = await _settings_response(session, settings, viewer)
     await session.commit()
-    await session.refresh(settings)
-    return await _settings_response(session, settings, viewer)
+    return response
 
 
 # Creates the settings row that every group gets, at the dollar rate its creator chose. Called from
@@ -133,7 +134,8 @@ def _proposer_can_act(settings: GroupMoneySettings, members_by_id: dict[int, Gro
 
 
 # The settings as the reader sees them, the pending proposal resolved from the same _rate_agreers the
-# writes ask, so a button offered is an act accepted.
+# writes ask, so a button offered is an act accepted. A write builds it before its commit, while its locks
+# still hold the rows: afterwards a waiting deletion can take the group.
 async def _settings_response(session: AsyncSession, settings: GroupMoneySettings, viewer: GroupMember) -> GroupMoneySettingsResponse:
     proposal = None
     if settings.dollar_rate_proposal is not None:
@@ -178,6 +180,7 @@ async def propose_dollar_rate(session: AsyncSession, group_id: int, user: User, 
         applied = await _apply_dollar_rate(
             session, settings, user, rate=dollar_rate, proposer_id=viewer.id, agreers=agreers, members_by_id=members_by_id, group_name=group.name
         )
+        response = await _settings_response(session, settings, viewer)
         await session.commit()
         await announce_dollar_rate_applied(applied)
     else:
@@ -186,6 +189,7 @@ async def propose_dollar_rate(session: AsyncSession, group_id: int, user: User, 
         settings.dollar_rate_agreed_by = [viewer.id]
         await group_money_settings_repository.save(session, settings)
         await _audit(session, group_id, user, AuditAction.updated, variant=_RATE_PROPOSED, from_rate=settings.dollar_rate, to_rate=dollar_rate)
+        response = await _settings_response(session, settings, viewer)
         await session.commit()
         # Every other member is told it needs their agreement.
         await notification_service.dispatch(
@@ -193,8 +197,7 @@ async def propose_dollar_rate(session: AsyncSession, group_id: int, user: User, 
             _user_ids(agreers - {viewer.id}, members_by_id),
             {"group_id": group_id, "group": group.name, "actor": viewer.display_name, "variant": "dollar_rate_proposed_to_you"},
         )
-    await session.refresh(settings)
-    return await _settings_response(session, settings, viewer)
+    return response
 
 
 # Gives the caller's agreement to the pending change, and applies it once every active member has.
@@ -230,11 +233,11 @@ async def agree_dollar_rate(session: AsyncSession, group_id: int, user: User) ->
         )
     else:
         await group_money_settings_repository.save(session, settings)
+    response = await _settings_response(session, settings, viewer)
     await session.commit()
     if applied is not None:
         await announce_dollar_rate_applied(applied)
-    await session.refresh(settings)
-    return await _settings_response(session, settings, viewer)
+    return response
 
 
 # Withdraws the pending change. Nothing had changed, so nothing is undone.
@@ -254,6 +257,7 @@ async def withdraw_dollar_rate(session: AsyncSession, group_id: int, user: User)
     _clear_rate_proposal(settings)
     await group_money_settings_repository.save(session, settings)
     await _audit(session, group_id, user, AuditAction.updated, variant=_RATE_WITHDRAWN, from_rate=settings.dollar_rate, to_rate=proposed)
+    response = await _settings_response(session, settings, viewer)
     await session.commit()
     # The members who were asked to agree are told there is nothing left to agree to.
     await notification_service.dispatch(
@@ -261,8 +265,7 @@ async def withdraw_dollar_rate(session: AsyncSession, group_id: int, user: User)
         _user_ids(agreers - {viewer.id}, members_by_id),
         {"group_id": group_id, "group": group.name, "actor": viewer.display_name, "variant": "dollar_rate_withdrawn_to_you"},
     )
-    await session.refresh(settings)
-    return await _settings_response(session, settings, viewer)
+    return response
 
 
 # Applies a pending proposal when the roster no longer leaves anybody to wait for. Called by every path

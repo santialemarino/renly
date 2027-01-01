@@ -979,8 +979,9 @@ async def confirm_event(session: AsyncSession, pot_id: int, event_id: int, user:
         member=member_name,
         counterparty=counterparty_name,
     )
-    await session.commit()
+    # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
     await session.refresh(event)
+    await session.commit()
     await _announce_confirmation(session, pot, event, members_by_id, viewer, user, "confirmed")
     return _build_response(event, members_by_id, viewer_member_id=viewer.id, may_write=may_write)
 
@@ -1008,8 +1009,9 @@ async def unconfirm_event(session: AsyncSession, pot_id: int, event_id: int, use
         member=member_name,
         counterparty=counterparty_name,
     )
-    await session.commit()
+    # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
     await session.refresh(event)
+    await session.commit()
     # Announced as well, unlike a settlement's un-confirm, which tells nobody. Withdrawing a
     # confirmation RE-ARMS a deletion the lock had closed off, so the other seat's standing genuinely
     # changes — and they cannot see it happen on a page they are not looking at.

@@ -880,3 +880,152 @@ class TestTheGroupsCreatorDeletesTheirAccount:
         assert deleted is None if refusal is None else isinstance(deleted, refusal), deleted
         async with seeded["admin"]() as s:
             assert await _scalar(s, "SELECT count(*) FROM users WHERE id = :u", u=seeded["users"]["admin"]) == (refusal is not None)
+
+
+# Every other group and pot write that answers with what it saved: who makes it, what has to be there first,
+# and the call. The pot-creation and pot-rate routes run on the privileged session, as in the app.
+_GROUP_RATE_PENDING = (
+    "UPDATE group_money_settings SET dollar_rate_proposal = 'blue', dollar_rate_proposed_by = :admin,"
+    " dollar_rate_agreed_by = ARRAY[{agreed}]::bigint[] WHERE group_id = :group"
+)
+_POT_RATE_PENDING = (
+    "UPDATE pots SET dollar_rate_proposal = 'blue', dollar_rate_proposed_by = :owner, dollar_rate_agreed_by = ARRAY[:owner]::bigint[] WHERE id = :pot"
+)
+_BUY_OUT = (
+    "INSERT INTO pot_ownership_events (id, pot_id, type, date, member_id, counterparty_member_id, units, unit_price, confirmed_at)"
+    " VALUES (-1, :pot, 'reagreement', '2026-02-01', :owner, :third, -50, 1, {confirmed})"
+)
+_ANSWERING_WRITES = {
+    "rename the group": ("admin", [], lambda s, d, u: group_service.update_group(s, d["group"], u, name=_GROUP)),
+    "change the group's kind": ("admin", [], lambda s, d, u: group_service.update_group(s, d["group"], u, kind="trip")),
+    "add a member": ("admin", [], lambda s, d, u: group_service.add_member(s, d["group"], u, display_name="new")),
+    "rename a member": ("admin", [], lambda s, d, u: group_service.update_member(s, d["group"], d["seats"]["owner"], u, display_name="new")),
+    "change the group's settings": (
+        "admin",
+        [],
+        lambda s, d, u: group_money_service.update_settings(s, d["group"], u, auto_finalise_settlements=True),
+    ),
+    "propose the group's rate": ("admin", [], lambda s, d, u: group_money_service.propose_dollar_rate(s, d["group"], u, dollar_rate=DollarRate.blue)),
+    "set the group's rate alone": (
+        "admin",
+        ["UPDATE group_members SET is_active = FALSE WHERE id IN (:owner, :third)"],
+        lambda s, d, u: group_money_service.propose_dollar_rate(s, d["group"], u, dollar_rate=DollarRate.blue),
+    ),
+    "agree to the group's rate": (
+        "third",
+        [_GROUP_RATE_PENDING.format(agreed=":admin")],
+        lambda s, d, u: group_money_service.agree_dollar_rate(s, d["group"], u),
+    ),
+    "agree last to the group's rate": (
+        "third",
+        [_GROUP_RATE_PENDING.format(agreed=":admin, :owner")],
+        lambda s, d, u: group_money_service.agree_dollar_rate(s, d["group"], u),
+    ),
+    "withdraw the group's rate": (
+        "admin",
+        [_GROUP_RATE_PENDING.format(agreed=":admin")],
+        lambda s, d, u: group_money_service.withdraw_dollar_rate(s, d["group"], u),
+    ),
+    "create a pot": ("admin", [], lambda s, d, u: pot_service.create_pot(s, d["group"], u, base_currency="USD", name="new")),
+    "rename a pot": ("admin", [], lambda s, d, u: pot_service.update_pot(s, d["pot"], u, name="new")),
+    "give access to a pot": (
+        "admin",
+        [],
+        lambda s, d, u: pot_service.set_permission(s, d["pot"], d["seats"]["owner"], u, can_view=True, can_write=False),
+    ),
+    "clear access to a pot": ("admin", [], lambda s, d, u: pot_service.clear_permission(s, d["pot"], d["seats"]["owner"], u)),
+    "move a holding into a pot": (
+        "owner",
+        [
+            "DELETE FROM pot_ownership_events WHERE pot_id = :pot",
+            "INSERT INTO accounts (id, user_id, created_by, name, type, currency, opening_date)"
+            " SELECT -1, user_id, user_id, 'Race', 'bank', 'USD', '2026-01-01' FROM group_members WHERE id = :owner",
+        ],
+        lambda s, d, u: pot_service.move_holdings(s, d["pot"], u, account_ids=[-1]),
+    ),
+    "propose a pot's rate": ("owner", [], lambda s, d, u: pot_service.propose_dollar_rate(s, d["pot"], u, dollar_rate=DollarRate.blue)),
+    "agree to a pot's rate": ("third", [_POT_RATE_PENDING], lambda s, d, u: pot_service.agree_dollar_rate(s, d["pot"], u)),
+    "withdraw a pot's rate": ("owner", [_POT_RATE_PENDING], lambda s, d, u: pot_service.withdraw_dollar_rate(s, d["pot"], u)),
+    "confirm a buy-out": ("owner", [_BUY_OUT.format(confirmed="NULL")], lambda s, d, u: pot_ownership_service.confirm_event(s, d["pot"], -1, u)),
+    "unconfirm a buy-out": ("owner", [_BUY_OUT.format(confirmed="NOW()")], lambda s, d, u: pot_ownership_service.unconfirm_event(s, d["pot"], -1, u)),
+}
+_PRIVILEGED_WRITES = {"create a pot", "propose a pot's rate", "agree to a pot's rate", "withdraw a pot's rate"}
+
+# What each answer must repeat from the row the write left behind. The triggers set `updated_at`, so
+# matching it proves the answer was read back from the database.
+_SAVED = {
+    "GroupResponse": ("SELECT id, name, kind::text, updated_at FROM groups WHERE id = :id", "id"),
+    "PotResponse": ("SELECT id, name, updated_at FROM pots WHERE id = :id", "id"),
+    "GroupMoneySettingsResponse": (
+        "SELECT dollar_rate::text, auto_finalise_settlements FROM group_money_settings WHERE group_id = :id",
+        "group_id",
+    ),
+    "PotDollarRateResponse": ("SELECT dollar_rate::text FROM pots WHERE id = :id", "pot_id"),
+    "PotOwnershipEventResponse": ("SELECT id, confirmed_at FROM pot_ownership_events WHERE id = :id", "id"),
+}
+
+
+class TestTheGroupIsDeletedRightAfterAGroupOrPotWriteCommits:
+    # As above, for the writes whose row is the group, a seat, its settings, a pot or a pot's ledger entry.
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("name", _ANSWERING_WRITES)
+    async def test_the_write_still_answers_with_what_it_saved(self, seeded, name):
+        actor, setup, write = _ANSWERING_WRITES[name]
+        params = {"group": seeded["group"], "pot": seeded["pot"], **seeded["seats"]}
+        async with seeded["admin"]() as s:
+            for statement in ("UPDATE pots SET visibility = 'members' WHERE id = :pot", *setup):
+                await s.execute(text(statement), {key: value for key, value in params.items() if f":{key}" in statement})
+            await s.commit()
+        saved: dict[str, dict] = {"seats": {}}
+
+        async with seeded["admin" if name in _PRIVILEGED_WRITES else "app"]() as session:
+            set_session_user(session, seeded["users"][actor])
+            commit = session.commit
+
+            async def commit_then_lose_the_group():
+                await commit()
+                async with seeded["admin"]() as s:
+                    for kind, (query, id_field) in _SAVED.items():
+                        ids = {"id": seeded["pot"], "group_id": seeded["group"], "pot_id": seeded["pot"]}
+                        row_id = {"GroupResponse": seeded["group"], "PotOwnershipEventResponse": -1}.get(kind, ids[id_field])
+                        if kind == "PotResponse" and name == "create a pot":
+                            row_id = await _scalar(s, "SELECT max(id) FROM pots WHERE group_id = :g", g=seeded["group"])
+                        row = (await s.execute(text(query), {"id": row_id})).mappings().one_or_none()
+                        saved[kind] = dict(row) if row is not None else {}
+                    seats = await s.execute(text("SELECT id, updated_at FROM group_members WHERE group_id = :g"), {"g": seeded["group"]})
+                    saved["seats"] = dict(seats.all())
+                    await s.execute(text("DELETE FROM accounts WHERE pot_id = :p"), {"p": seeded["pot"]})
+                    await s.execute(text("DELETE FROM groups WHERE id = :g"), {"g": seeded["group"]})
+                    await s.commit()
+
+            session.commit = commit_then_lose_the_group
+            answer = await write(session, seeded, _user(seeded, actor))
+
+        assert saved["seats"], "the write never committed"
+        expected = saved[type(answer).__name__]
+        assert expected
+        assert {field: getattr(answer, field) for field in expected} == expected
+        if type(answer).__name__ == "GroupResponse":
+            assert {member.id: member.updated_at for member in answer.members} == saved["seats"]
+
+
+class TestAnAdminTakesAwayTheirOwnViewOfAPot:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "write",
+        [
+            lambda s, d, u: pot_service.set_permission(s, d["pot"], d["seats"]["admin"], u, can_view=False, can_write=False),
+            lambda s, d, u: pot_service.clear_permission(s, d["pot"], d["seats"]["admin"], u),
+        ],
+        ids=["set", "clear"],
+    )
+    async def test_the_change_stands_and_the_answer_is_not_found(self, seeded, write):
+        params = {"p": seeded["pot"], "m": seeded["seats"]["admin"]}
+        async with seeded["admin"]() as s:
+            await s.execute(text("INSERT INTO pot_member_permissions (pot_id, member_id, can_view, can_write) VALUES (:p, :m, TRUE, TRUE)"), params)
+            await s.commit()
+        with pytest.raises(NotFoundError):
+            await _as(seeded, "admin", lambda s, u: write(s, seeded, u))
+        async with seeded["admin"]() as s:
+            assert await _scalar(s, "SELECT count(*) FROM pot_member_permissions WHERE pot_id = :p AND member_id = :m AND can_view", **params) == 0
