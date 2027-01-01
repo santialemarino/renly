@@ -318,7 +318,7 @@ class TestRaces:
         async def delete() -> None:
             async with seeded["app"]() as s, seeded["admin"]() as admin_session:
                 user = await _request(seeded, s, "me")
-                await user_account_service.delete_account(s, admin_session, user, password, _EMAILS["me"])
+                await user_account_service.delete_account(admin_session, user, password, _EMAILS["me"])
 
         deletion = asyncio.create_task(delete())
         await asyncio.sleep(0.5)

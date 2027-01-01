@@ -4,6 +4,7 @@
 import logging
 from typing import Any
 
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain import InvalidCredentialsError, PasswordBreachedError
@@ -11,7 +12,7 @@ from app.models.group import Group, GroupMember
 from app.models.shared_audit import AuditAction, AuditEntityType
 from app.models.user import User
 from app.models.utils import utcnow
-from app.repositories import export_repository, group_repository, invite_repository, user_repository
+from app.repositories import export_repository, group_repository, invite_repository, pot_repository, user_repository
 from app.repositories.utils import read_back
 from app.services import auth_service, group_money_service, group_settlement_service, pot_service, shared_audit_service
 
@@ -62,9 +63,9 @@ async def list_groups_using_account_name(session: AsyncSession, user: User) -> l
 # name the seat had before the account claimed it all stay. Past notifications keep the name they were
 # sent with.
 #
-# The seats are locked before anything is decided (group_repository, "The row-lock order": the seats,
-# then the user row). Both locks re-read their rows, so the match is made against what is committed
-# now rather than what the request loaded:
+# The seats are locked before anything is decided (group_repository, "The row-lock order": their groups,
+# held against deletion only, the seats, then the user row). The last two re-read their rows, so the match
+# is made against what is committed now rather than what the request loaded:
 #   * an admin renaming one of these seats at the same moment either commits first — the seat no longer
 #     matches and keeps the admin's name — or waits for this rename and then applies theirs on top;
 #   * two renames of the same account serialise, and the second matches against the name the first
@@ -80,6 +81,7 @@ async def update_profile(session: AsyncSession, user: User, name: str, *, rename
     renamed: list[GroupMember] = []
     if rename_group_seats:
         seats = await group_repository.list_active_members(session, user.id)
+        await group_repository.lock_against_deletion(session, [seat.group_id for seat in seats])
         await group_repository.lock_members(session, [seat.id for seat in seats])
         await user_repository.lock(session, user.id)
         if name != user.name:
@@ -149,40 +151,79 @@ async def export_user_data(session: AsyncSession, user: User) -> dict[str, Any]:
     }
 
 
+# How often a deletion runs again after Postgres picks it to end a deadlock, before the error is let out.
+_DELETE_ATTEMPTS = 3
+_DEADLOCK_SQLSTATE = "40P01"
+
+
 # Permanently deletes the account after re-verifying the password and a typed email confirmation
-# (AUTH-6). FK ON DELETE CASCADE removes every owned row. Two things survive the cascade on purpose and
-# are handled here: the invite that created this account (so deletion leaves no orphaned "accepted"
-# invite), and shared groups — `group_members.user_id` is ON DELETE SET NULL because a group belongs to
-# its members rather than to whoever created it, so a group the deleted account SHARED with someone
-# else must outlive them, reverting their seat to a name-only placeholder. Both live on the privileged
-# session: the invite is FK'd to the inviting admin, and a group is reachable only through membership.
-async def delete_account(session: AsyncSession, admin_session: AsyncSession, user: User, password: str, confirmation: str) -> None:
+# (AUTH-6), everything it owns included: all of it or, on any failure, none of it.
+#
+# It runs on the privileged session alone, as ONE transaction. Privileged because it needs rows the
+# account's own session cannot see: the invite that created the account belongs to the inviting admin, and
+# a group the account has left is hidden from it. One transaction because half of it is worse than none:
+# an orphaned group's holdings turned private for a user who still exists. And because Postgres cannot see
+# a deadlock between two sessions that one request waits on in turn.
+#
+# ▸ Runs again when it is the one a deadlock ends. The account writing in another tab holds some row of its
+# own and reaches for the user at its audit entry, while the cascade holds the user and reaches for that
+# row. Almost every table names the user, so no order of locks here can cover them all. Running again is
+# safe because nothing leaves the database before the commit, and the rollback takes back the rest.
+async def delete_account(admin_session: AsyncSession, user: User, password: str, confirmation: str) -> None:
     if not await auth_service.verify_password(password, user.password_hash):
         raise InvalidCredentialsError()
     if confirmation.strip().lower() != user.email.lower():
         raise InvalidCredentialsError("Confirmation does not match your email.")
-    email = user.email
-    # Every ACTIVE seat the account holds is locked first, on the account's OWN session, and held until
-    # its deletion commits below — in the groups that survive it AND in the ones that go with it. The
-    # deletion's cascade (`user_id` SET NULL) writes every one of those seats, so each must be held
-    # before the user row is touched: a rename of this account takes the same seats first and the user
-    # row after (update_profile), and a deletion holding only some of them met it the other way round —
-    # the rename holding a seat in a dying group, waiting on a surviving one, while the cascade waited on
-    # the dying one. Taken in id order, as every seat lock is (group_repository, "The row-lock order").
-    # It also stops every ledger write that hands a seat units (they take that seat's lock after their
-    # pot's, group_repository.lock_members) between the checks below and the moment the seats lose their
-    # account; one that waited then finds them gone.
-    # Their groups go before them, in the same transaction: the cascade also writes the row of every group
-    # this account created, and a removal, a settle-up or a deletion of the group holds that row while it
-    # waits for the seat.
-    # Read on the privileged session because everything else in this flow is; the account still exists,
-    # so the request session would see the same rows.
-    active_seats = await group_repository.list_active_members(admin_session, user.id)
-    await group_repository.lock_many(session, [seat.group_id for seat in active_seats])
-    await group_repository.lock_members(session, [seat.id for seat in active_seats])
+    user_id, email = user.id, user.email
+    for attempt in range(1, _DELETE_ATTEMPTS + 1):
+        try:
+            surviving_group_ids = await _delete_account_rows(admin_session, user_id, email)
+            await admin_session.commit()
+            break
+        except DBAPIError as exc:
+            if attempt == _DELETE_ATTEMPTS or getattr(exc.orig, "sqlstate", None) != _DEADLOCK_SQLSTATE:
+                raise
+            logger.warning("Deleting account %s met a deadlock on attempt %d; running it again.", user_id, attempt)
+            await admin_session.rollback()
+    # Each surviving group's pending change of dollar rate stops waiting for the seat that just lost its
+    # account, and applies if it was the last one it waited for. After the commit, and each on its own, so
+    # a failure here cannot undo a deletion that has already happened; with no actor, because the account is
+    # gone. The proposal then stays pending, and any member still waited on can apply it by agreeing (the
+    # backstop in agree_dollar_rate).
+    # Read afresh: the session still holds the seats as they were before the delete, with their account.
+    admin_session.expire_all()
+    for group_id in surviving_group_ids:
+        try:
+            applied = await group_money_service.settle_dollar_rate_proposal(admin_session, group_id, None)
+            await admin_session.commit()
+            if applied is not None:
+                await group_money_service.announce_dollar_rate_applied(applied)
+        except Exception:
+            logger.exception("Settling the dollar-rate proposal of group %s after an account deletion failed.", group_id)
+            await admin_session.rollback()
+
+
+# Everything a deletion writes, in the caller's transaction. Returns the ids of the groups that outlive the
+# account, sorted. FK ON DELETE CASCADE removes every owned row. Two things survive the cascade on purpose
+# and are handled here: the invite that created this account, and shared groups — `group_members.user_id` is
+# ON DELETE SET NULL because a group belongs to its members rather than to whoever created it, so a group
+# the account SHARED with someone else outlives it, its seat reverting to a name-only placeholder.
+async def _delete_account_rows(session: AsyncSession, user_id: int, email: str) -> list[int]:
+    # The locks, in the app's one order (group_repository, "The row-lock order"): the groups, the pots of
+    # those that go with the account, the seats, and the user row last, which the delete itself takes. All of
+    # them are held until the commit, so what is checked below is still true when the account goes: no
+    # member leaves, no ledger write hands a seat units and no settlement names it.
+    await group_repository.lock_all_of_user(session, user_id)
     # Resolved BEFORE the account goes: once the user row is deleted their seats read user_id NULL, and
-    # "was this the group's only account-holder" stops being answerable.
-    orphan_group_ids = await group_repository.list_orphaned_group_ids(admin_session, user.id)
+    # "was this the group's only account-holder" stops being answerable. Resolved again once those groups
+    # are locked for deletion, which is what somebody joining waits for: a join that got there first keeps
+    # the group.
+    orphan_group_ids = await group_repository.list_orphaned_group_ids(session, user_id)
+    if orphan_group_ids:
+        await group_repository.lock_for_deletion(session, orphan_group_ids)
+        orphan_group_ids = await group_repository.list_orphaned_group_ids(session, user_id)
+    await pot_repository.lock_by_groups(session, orphan_group_ids)
+    seats = await group_repository.lock_members_of_user(session, user_id)
     # Everything those groups' pots hold is re-pointed to this user as PRIVATE, before anything is
     # deleted — parents and their scope-denormalized children together, so no row is left naming a pot
     # its parent has left. Three reasons it has to happen here and in this order:
@@ -193,49 +234,21 @@ async def delete_account(session: AsyncSession, admin_session: AsyncSession, use
     #   * when the last account-linked seat leaves, the remaining seats are placeholders with no way
     #     to ever see the money again, so the honest reading is that it was always this user's — and
     #     it then goes with the rest of their data on the cascade below.
-    await pot_service.absorb_group_pots(admin_session, orphan_group_ids, user.id)
+    await pot_service.absorb_group_pots(session, orphan_group_ids, user_id)
     # D24's balance check, on the groups that SURVIVE this deletion. An orphaned group is excluded on
     # purpose: nobody is left to be owed anything in it, and its money has just been absorbed above.
     # A surviving group is the case that matters — deleting the account would revert the seat to a
     # name-only placeholder while the person on the other side still holds a real claim against it, and
     # no settlement could ever clear it. Settle or write it off first.
-    surviving_seats = [seat for seat in active_seats if seat.group_id not in set(orphan_group_ids)]
-    await group_settlement_service.ensure_no_outstanding_balance(admin_session, surviving_seats)
+    surviving_seats = [seat for seat in seats if seat.is_active and seat.group_id not in set(orphan_group_ids)]
+    await group_settlement_service.ensure_no_outstanding_balance(session, surviving_seats)
     # And no pot share left behind in a surviving group. Deleting the account turns the seat into a
     # name-only placeholder, which no change of split or of a pot's dollar rate waits for — so the other
     # owners could reshape a pot that is still partly this person's, and nobody could ever buy the share
     # out on their behalf. Settle it first, with a buy-out or a take-out. (An orphaned group's pots were
     # absorbed above, so they are not asked about.)
-    await pot_service.ensure_no_units(admin_session, surviving_seats, for_account=True)
-    await admin_session.commit()
-    # Clear the invite first, on its own (privileged) transaction. The deletes span two connections so
-    # they can't be atomic; ordering invite-first makes the only partial-failure state benign — an
-    # invite with no account self-heals on re-invite, whereas deleting the user first and then failing
-    # the invite delete would leave exactly the orphan this guards against.
-    await invite_repository.delete_by_email(admin_session, email)
-    await admin_session.commit()
-    await user_repository.delete(session, user)
-    await session.commit()
-    # Each surviving group's pending change of dollar rate stops waiting for the seat that just lost its
-    # account, and applies if it was the last one it waited for. After the delete, because only then does
-    # the seat read as account-less; with no actor, because the account is gone. A failure here must not
-    # fail a deletion that has already happened: the proposal stays pending, and any member still waited
-    # on can apply it by agreeing (the backstop in agree_dollar_rate).
-    for group_id in sorted({seat.group_id for seat in surviving_seats}):
-        try:
-            applied = await group_money_service.settle_dollar_rate_proposal(admin_session, group_id, None)
-            await admin_session.commit()
-            if applied is not None:
-                await group_money_service.announce_dollar_rate_applied(applied)
-        except Exception:
-            logger.exception("Settling the dollar-rate proposal of group %s after an account deletion failed.", group_id)
-            await admin_session.rollback()
-    # The orphaned groups go LAST, for the same fail-benign reason inverted: dropping them before the
-    # account and then failing the account delete would destroy a live user's groups, whereas failing
-    # here leaves unreachable rows — which is precisely the state that existed before this cleanup.
-    # Both partial failures are benign only because the absorption above moved every child with its
-    # parent: a failure after its commit leaves a live user holding private accounts and investments
-    # whose whole history is private too, and pots nothing names any more, so the groups can still be
-    # deleted later.
-    await group_repository.delete_by_ids(admin_session, orphan_group_ids)
-    await admin_session.commit()
+    await pot_service.ensure_no_units(session, surviving_seats, for_account=True)
+    await invite_repository.delete_by_email(session, email)
+    await user_repository.delete_by_id(session, user_id)
+    await group_repository.delete_by_ids(session, orphan_group_ids)
+    return sorted({seat.group_id for seat in surviving_seats})

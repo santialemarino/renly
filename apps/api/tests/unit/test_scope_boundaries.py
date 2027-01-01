@@ -8,7 +8,7 @@
 
 from datetime import date
 from decimal import Decimal
-from unittest.mock import AsyncMock
+from unittest.mock import DEFAULT, AsyncMock, Mock
 
 import pytest
 
@@ -319,7 +319,7 @@ class TestAccountDeletionAcrossTheBoundary:
         monkeypatch.setattr(svc.auth_service, "verify_password", AsyncMock(return_value=True))
         monkeypatch.setattr(svc.group_repository, "list_orphaned_group_ids", AsyncMock(return_value=[10]))
         monkeypatch.setattr(svc.invite_repository, "delete_by_email", AsyncMock(side_effect=lambda *a, **k: calls.append("invite")))
-        monkeypatch.setattr(svc.user_repository, "delete", AsyncMock(side_effect=lambda *a, **k: calls.append("delete_user")))
+        monkeypatch.setattr(svc.user_repository, "delete_by_id", AsyncMock(side_effect=lambda *a, **k: calls.append("delete_user")))
         monkeypatch.setattr(svc.group_repository, "delete_by_ids", AsyncMock(side_effect=lambda *a, **k: calls.append("delete_groups")))
         absorb = AsyncMock(side_effect=lambda *a, **k: calls.append("absorb"))
         monkeypatch.setattr(svc.pot_service, "absorb_group_pots", absorb)
@@ -329,29 +329,29 @@ class TestAccountDeletionAcrossTheBoundary:
             GroupMember(id=1, group_id=10, user_id=1, display_name="S"),
             GroupMember(id=2, group_id=11, user_id=1, display_name="S"),
         ]
-        monkeypatch.setattr(svc.group_repository, "list_active_members", AsyncMock(return_value=seats))
         guard = AsyncMock(side_effect=lambda *a, **k: calls.append("balance-guard"))
         monkeypatch.setattr(svc.group_settlement_service, "ensure_no_outstanding_balance", guard)
         units_guard = AsyncMock(side_effect=lambda *a, **k: calls.append("units-guard"))
         monkeypatch.setattr(svc.pot_service, "ensure_no_units", units_guard)
         settle_rate = AsyncMock(side_effect=lambda *a, **k: calls.append("settle-rate"))
-        lock_seats = AsyncMock(side_effect=lambda *a, **k: calls.append("lock-seats"))
-        monkeypatch.setattr(svc.group_repository, "lock_members", lock_seats)
+        lock_seats = AsyncMock(return_value=seats, side_effect=lambda *a, **k: calls.append("lock-seats") or DEFAULT)
+        monkeypatch.setattr(svc.group_repository, "lock_members_of_user", lock_seats)
         lock_groups = AsyncMock(side_effect=lambda *a, **k: calls.append("lock-groups"))
-        monkeypatch.setattr(svc.group_repository, "lock_many", lock_groups)
+        monkeypatch.setattr(svc.group_repository, "lock_all_of_user", lock_groups)
+        monkeypatch.setattr(svc.group_repository, "lock_for_deletion", AsyncMock(side_effect=lambda *a: calls.append("lock-doomed")))
+        monkeypatch.setattr(svc.pot_repository, "lock_by_groups", AsyncMock(side_effect=lambda *a: calls.append("lock-pots")))
         monkeypatch.setattr(svc.group_money_service, "settle_dollar_rate_proposal", settle_rate)
 
         user = User(id=1, name="S", email="u@test", password_hash="x", session_epoch=0)
         session = AsyncMock()
-        await svc.delete_account(session, AsyncMock(), user, "pw", "u@test")
+        session.expire_all = Mock()
+        await svc.delete_account(session, user, "pw", "u@test")
 
-        # EVERY active seat is locked first, the orphaned group's too, on the account's own session — the
-        # one whose transaction ends with the deletion. Its cascade writes all of them, so a rename that
-        # held the orphaned one would otherwise deadlock against it; and no ledger write can hand a seat
-        # units between the checks and the moment it loses its account.
-        assert lock_seats.await_args.args == (session, [1, 2])
-        assert lock_groups.await_args.args == (session, [10, 11])
-        assert calls.index("lock-groups") < calls.index("lock-seats") < calls.index("absorb") < calls.index("units-guard"), calls
+        # Everything is locked before anything is decided, in the app's one order: the groups, the pots that go
+        # with the account, then its seats. So no ledger write can hand a seat units between the checks and the
+        # moment it loses its account.
+        assert calls[:5] == ["lock-groups", "lock-doomed", "lock-pots", "lock-seats", "absorb"], calls
+        assert calls.index("absorb") < calls.index("units-guard"), calls
         # And the refusal names the person's groups rather than "this member".
         assert units_guard.await_args.kwargs == {"for_account": True}
 
@@ -362,7 +362,7 @@ class TestAccountDeletionAcrossTheBoundary:
         # A pending change of a surviving group's dollar rate is settled AFTER the delete — only then does
         # the seat read as account-less — and never for the orphaned group, which is deleted outright.
         assert [c.args[1] for c in settle_rate.await_args_list] == [11]
-        assert calls.index("delete_user") < calls.index("settle-rate") < calls.index("delete_groups"), calls
+        assert calls.index("delete_user") < calls.index("delete_groups") < calls.index("settle-rate"), calls
 
         assert "absorb" in calls, "an orphaned group's holdings were never absorbed"
         assert calls.index("absorb") < calls.index("delete_user"), calls

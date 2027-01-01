@@ -111,7 +111,7 @@ async def require_admin(session: AsyncSession, group_id: int, user: User) -> tup
 # first; the others hold the group's row against its deletion, which takes the group and then its seats.
 # A seat that only lost its account stays usable, as any name-only seat is.
 async def lock_active_seats(session: AsyncSession, group_id: int, member_ids: list[int]) -> None:
-    await group_repository.lock_against_deletion(session, group_id)
+    await group_repository.lock_against_deletion(session, [group_id])
     await group_repository.lock_members(session, member_ids, shared=True)
     active_ids = {seat.id for seat in await group_repository.list_members(session, group_id) if seat.is_active}
     if not active_ids.issuperset(member_ids):
@@ -306,6 +306,8 @@ async def update_member(
     is_active: Literal[True] | None = None,
 ) -> GroupResponse:
     group, _ = await require_admin(session, group_id, user)
+    # Held before the row below it that this writes (group_repository, "The row-lock order").
+    await group_repository.lock_against_deletion(session, [group.id])
     member = await group_repository.get_member(session, group.id, member_id)
     if member is None:
         raise NotFoundError("Group member not found")

@@ -922,6 +922,8 @@ async def _require_settlement(
     session: AsyncSession, group_id: int, settlement_id: int, user: User
 ) -> tuple[GroupSettlement, Group, dict[int, GroupMember], GroupMember]:
     group, viewer = await group_service.require_member(session, group_id, user)
+    # Held before the row below it that this writes (group_repository, "The row-lock order").
+    await group_repository.lock_against_deletion(session, [group_id])
     settlement = await group_settlement_repository.get_by_id(session, settlement_id, for_update=True)
     if settlement is None or settlement.group_id != group_id:
         raise NotFoundError("Settlement not found")
