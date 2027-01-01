@@ -12,6 +12,7 @@ from app.services import (
     expense_service,
     payment_obligation_service,
 )
+from tests.unit.plan_lock_stub import stub_plan_locks
 
 # Tests for the cross-tenant FK ownership guard in expense_service (SEC-4). An expense must not
 # reference another user's credit_card_id / payment_obligation_id / subscription_id /
@@ -20,6 +21,11 @@ from app.services import (
 # Everything below the service is mocked so the tests pin the guard, not the persistence.
 
 USER = User(id=1, email="user@test", password_hash="x", session_epoch=0)
+
+
+@pytest.fixture(autouse=True)
+def _no_plan_locks(monkeypatch):
+    stub_plan_locks(monkeypatch)
 
 
 def _entry(*, credit_card_id: int | None = None) -> ExpenseEntry:

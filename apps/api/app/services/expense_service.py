@@ -8,6 +8,7 @@ from app.domain import (
     AccountCardExclusivityError,
     AdvanceResult,
     CycleAdvanceDecision,
+    EditConflictError,
     ExpenseCycleObligationGoneError,
     ExpenseCycleObligationNotRecurringError,
     ExpenseCyclesOutOfRangeError,
@@ -37,6 +38,7 @@ from app.services import (
     exchange_rate_service,
     installment_service,
     payment_obligation_service,
+    plan_lock_service,
     settings_service,
     subscription_service,
 )
@@ -201,6 +203,39 @@ async def get_expense(session: AsyncSession, expense_id: int, user: User) -> Exp
     return entry
 
 
+# The expense about to be edited or deleted, read again with every plan the change can move already locked:
+# the one it is linked to and, on an edit, the one `fields` links it to. "Is this the plan's most recent
+# expense?" is then answered from rows nobody else can move before the commit, so a payment recorded at the
+# same moment is either seen or waits. Its link has to be read before the lock, to know what to lock; when
+# another tab moved the expense to a different plan in between, that plan is not held and EditConflictError
+# (409) is raised rather than locking it out of order. Raises NotFoundError if not found.
+async def _lock_for_change(session: AsyncSession, expense_id: int, user: User, fields: dict[str, object] | None = None) -> ExpenseEntry:
+    fields = fields or {}
+    entry = await get_expense(session, expense_id, user)
+    obligation_ids = {entry.payment_obligation_id, fields.get("payment_obligation_id")}
+    subscription_ids = {entry.subscription_id, fields.get("subscription_id")}
+    installment_ids = {entry.installment_id, fields.get("installment_id")}
+    await plan_lock_service.lock_plans(
+        session,
+        user.id,
+        obligation_ids=obligation_ids,
+        subscription_ids=subscription_ids,
+        installment_ids=installment_ids,
+        account_ids={entry.account_id, fields.get("account_id")},
+    )
+    entry = await expense_repository.get_by_id(session, expense_id, user.id, for_update=True)
+    if entry is None:
+        raise NotFoundError("Expense not found.")
+    held = (
+        entry.payment_obligation_id in obligation_ids | {None}
+        and entry.subscription_id in subscription_ids | {None}
+        and entry.installment_id in installment_ids | {None}
+    )
+    if not held:
+        raise EditConflictError()
+    return entry
+
+
 # Get a single expense as its response schema, converted when a display currency is requested.
 async def get_expense_response(
     session: AsyncSession,
@@ -324,6 +359,15 @@ async def create_expense(
     subscription_id: int | None = None,
     installment_id: int | None = None,
 ) -> tuple[ExpenseEntry, AdvanceResult | None]:
+    # Held from before the insert until the commit, so two writers never move one plan from the same date.
+    await plan_lock_service.lock_plans(
+        session,
+        user.id,
+        obligation_ids=[payment_obligation_id],
+        subscription_ids=[subscription_id],
+        installment_ids=[installment_id],
+        account_ids=[account_id],
+    )
     obligation = await _validate_owned_fks(
         session,
         user,
@@ -407,6 +451,7 @@ async def create_expenses_for_obligation_cycles(
     # SEC-4: get_obligation below validates the obligation FK, but the card FK has no other
     # owner check before its post-loop stale-mark, so validate it here.
     await _validate_owned_fks(session, user, credit_card_id=credit_card_id)
+    await plan_lock_service.lock_plans(session, user.id, obligation_ids=[payment_obligation_id])
     obligation = await payment_obligation_service.get_obligation(session, payment_obligation_id, user)
     # Recurrence must be a known cycle value — None is one-off, any string not in
     # OBLIGATION_MONTH_STEP would otherwise pass the `is None` check but produce N
@@ -483,7 +528,7 @@ async def update_expense(
     user: User,
     **fields: object,
 ) -> tuple[ExpenseEntry, AdvanceResult | None, ReverseResult | None]:
-    entry = await get_expense(session, expense_id, user)
+    entry = await _lock_for_change(session, expense_id, user, fields)
     # A reconciliation's adjustment is derived — its amount IS the recorded difference. Refuse before
     # anything is read or mutated, so a rejected request writes nothing.
     ensure_not_reconciliation_owned(entry.reconciliation_id, entry.account_reconciliation_id)
@@ -627,7 +672,7 @@ async def update_expense(
 # the plan's cursor walks back one step (Phase 3, follow-up Item 10). Returns the reverse_result
 # so the router can include the cursor delta in the response body for Item 7's toast.
 async def delete_expense(session: AsyncSession, expense_id: int, user: User) -> ReverseResult | None:
-    entry = await get_expense(session, expense_id, user)
+    entry = await _lock_for_change(session, expense_id, user)
     # Deleting the adjustment would orphan its reconciliation: the reverse pointer is ON DELETE SET
     # NULL, so the reconciliation survives still claiming a difference it no longer applies while the
     # balance snaps back. Only deleting the reconciliation cascades cleanly.

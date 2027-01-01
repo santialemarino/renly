@@ -74,6 +74,7 @@ class _Seed:
     notifications: list[int]
     subscriptions: list[int]
     installments: list[int]
+    obligations: list[int]
 
 
 async def _scalar(s: AsyncSession, sql: str, **params):
@@ -269,6 +270,11 @@ async def _seed(s: AsyncSession) -> _Seed:
     )
     subscriptions = [await _scalar(s, new_subscription, u=me, d=_JAN) for _ in (1, 2)]
     installments = [await _scalar(s, new_installment, u=me, d=_JAN) for _ in (1, 2)]
+    new_obligation = (
+        "INSERT INTO payment_obligations (user_id, name, amount, currency, next_due_date, anchor_day) "
+        "VALUES (:u, 'cliff', 10, 'USD', :d, 10) RETURNING id"
+    )
+    obligations = [await _scalar(s, new_obligation, u=me, d=_JAN) for _ in (1, 2)]
     for column, plans in (("subscription_id", subscriptions), ("installment_id", installments)):
         for plan, on in ((plans[0], _JAN), (plans[0], _FEB), (plans[1], _FEB)):
             await _run(
@@ -280,7 +286,7 @@ async def _seed(s: AsyncSession) -> _Seed:
                 d=on,
                 p=plan,
             )
-    return _Seed(users, groups, pots, accounts, investments, tickers, notifications, subscriptions, installments)
+    return _Seed(users, groups, pots, accounts, investments, tickers, notifications, subscriptions, installments, obligations)
 
 
 def _repo(name: str):
@@ -292,6 +298,11 @@ def _repo(name: str):
 # CHUNKED uses, which holds COVERED_FUNCTIONS equal to it; a private `_sum_leg` is reached through both
 # of its public legs.
 _CASES = [
+    ("user_repository.lock_against_deletion", "users", lambda s, ids, _: _repo("user_repository").lock_against_deletion(s, ids), True),
+    ("account_repository.lock_against_deletion", "accounts", lambda s, ids, _: _repo("account_repository").lock_against_deletion(s, ids), True),
+    ("subscription_repository.lock_by_ids", "subscriptions", lambda s, ids, _: _repo("subscription_repository").lock_by_ids(s, ids), True),
+    ("installment_repository.lock_by_ids", "installments", lambda s, ids, _: _repo("installment_repository").lock_by_ids(s, ids), True),
+    ("payment_obligation_repository.lock_by_ids", "obligations", lambda s, ids, _: _repo("payment_obligation_repository").lock_by_ids(s, ids), True),
     (
         "snapshot_repository.get_ids_with_snapshot_on_date",
         "investments",

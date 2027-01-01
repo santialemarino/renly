@@ -27,7 +27,7 @@ from app.repositories import (
     subscription_repository,
     user_settings_repository,
 )
-from app.services import card_reconciliation_service, notification_service
+from app.services import card_reconciliation_service, notification_service, plan_lock_service
 from app.utils.dates import (
     add_months,
     advance_by_cycle,
@@ -118,6 +118,37 @@ def _scan_cutoff(now_utc: datetime) -> date_type:
     return now_utc.date() + timedelta(days=1)
 
 
+# The active subscriptions whose owner is currently at AUTO_EXPENSES_HOUR_LOCAL and whose next_billing_date
+# has been reached in the owner's own timezone, each with the owner's local today.
+def _due_subscriptions(subscriptions: list[Subscription], now_utc: datetime, user_timezones: dict[int, str]) -> list[tuple[Subscription, date_type]]:
+    due: list[tuple[Subscription, date_type]] = []
+    for sub in subscriptions:
+        user_tz = user_timezones.get(sub.user_id)
+        if not sub.is_active or local_hour_for_user(now_utc, user_tz) != AUTO_EXPENSES_HOUR_LOCAL:
+            continue
+        today_for_user = today_in_timezone(now_utc, user_tz)
+        if sub.next_billing_date > today_for_user:
+            continue
+        due.append((sub, today_for_user))
+    return due
+
+
+# The same for installment plans that still have an installment to charge, by the date of the next one.
+def _due_installments(installments: list[Installment], now_utc: datetime, user_timezones: dict[int, str]) -> list[tuple[Installment, date_type]]:
+    due: list[tuple[Installment, date_type]] = []
+    for inst in installments:
+        user_tz = user_timezones.get(inst.user_id)
+        if not inst.is_active or local_hour_for_user(now_utc, user_tz) != AUTO_EXPENSES_HOUR_LOCAL:
+            continue
+        if inst.current_installment > inst.installments_count:
+            continue
+        today_for_user = today_in_timezone(now_utc, user_tz)
+        if add_months(inst.start_date, inst.current_installment - 1) > today_for_user:
+            continue
+        due.append((inst, today_for_user))
+    return due
+
+
 # Auto-generates expense entries for active subscriptions and installments
 # belonging to users whose local-time-now hour equals AUTO_EXPENSES_HOUR_LOCAL.
 # Users with no stored timezone fall back to UTC. Idempotent on re-runs.
@@ -156,17 +187,14 @@ async def _generate_subscription_expenses(
     if not subscriptions:
         return 0, 0
 
-    # Filter to subscriptions whose user is currently at AUTO_EXPENSES_HOUR_LOCAL
-    # AND whose next_billing_date has been reached in that user's local tz.
-    pending: list[tuple[Subscription, date_type]] = []
-    for sub in subscriptions:
-        user_tz = user_timezones.get(sub.user_id)
-        if local_hour_for_user(now_utc, user_tz) != AUTO_EXPENSES_HOUR_LOCAL:
-            continue
-        today_for_user = today_in_timezone(now_utc, user_tz)
-        if sub.next_billing_date > today_for_user:
-            continue
-        pending.append((sub, today_for_user))
+    due = [sub for sub, _ in _due_subscriptions(subscriptions, now_utc, user_timezones)]
+    if not due:
+        return 0, 0
+    # Locked and read again before anything is decided, so a charge recorded or an edit saved since the scan
+    # is seen, and one arriving now waits for this tick to commit. What is no longer due drops out.
+    await plan_lock_service.hold_parents(session, {s.user_id for s in due}, {s.default_account_id for s in due})
+    locked = await subscription_repository.lock_by_ids(session, [s.id for s in due])
+    pending = _due_subscriptions(locked, now_utc, user_timezones)
     if not pending:
         return 0, 0
 
@@ -331,17 +359,13 @@ async def _generate_installment_expenses(
     if not installments:
         return 0, 0
 
-    pending: list[tuple[Installment, date_type]] = []
-    for inst in installments:
-        user_tz = user_timezones.get(inst.user_id)
-        if local_hour_for_user(now_utc, user_tz) != AUTO_EXPENSES_HOUR_LOCAL:
-            continue
-        if inst.current_installment > inst.installments_count:
-            continue
-        today_for_user = today_in_timezone(now_utc, user_tz)
-        if add_months(inst.start_date, inst.current_installment - 1) > today_for_user:
-            continue
-        pending.append((inst, today_for_user))
+    due = [inst for inst, _ in _due_installments(installments, now_utc, user_timezones)]
+    if not due:
+        return 0, 0
+    # Locked and read again before anything is decided, as for subscriptions.
+    await plan_lock_service.hold_parents(session, {i.user_id for i in due}, {i.default_account_id for i in due})
+    locked = await installment_repository.lock_by_ids(session, [i.id for i in due])
+    pending = _due_installments(locked, now_utc, user_timezones)
     if not pending:
         return 0, 0
 

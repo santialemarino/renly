@@ -1,3 +1,5 @@
+from collections.abc import Iterable
+
 from sqlalchemy import or_
 from sqlalchemy import update as sa_update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -139,6 +141,18 @@ async def lock_private(session: AsyncSession, account_id: int) -> None:
     await session.execute(select(Account.id).where(Account.id == account_id).with_for_update())
 
 
+# Holds the accounts' rows against deletion alone, for the rest of the transaction: FOR KEY SHARE, the lock
+# a row linking the account would take through its foreign key, only earlier. It waits for an account's
+# deletion and for `lock_private`. Returns the ids held.
+# See plan_lock_service for why a plan's writer takes it first.
+async def lock_against_deletion(session: AsyncSession, account_ids: Iterable[int]) -> list[int]:
+    held: list[int] = []
+    for ids in chunked(account_ids):
+        result = await session.execute(select(Account.id).where(Account.id.in_(ids)).order_by(Account.id).with_for_update(read=True, key_share=True))
+        held.extend(result.scalars().all())
+    return held
+
+
 # Insert a new account.
 async def create(session: AsyncSession, account: Account) -> Account:
     session.add(account)
@@ -216,6 +230,7 @@ class AccountRepository:
     list_by_user = staticmethod(list_by_user)
     list_ids_by_pots_for_update = staticmethod(list_ids_by_pots_for_update)
     lock_private = staticmethod(lock_private)
+    lock_against_deletion = staticmethod(lock_against_deletion)
     move_to_scope = staticmethod(move_to_scope)
     save = staticmethod(save)
 

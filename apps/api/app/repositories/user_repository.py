@@ -1,5 +1,7 @@
 # Data access for users.
 
+from collections.abc import Iterable
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
@@ -68,6 +70,18 @@ async def lock(session: AsyncSession, user_id: int) -> None:
     await session.execute(select(User).where(User.id == user_id).with_for_update(key_share=True).execution_options(populate_existing=True))
 
 
+# Holds the users' rows against deletion alone, for the rest of the transaction: FOR KEY SHARE, the lock an
+# insert naming the user would take through its foreign key, only earlier. It waits for nothing but an
+# account's deletion. Returns the ids held.
+# See plan_lock_service for why a plan's writer takes it first.
+async def lock_against_deletion(session: AsyncSession, user_ids: Iterable[int]) -> list[int]:
+    held: list[int] = []
+    for ids in chunked(user_ids):
+        result = await session.execute(select(User.id).where(User.id.in_(ids)).order_by(User.id).with_for_update(read=True, key_share=True))
+        held.extend(result.scalars().all())
+    return held
+
+
 # Namespace to call repository functions (e.g. user_repository.get_by_email).
 class UserRepository:
     create = staticmethod(create)
@@ -77,6 +91,7 @@ class UserRepository:
     get_by_ids = staticmethod(get_by_ids)
     list_admins = staticmethod(list_admins)
     lock = staticmethod(lock)
+    lock_against_deletion = staticmethod(lock_against_deletion)
     save = staticmethod(save)
 
 

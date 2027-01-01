@@ -25,8 +25,14 @@ from app.utils.dates import (
     local_hour_for_user,
     today_in_timezone,
 )
+from tests.unit.plan_lock_stub import stub_plan_locks
 
 # --- subscription_dates_to_emit ---
+
+
+@pytest.fixture(autouse=True)
+def _no_plan_locks(monkeypatch):
+    stub_plan_locks(monkeypatch)
 
 
 class TestSubscriptionDatesToEmit:

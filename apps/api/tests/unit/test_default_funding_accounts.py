@@ -24,6 +24,7 @@ from app.services import (
     payment_obligation_service,
     subscription_service,
 )
+from tests.unit.plan_lock_stub import stub_plan_locks
 
 # Conveniences batch: an optional default funding account on a credit card (pre-fills the settlement's
 # "Paid from") and on each recurring plan (the scheduler links it onto every charge it emits, so an
@@ -36,6 +37,11 @@ from app.services import (
 # plan's charge carries one amount and has no second figure to record. Persistence is mocked.
 
 USER = User(id=1, email="user@test", password_hash="x", session_epoch=0)
+
+
+@pytest.fixture(autouse=True)
+def _no_plan_locks(monkeypatch):
+    stub_plan_locks(monkeypatch)
 
 
 def _account(**overrides) -> Account:
