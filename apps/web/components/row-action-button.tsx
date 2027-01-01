@@ -44,7 +44,13 @@ type RowActionButtonProps = RowActionButtonBaseProps &
     | { href: string; onClick?: never }
   );
 
-// Ghost icon button + tooltip used in table row action cells.
+/*
+ * Ghost icon button + tooltip used in table row action cells.
+ *
+ * One that takes another action's place (Unarchive, then Edit) takes a `key` where it is rendered, or the
+ * focus stays on it and a second Enter presses an action nobody chose. One whose label changes while it opens
+ * the same dialog (Invite, then Resend) takes none: the dialog gives the focus back to it as it closes.
+ */
 export function RowActionButton(props: RowActionButtonProps) {
   const {
     icon: Icon,
@@ -65,9 +71,7 @@ export function RowActionButton(props: RowActionButtonProps) {
   const icon = <Icon className={cn('size-4', iconClassName)} />;
 
   return (
-    // Keyed by the action, so that one which takes another's place (confirm, then undo) is a new button and
-    // not the old one with the focus still on it.
-    <Tooltip key={tooltip}>
+    <Tooltip>
       <TooltipTrigger asChild>
         {props.href ? (
           <Button

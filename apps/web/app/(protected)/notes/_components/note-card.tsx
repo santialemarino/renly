@@ -83,6 +83,7 @@ export function NoteCard({ note, onMove, onEdit, onDelete }: NoteCardProps) {
       </div>
       <div className="flex shrink-0 self-end sm:self-start -mb-1.5 -mr-1.5 sm:mb-0 sm:-mt-1.5 gap-x-1">
         <RowActionButton
+          key={isDone ? 'put-back' : 'done'}
           icon={isDone ? Undo2 : Check}
           tooltip={isDone ? t('actions.putBack') : t('actions.done')}
           onClick={onMove}

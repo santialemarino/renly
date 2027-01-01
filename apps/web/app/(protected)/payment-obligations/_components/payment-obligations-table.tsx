@@ -246,6 +246,7 @@ export function PaymentObligationsTable({
                       {!o.isActive ? (
                         <div className="flex items-center justify-center gap-x-1">
                           <RowActionButton
+                            key="unarchive"
                             icon={ArchiveRestore}
                             tooltip={t('actions.unarchive')}
                             onClick={() => handleUnarchive(o)}

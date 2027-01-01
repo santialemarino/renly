@@ -100,6 +100,75 @@ test.describe('a question nobody has read yet (signed in)', () => {
       }
     });
 
+  test('an invite gives the focus back to its button, now called Resend', async ({ page }) => {
+    const group = await seedGroup();
+    try {
+      await page.goto(`/shared/${group.id}`);
+      const row = page.getByRole('row').filter({ hasText: 'Ana' });
+      const invite = row.getByRole('button', { name: 'Invite to Renly' });
+      await waitForHydration(invite);
+      await tabTo(page, invite);
+      await page.keyboard.press('Enter');
+      const dialog = page.getByRole('dialog');
+      await tabTo(page, dialog.locator('button[type="submit"]'));
+      await page.keyboard.press('Enter');
+      const done = dialog.getByRole('button', { name: 'Done' });
+      await expect(done).toBeVisible();
+      // The page behind is out of a screen reader's reach while the dialog is open.
+      const resend = page.locator('tr', { hasText: 'Ana' }).getByRole('button', {
+        name: 'Send a new link',
+        includeHidden: true,
+      });
+      await expect(resend).toBeVisible();
+      await tabTo(page, done);
+      await page.keyboard.press('Enter');
+      await expect(dialog).toHaveCount(0);
+      await expect(resend).toBeFocused();
+    } finally {
+      await api.delete(`/groups/${group.id}`);
+    }
+  });
+
+  const plan = { name: marker, currency: 'USD' };
+  for (const [path, data] of [
+    ['/subscriptions', { amount: '5.00', billing_cycle: 'monthly', next_billing_date: today() }],
+    ['/payment-obligations', { amount: '5.00', next_due_date: today() }],
+    [
+      '/installments',
+      {
+        total_amount: '60.00',
+        installment_amount: '5.00',
+        installments_count: 12,
+        start_date: today(),
+      },
+    ],
+    ['/credit-cards', { closing_day: 10, due_day: 20 }],
+  ] as const)
+    test(`Enter again after Unarchive presses nothing in its place, on ${path}`, async ({
+      page,
+    }) => {
+      const { id } = await post(path, { ...plan, ...data });
+      try {
+        const archived = await (path === '/credit-cards'
+          ? api.post(`${path}/${id}/archive`)
+          : api.put(`${path}/${id}`, { data: { is_active: false } }));
+        expect(archived.ok(), `archive ${path}: ${archived.status()}`).toBe(true);
+        await page.goto(`${path}?show_archived=true`);
+        const row = page.getByRole('row').filter({ hasText: marker });
+        const unarchive = row.getByRole('button', { name: 'Unarchive' });
+        await waitForHydration(unarchive);
+        await tabTo(page, unarchive);
+        await page.keyboard.press('Enter');
+        await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible();
+        await expect(unarchive).toHaveCount(0);
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(row.locator('button:focus')).toHaveCount(0);
+      } finally {
+        await api.delete(`${path}/${id}`);
+      }
+    });
+
   test('a payment that spills over shows its plan and records nothing', async ({ page }) => {
     const group = await seedGroup();
     const settled = async () =>

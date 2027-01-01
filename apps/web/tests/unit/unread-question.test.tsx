@@ -418,17 +418,17 @@ describe('a form that can be sent as it opens', () => {
   });
 });
 
-describe('a row action that turns into another', () => {
-  it('is a new button, so a second Enter does not undo the first', () => {
+describe('a row action whose label changes', () => {
+  it('is still the same button, for the dialog it opened to give the focus back to', () => {
     const row = (action: string) => (
       <RowActionButton icon={Check} tooltip={action} onClick={() => {}} />
     );
-    const { rerender } = render(row('Confirm'));
-    const confirm = button('Confirm');
-    act(() => confirm.focus());
-    rerender(row('Undo'));
-    expect(confirm).not.toBeInTheDocument();
-    expect(button('Undo')).not.toHaveFocus();
+    const { rerender } = render(row('Invite'));
+    const opener = button('Invite');
+    act(() => opener.focus());
+    rerender(row('Resend'));
+    expect(button('Resend')).toBe(opener);
+    expect(opener).toHaveFocus();
   });
 });
 
