@@ -65,6 +65,7 @@ import { toHandover, type ExpenseHandover } from '@/lib/entry-handover';
 import { useFormatters } from '@/lib/i18n/formatters';
 import { methodMatchedAccountId } from '@/lib/quick-add';
 import { sortExpenseCategoriesByLabel } from '@/lib/utils/categories';
+import { focusDialogTitle } from '@/lib/utils/focus-dialog-title';
 
 // Pre-fill payload passed by the obligations table "Mark paid" action (Phase 3, Step E).
 // When supplied (and `expense` is absent), the form opens in CREATE mode with values
@@ -973,7 +974,7 @@ export function ExpenseFormDialog({
       >
         {/* Narrower than the form (sm:max-w-md vs sm:max-w-xl) so the dimmed
             form peeks out around the edges, giving the stack a depth feel. */}
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md" onOpenAutoFocus={focusDialogTitle}>
           <DialogHeader>
             <DialogTitle>{t('form.novelCurrency.title')}</DialogTitle>
           </DialogHeader>
@@ -1006,7 +1007,7 @@ export function ExpenseFormDialog({
           as novel-currency — fires when the candidate entry matches an existing
           scheduler-generated expense within the API's match window. */}
       <Dialog open={!!autoChargeMatch} onOpenChange={(open) => !open && setAutoChargeMatch(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md" onOpenAutoFocus={focusDialogTitle}>
           <DialogHeader>
             <DialogTitle>{t('form.autoChargeMatch.title')}</DialogTitle>
           </DialogHeader>
@@ -1044,7 +1045,7 @@ export function ExpenseFormDialog({
         open={!!cycleAdvancePending}
         onOpenChange={(open) => !open && setCycleAdvancePending(null)}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md" onOpenAutoFocus={focusDialogTitle}>
           <DialogHeader>
             <DialogTitle>{t('form.cycleAdvance.title')}</DialogTitle>
           </DialogHeader>

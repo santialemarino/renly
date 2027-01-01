@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 
@@ -55,6 +56,11 @@ export function WizardShell({
   pending = false,
   children,
 }: WizardShellProps) {
+  // Whether the flow has changed step since it opened: the page a flow opens on keeps the focus it has.
+  const openedOn = useRef(stageKey);
+  const moved = useRef(false);
+  if (stageKey !== openedOn.current) moved.current = true;
+
   return (
     <div className="flex flex-col flex-1 p-8 gap-y-6">
       <InlineLink href={exitHref} color="muted" icon={ArrowLeft}>
@@ -75,29 +81,67 @@ export function WizardShell({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: ANIMATION_DEFAULT }}
-          className="flex flex-col min-w-0 max-w-2xl gap-y-6"
+          className="min-w-0 max-w-2xl"
         >
-          {children}
+          <WizardStage label={current === null ? title : (steps[current] ?? title)} focus={moved}>
+            {children}
+          </WizardStage>
         </motion.div>
       </AnimatePresence>
 
+      {/* Keyed by step, so Continue never turns into the button that records with the focus still on it: a
+          second Enter would record a step nobody has read. */}
       {(onBack || primary) && (
         <div className="flex flex-wrap max-w-2xl items-center justify-between gap-x-3 gap-y-2">
           {/* The span keeps the primary hard right on the first step, where there is no back. */}
           {onBack ? (
-            <Button variant="outline" onClick={onBack} disabled={pending}>
+            <Button key={`${stageKey}-back`} variant="outline" onClick={onBack} pending={pending}>
               {backLabel}
             </Button>
           ) : (
             <span />
           )}
           {primary && (
-            <Button brand onClick={primary.onClick} pending={pending} disabled={primary.disabled}>
+            <Button
+              key={`${stageKey}-primary`}
+              brand
+              onClick={primary.onClick}
+              pending={pending}
+              disabled={primary.disabled}
+            >
               {pending ? primary.loadingLabel : primary.label}
             </Button>
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+interface WizardStageProps {
+  label: string;
+  // Read once, as the step arrives.
+  focus: React.RefObject<boolean>;
+  children: React.ReactNode;
+}
+
+// One step's content. Arriving at it puts the focus on it, so it is read out and read before it is confirmed.
+function WizardStage({ label, focus, children }: WizardStageProps) {
+  const stage = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (focus.current) stage.current?.focus({ preventScroll: true });
+  }, [focus]);
+
+  return (
+    <div
+      ref={stage}
+      role="group"
+      aria-label={label}
+      tabIndex={-1}
+      className="flex flex-col min-w-0 gap-y-6 outline-none"
+    >
+      {children}
     </div>
   );
 }

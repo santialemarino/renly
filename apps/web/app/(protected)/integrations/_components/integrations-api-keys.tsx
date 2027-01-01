@@ -144,12 +144,13 @@ export function IntegrationsApiKeys({ initialKeys }: IntegrationsApiKeysProps) {
             )}
 
             <DialogFooter>
+              {/* Keyed: Create must not turn into Done under a second Enter, as the key is shown once. */}
               {rawKey ? (
-                <Button brand onClick={() => handleDialogClose(false)}>
+                <Button key="done" brand onClick={() => handleDialogClose(false)}>
                   {t('apiKeys.dialog.done')}
                 </Button>
               ) : (
-                <Button brand onClick={handleCreate} disabled={creating}>
+                <Button key="create" brand onClick={handleCreate} pending={creating}>
                   {creating ? t('apiKeys.dialog.creating') : t('apiKeys.dialog.create')}
                 </Button>
               )}

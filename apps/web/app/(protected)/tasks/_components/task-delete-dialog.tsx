@@ -15,6 +15,7 @@ import type { Task } from '@/lib/api/tasks';
 import { useFormatters } from '@/lib/i18n/formatters';
 import { noteFirstLine } from '@/lib/notes';
 import { TASK_DAY_FORMAT } from '@/lib/tasks';
+import { focusDialogTitle } from '@/lib/utils/focus-dialog-title';
 
 export type TaskDeleteScope = 'this' | 'all';
 
@@ -48,7 +49,11 @@ export function TaskDeleteDialog({
 
   return (
     <Dialog open={task !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent data-testid="task-delete-dialog" onCloseAutoFocus={onCloseAutoFocus}>
+      <DialogContent
+        data-testid="task-delete-dialog"
+        onOpenAutoFocus={focusDialogTitle}
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader>
           <DialogTitle>{t('repeating.title')}</DialogTitle>
         </DialogHeader>
@@ -61,16 +66,15 @@ export function TaskDeleteDialog({
             })}
         </DialogDescription>
         <div className="flex flex-col pt-2 gap-y-2">
-          {/* Not `disabled` while it deletes, which would drop the focus: a failure leaves it here. */}
           {(['this', 'all'] as const).map((scope) => (
             <Button
               key={scope}
               variant={scope === 'this' ? 'outline' : 'destructive'}
               size="lg"
-              onClick={() => deleting === null && onDelete(scope)}
-              aria-disabled={deleting !== null}
+              onClick={() => onDelete(scope)}
+              pending={deleting !== null}
               data-testid={`task-delete-${scope}`}
-              className="w-full aria-disabled:opacity-50"
+              className="w-full"
             >
               {deleting === scope ? t('deleting') : t(`repeating.${scope}`)}
             </Button>

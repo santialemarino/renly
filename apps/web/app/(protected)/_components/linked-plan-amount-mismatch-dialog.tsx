@@ -16,6 +16,7 @@ import {
 import { updatePaymentObligationAmount } from '@/app/(protected)/payment-obligations/payment-obligation-actions';
 import { updateSubscriptionAmount } from '@/app/(protected)/subscriptions/subscription-actions';
 import { useFormatters } from '@/lib/i18n/formatters';
+import { focusDialogTitle } from '@/lib/utils/focus-dialog-title';
 
 // Follow-up amount-mismatch prompt fired by ExpenseFormDialog when a manual entry linked
 // to an obligation or subscription is saved with an amount differing from the plan's
@@ -99,16 +100,16 @@ export function LinkedPlanAmountMismatchDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" onOpenAutoFocus={focusDialogTitle}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         <DialogDescription>{description}</DialogDescription>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={updating}>
+          <Button variant="outline" onClick={onClose} pending={updating}>
             {declineLabel}
           </Button>
-          <Button brand onClick={confirm} disabled={updating}>
+          <Button brand onClick={confirm} pending={updating}>
             {confirmLabel}
           </Button>
         </DialogFooter>

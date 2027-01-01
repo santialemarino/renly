@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BellOff, BellRing } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
 
 import { Button } from '@repo/ui/components';
@@ -43,6 +44,7 @@ export function PushSection({ initialPreferences }: PushSectionProps) {
   const [supported, setSupported] = useState<boolean | null>(null);
   const [denied, setDenied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const status = useRef<HTMLSpanElement>(null);
 
   // Read on mount rather than during render: both answers come from browser APIs that do not exist on
   // the server, and `supported === null` is "not asked yet" rather than "no" — the distinction is what
@@ -60,6 +62,16 @@ export function PushSection({ initialPreferences }: PushSectionProps) {
     };
   }, []);
 
+  // The button just pressed is gone, and the one in its place undoes it. The focus goes to what changed,
+  // so a second Enter undoes nothing.
+  function settle(next: NotificationPreferences, nextEndpoint: string | null) {
+    flushSync(() => {
+      setPreferences(next);
+      setEndpoint(nextEndpoint);
+    });
+    status.current?.focus({ preventScroll: true });
+  }
+
   async function handleEnable() {
     if (!preferences.pushPublicKey) return;
     setBusy(true);
@@ -75,8 +87,7 @@ export function PushSection({ initialPreferences }: PushSectionProps) {
         toast.error(result.conflictDetail, { id: 'push' });
         return;
       }
-      setPreferences(result.data);
-      setEndpoint(subscription.endpoint);
+      settle(result.data, subscription.endpoint);
       setDenied(false);
     } catch (error) {
       if (error instanceof PushPermissionDeniedError) {
@@ -103,8 +114,7 @@ export function PushSection({ initialPreferences }: PushSectionProps) {
         toast.error(result.conflictDetail, { id: 'push' });
         return;
       }
-      setPreferences(result.data);
-      setEndpoint(null);
+      settle(result.data, null);
     } catch {
       toast.error(t('push.errorOff'), { id: 'push' });
     } finally {
@@ -137,7 +147,7 @@ export function PushSection({ initialPreferences }: PushSectionProps) {
       ) : (
         <>
           <div className="flex flex-col gap-y-1">
-            <span className="text-paragraph-sm">
+            <span ref={status} tabIndex={-1} className="text-paragraph-sm outline-none">
               {subscribedHere ? t('push.on') : t('push.off')}
             </span>
             {others > 0 && (
@@ -148,12 +158,18 @@ export function PushSection({ initialPreferences }: PushSectionProps) {
           </div>
 
           {subscribedHere ? (
-            <Button variant="outline" onClick={handleDisable} disabled={busy}>
+            <Button key="disable" variant="outline" onClick={handleDisable} pending={busy}>
               <BellOff />
               {busy ? t('push.disabling') : t('push.disable')}
             </Button>
           ) : (
-            <Button brand onClick={handleEnable} disabled={busy || supported === null}>
+            <Button
+              key="enable"
+              brand
+              onClick={handleEnable}
+              pending={busy}
+              disabled={supported === null}
+            >
               <BellRing />
               {busy ? t('push.enabling') : t('push.enable')}
             </Button>

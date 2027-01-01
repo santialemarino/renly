@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { DollarSign } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { flushSync } from 'react-dom';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -277,6 +278,12 @@ export function SettlementFormDialog({
     }
   }
 
+  // Back to the amount, which is what somebody declining a plan came to change.
+  function onPlanBack() {
+    flushSync(() => setPlan(null));
+    form.setFocus('amount');
+  }
+
   // Records the confirmed plan: several settlements, written together or not at all. The request
   // names which buckets were kept and never how much to put in them, so the server re-allocates.
   async function onConfirmPlan() {
@@ -480,14 +487,17 @@ export function SettlementFormDialog({
         </div>
 
         <DialogFooter>
+          {/* Keyed, so no button of one step turns into one of the other with the focus still on it: the
+              press that asked for the plan must not be able to confirm it. */}
           {plan ? (
             <>
               {/* Back, not Cancel: the form is still filled in behind this, and going back to change
                   the amount is the reason somebody would decline a plan. */}
-              <Button variant="outline" onClick={() => setPlan(null)}>
+              <Button key="plan-back" variant="outline" onClick={onPlanBack}>
                 {t('settlements.plan.back')}
               </Button>
               <Button
+                key="plan-confirm"
                 brand
                 onClick={form.handleSubmit(onConfirmPlan)}
                 pending={form.formState.isSubmitting}
@@ -498,10 +508,11 @@ export function SettlementFormDialog({
             </>
           ) : (
             <>
-              <Button variant="outline" onClick={() => onDialogOpenChange(false)}>
+              <Button key="form-cancel" variant="outline" onClick={() => onDialogOpenChange(false)}>
                 {t('form.cancel')}
               </Button>
               <Button
+                key="form-record"
                 brand
                 type="submit"
                 form="settlement-form"
