@@ -575,6 +575,15 @@ describe('how it repeats', () => {
       expect(summary()).toBe('Every week on Monday, 3 times. This is the last time.');
     });
 
+    it('drops what was wrong with a number once another pattern settles it', async () => {
+      await openDialog(MONDAYS);
+      await choose('-times', '2');
+      expect(await screen.findByRole('alert')).toHaveTextContent('This is already time 3');
+      await choose('', 'day');
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      expect(summary()).toContain('Every day, 2 times.');
+    });
+
     it('starts again from its day with another pattern', async () => {
       await openDialog(MONDAYS);
       await choose('', 'custom');

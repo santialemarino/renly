@@ -30,6 +30,9 @@ import {
 // 16px text on a phone: Safari zooms the page into a field with less.
 const TYPED_TEXT = 'text-paragraph md:text-paragraph-sm';
 
+// The parts that can be wrong.
+const CHECKED_PARTS = ['every', 'weekdays', 'until', 'times'] as const;
+
 interface TaskRepeatFieldsProps {
   saving: boolean;
   today: string;
@@ -53,15 +56,21 @@ export function TaskRepeatFields({ saving, today, current }: TaskRepeatFieldsPro
   const [filledDay, setFilledDay] = useState(false);
   if (filledDay && day !== today) setFilledDay(false);
 
-  const { isSubmitted } = form.formState;
+  const { isSubmitted, errors } = form.formState;
   const planned = day ?? today;
   const { choice, unit = 'week', from = 'due', monthBy = 'day', ends = 'never' } = draft;
   const isWeekly = unit === 'week' && from === 'due';
   const isMonthly = unit === 'month' && from === 'due';
 
+  // Before Save, only what is already said to be wrong is checked again, in case the change settled it. The
+  // parts changed are their own field's to check.
   function change(patch: Partial<RepeatDraft>) {
     form.setValue('repeat', { ...form.getValues('repeat'), ...patch }, { shouldDirty: true });
     if (isSubmitted) void form.trigger(['day', 'repeat']);
+    else {
+      const wrong = CHECKED_PARTS.filter((part) => errors.repeat?.[part] && !(part in patch));
+      if (wrong.length > 0) void form.trigger(wrong.map((part) => `repeat.${part}` as const));
+    }
   }
 
   function pickChoice(next: RepeatChoice) {

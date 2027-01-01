@@ -21,6 +21,10 @@ export type TaskDeleteScope = 'this' | 'all';
 interface TaskDeleteDialogProps {
   // The repeating task to delete; null closes it. The last one stays on show while it closes.
   task: Task | null;
+  // The day of the time that takes its place.
+  nextOn: string | null;
+  // Places the focus instead of the dialog, when what opened it is gone.
+  onCloseAutoFocus: (event: Event) => void;
   onClose: () => void;
   onDelete: (scope: TaskDeleteScope) => void;
   // What is being deleted right now.
@@ -28,24 +32,32 @@ interface TaskDeleteDialogProps {
 }
 
 // Which times of a repeating task to delete: this one, whose next takes its place, or all of them.
-export function TaskDeleteDialog({ task, onClose, onDelete, deleting }: TaskDeleteDialogProps) {
+export function TaskDeleteDialog({
+  task,
+  nextOn,
+  onCloseAutoFocus,
+  onClose,
+  onDelete,
+  deleting,
+}: TaskDeleteDialogProps) {
   const fmt = useFormatters();
   const t = useTranslations('tasks.delete');
-  const lastTask = useRef(task);
-  if (task) lastTask.current = task;
-  const shown = task ?? lastTask.current;
+  const last = useRef({ task, nextOn });
+  if (task) last.current = { task, nextOn };
+  const shown = last.current;
 
   return (
     <Dialog open={task !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent data-testid="task-delete-dialog">
+      <DialogContent data-testid="task-delete-dialog" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{t('repeating.title')}</DialogTitle>
         </DialogHeader>
         <DialogDescription className="wrap-anywhere">
-          {shown?.repeat?.nextOn &&
+          {shown.task &&
+            shown.nextOn &&
             t('repeating.description', {
-              task: noteFirstLine(shown.title),
-              day: fmt.date(shown.repeat.nextOn, TASK_DAY_FORMAT),
+              task: noteFirstLine(shown.task.title),
+              day: fmt.date(shown.nextOn, TASK_DAY_FORMAT),
             })}
         </DialogDescription>
         <div className="flex flex-col pt-2 gap-y-2">

@@ -35,6 +35,7 @@ import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigat
 import { useToday } from '@/lib/hooks/use-today';
 import { useFormatters } from '@/lib/i18n/formatters';
 import { noteFirstLine } from '@/lib/notes';
+import { nextDayIfSkipped } from '@/lib/task-repeat';
 import {
   groupTasksDone,
   groupTasksToDo,
@@ -112,7 +113,8 @@ export function TasksSection({
   const [deletingScope, setDeletingScope] = useState<TaskDeleteScope | null>(null);
 
   // Only a repeating task with a next time leaves something to choose.
-  const asksWhich = !!deleting?.repeat?.nextOn;
+  const nextIfDeleted = deleting && nextDayIfSkipped(deleting, today);
+  const asksWhich = nextIfDeleted !== null;
 
   const visibleTotal = total - (tasks.length - visible.length);
   const sections =
@@ -343,6 +345,7 @@ export function TasksSection({
         onOpenChange={(open) => {
           if (!open) closeDelete();
         }}
+        onCloseAutoFocus={returnFocus}
         entity={asksWhich ? null : deleting}
         title={t('delete.title')}
         description={({ title }) => t('delete.description', { task: noteFirstLine(title) })}
@@ -354,6 +357,8 @@ export function TasksSection({
       />
       <TaskDeleteDialog
         task={asksWhich ? deleting : null}
+        nextOn={nextIfDeleted}
+        onCloseAutoFocus={returnFocus}
         onClose={closeDelete}
         onDelete={(scope) => void handleDelete(scope)}
         deleting={deletingScope}

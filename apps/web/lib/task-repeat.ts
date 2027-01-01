@@ -1,4 +1,4 @@
-import type { TaskRepeat, TaskRepeatRule } from '@/lib/api/tasks';
+import type { Task, TaskRepeat, TaskRepeatRule } from '@/lib/api/tasks';
 import { TASK_REPEAT_MAX } from '@/lib/constants/api-constants';
 import type { TaskRepeatFrom, TaskRepeatMonthBy, TaskRepeatUnit } from '@/lib/constants/tasks';
 import { addDays } from '@/lib/utils/dates';
@@ -69,6 +69,20 @@ export function nextRepeatDay(
   // Past the year 9999, the last a date can hold, a day is written with a sign.
   if (day.startsWith('+')) return null;
   return rule.until !== null && day > rule.until ? null : day;
+}
+
+/*
+ * The day of the time that takes the place of a task deleted only this once, or null when none does. One
+ * counted from the day it is done is skipped, not done, so it is counted from its own day when that is
+ * still to come.
+ */
+export function nextDayIfSkipped(
+  { dueOn, doneAt, repeat }: Pick<Task, 'dueOn' | 'doneAt' | 'repeat'>,
+  today: string,
+): string | null {
+  if (!repeat || doneAt !== null) return null;
+  const from = repeat.rule.from === 'done' && dueOn !== null && dueOn > today ? dueOn : today;
+  return nextRepeatDay(repeat.rule, repeat, from);
 }
 
 // A day moved by the chosen number of units.

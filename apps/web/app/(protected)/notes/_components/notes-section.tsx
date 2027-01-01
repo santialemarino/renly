@@ -191,6 +191,7 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
       ))}
       <ConfirmDialog
         open={deleting !== null}
+        onCloseAutoFocus={returnFocus}
         onOpenChange={(open) => {
           if (!open && !isDeleting) setDeleting(null);
         }}

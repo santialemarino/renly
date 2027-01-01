@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskRow } from '@/app/(protected)/tasks/_components/task-row';
 import { TasksSection } from '@/app/(protected)/tasks/_components/tasks-section';
 import type { Task, TaskRepeat, TaskRepeatRule } from '@/lib/api/tasks';
-import { todayInTimezone } from '@/lib/utils/dates';
+import { addDays, todayInTimezone } from '@/lib/utils/dates';
 import messages from '../../translations/en.json';
 
 /*
@@ -128,14 +128,18 @@ vi.mock('@/components/confirm-dialog', () => ({
 vi.mock('@/app/(protected)/tasks/_components/task-delete-dialog', () => ({
   TaskDeleteDialog: ({
     task,
+    nextOn,
     onDelete,
   }: {
     task: Task | null;
+    nextOn: string | null;
     onDelete: (scope: 'this' | 'all') => void;
   }) =>
     task &&
     (['this', 'all'] as const).map((scope) => (
-      <button key={scope} data-testid={`delete-${scope}`} onClick={() => onDelete(scope)} />
+      <button key={scope} data-testid={`delete-${scope}`} onClick={() => onDelete(scope)}>
+        {nextOn}
+      </button>
     )),
 }));
 
@@ -394,9 +398,26 @@ describe('edit and delete', () => {
     expect(actions.deleteTask).toHaveBeenCalledWith(1, scope);
   });
 
+  it('counts one put off from its own day, not from today, when it goes by the day it is done', async () => {
+    const day = addDays(TODAY, 19);
+    const rule = { ...RULE, every: 3, weekdays: null, from: 'done' as const, times: null };
+    const nextOn = addDays(TODAY, 21);
+    const fromDone = { ...repeat(nextOn), rule, position: null };
+    const ends = { ...fromDone, rule: { ...rule, until: addDays(TODAY, 30) } };
+    render(page([task(1, day, { repeat: fromDone }), task(2, day, { repeat: ends })]));
+    await click(inRow(1, 'task-delete'));
+    expect(screen.getByTestId('delete-this')).toHaveTextContent(addDays(day, 21));
+    await click(screen.getByTestId('delete-this'));
+    // Skipped, the other one is past its end: nothing takes its place.
+    await click(inRow(2, 'task-delete'));
+    expect(screen.getByTestId('confirm')).toBeInTheDocument();
+    expect(screen.queryByTestId('delete-this')).toBeNull();
+  });
+
   it('has nothing to choose for the last time, a done one or a one-off', async () => {
     const done = { doneAt: '2026-12-20T12:00:00Z', repeat: repeat(null) };
-    render(page([task(1, TODAY, { repeat: repeat(null) }), task(2, TODAY, done), task(3, TODAY)]));
+    const last = { ...repeat(null), rule: { ...RULE, times: 3 } };
+    render(page([task(1, TODAY, { repeat: last }), task(2, TODAY, done), task(3, TODAY)]));
     for (const id of [1, 2, 3]) {
       await click(inRow(id, 'task-delete'));
       expect(screen.queryByTestId('delete-this')).toBeNull();

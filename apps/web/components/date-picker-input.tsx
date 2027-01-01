@@ -68,7 +68,8 @@ const DatePickerInput = forwardRef<HTMLButtonElement, DatePickerInputProps>(
      * boundary day stays selectable instead of being excluded by a stray time component.
      */
     const disabledDays: Matcher[] = [];
-    if (minDate) disabledDays.push({ before: parse(minDate, DATE_FORMAT_VALUE, new Date()) });
+    const firstDay = minDate ? parse(minDate, DATE_FORMAT_VALUE, new Date()) : undefined;
+    if (firstDay) disabledDays.push({ before: firstDay });
     if (maxDate) disabledDays.push({ after: parse(maxDate, DATE_FORMAT_VALUE, new Date()) });
 
     /*
@@ -113,7 +114,10 @@ const DatePickerInput = forwardRef<HTMLButtonElement, DatePickerInputProps>(
           <Calendar
             brand
             mode="single"
-            defaultMonth={isValidDate ? date : undefined}
+            // Never on a month with no day to pick before the first one allowed.
+            defaultMonth={
+              isValidDate ? date : firstDay && firstDay > new Date() ? firstDay : undefined
+            }
             selected={isValidDate ? date : undefined}
             onSelect={handleSelect}
             locale={dateFnsLocale}
