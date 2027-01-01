@@ -634,10 +634,12 @@ async def update_expense(
     # statements amber and demand a manual re-run of each.
     moved = entry.credit_card_id != old_card_id or entry.currency != old_currency or entry.date != old_date
     balance_changed = moved or entry.amount != old_amount
+    touched = []
     if old_card_id is not None and balance_changed:
-        await card_reconciliation_service.mark_stale_for_date(session, old_card_id, old_currency, old_date)
+        touched.append((old_card_id, old_currency, old_date))
     if entry.credit_card_id is not None and moved:
-        await card_reconciliation_service.mark_stale_for_date(session, entry.credit_card_id, entry.currency, entry.date)
+        touched.append((entry.credit_card_id, entry.currency, entry.date))
+    await card_reconciliation_service.mark_stale_for_buckets(session, touched)
 
     reverse_result: ReverseResult | None = None
     if reverse_target is not None:

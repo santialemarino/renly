@@ -356,10 +356,12 @@ async def update_expense(
     written = await _write_splits(session, expense, shares, funding.paid_by)
     # Both the card the charge LEFT and the one it landed on have to be re-flagged: a statement
     # reconciled over either date now covers a different set of charges.
+    touched = []
     if old_card_id is not None:
-        await card_reconciliation_service.mark_stale_for_date(session, old_card_id, old_currency, old_date)
+        touched.append((old_card_id, old_currency, old_date))
     if funding.credit_card_id is not None:
-        await card_reconciliation_service.mark_stale_for_date(session, funding.credit_card_id, currency, date)
+        touched.append((funding.credit_card_id, currency, date))
+    await card_reconciliation_service.mark_stale_for_buckets(session, touched)
     await _audit(session, group_id, user, AuditAction.updated, expense)
     await read_back(session, expense)
     await session.commit()

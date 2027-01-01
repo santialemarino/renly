@@ -483,7 +483,7 @@ class TestSchedulerHonoursTheDefault:
             AsyncMock(return_value=[_account(currency="ARS", opening_date=date(2026, 8, 1))]),
         )
 
-        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), _due([sub]), [])
+        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), _due([sub]), [], {})
 
         entries = _added_entries(session)
         assert created == 3  # June, July and August cycles
@@ -514,7 +514,7 @@ class TestSchedulerHonoursTheDefault:
             AsyncMock(return_value={7: date(2026, 7, 1)}),
         )
 
-        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), _due([sub]), [])
+        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), _due([sub]), [], {})
 
         assert created == 3
         # June and July are inside the reconciled period; only August moves the balance.
@@ -531,7 +531,7 @@ class TestSchedulerHonoursTheDefault:
         session = _scheduler_session([])
         monkeypatch.setattr(auto_expense_service.account_repository, "get_by_ids_across_users", AsyncMock(return_value=[_account(currency="ARS")]))
 
-        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), _due([sub]), [])
+        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), _due([sub]), [], {})
 
         assert created == 1
         assert [e.account_id for e in _added_entries(session)] == [7]
@@ -542,7 +542,7 @@ class TestSchedulerHonoursTheDefault:
         session = _scheduler_session([])
         monkeypatch.setattr(auto_expense_service.account_repository, "get_by_ids_across_users", AsyncMock(return_value=[_account(currency="USD")]))
 
-        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), _due([sub]), [])
+        created, _ = await auto_expense_service._generate_subscription_expenses(session, _tick(), _due([sub]), [], {})
 
         # The charge still lands — a stale default must never block a scheduled expense.
         assert created == 1
@@ -554,7 +554,7 @@ class TestSchedulerHonoursTheDefault:
         session = _scheduler_session([])
         monkeypatch.setattr(auto_expense_service.account_repository, "get_by_ids_across_users", AsyncMock(return_value=[_account(currency="ARS")]))
 
-        created, _ = await auto_expense_service._generate_installment_expenses(session, _tick(), _due([plan]), [])
+        created, _ = await auto_expense_service._generate_installment_expenses(session, _tick(), _due([plan]), [], {})
 
         assert created == 1
         assert [e.account_id for e in _added_entries(session)] == [7]

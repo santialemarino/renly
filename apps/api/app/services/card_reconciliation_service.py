@@ -6,6 +6,7 @@
 #   - mark_stale_for_date(): stale-detection hook called from expense/settlement create/update/delete.
 #   - list_recent_statements(): drives the Reconciliations sub-section UI per bucket.
 
+from collections.abc import Iterable
 from datetime import date as date_type
 from decimal import Decimal
 
@@ -362,6 +363,19 @@ async def mark_stale_for_date(
     if not ids:
         return
     await card_reconciliation_repository.mark_stale(session, ids)
+
+
+# mark_stale_for_date for a write that touches more than one bucket: an edit that moves a charge between
+# cards, or the scheduler's tick. Each bucket is flagged once, from its earliest date, in (card, currency)
+# order, so two such writes reach the statements they share in the same order and never wait on each other.
+# A transaction flags everything it touches in ONE call: a second one could reach back to a lower card.
+async def mark_stale_for_buckets(session: AsyncSession, touched: Iterable[tuple[int, str, date_type]]) -> None:
+    earliest: dict[tuple[int, str], date_type] = {}
+    for card_id, currency, date in touched:
+        bucket = (card_id, currency)
+        earliest[bucket] = min(date, earliest.get(bucket, date))
+    for card_id, currency in sorted(earliest):
+        await mark_stale_for_date(session, card_id, currency, earliest[card_id, currency])
 
 
 # --- Internal ---

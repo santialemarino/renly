@@ -277,7 +277,7 @@ class TestSchedulerCycleDedup:
         sub = self._sub()
         session = self._session([(1, date(2026, 6, 28))])
         now_utc = datetime(2026, 7, 1, 4, 0, tzinfo=UTC)
-        created, advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [])
+        created, advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [], {})
         assert created == 0
         assert advanced == 1
         added_entries = [c.args[0] for c in session.add.call_args_list if isinstance(c.args[0], ExpenseEntry)]
@@ -290,7 +290,7 @@ class TestSchedulerCycleDedup:
         sub = self._sub()
         session = self._session([])
         now_utc = datetime(2026, 7, 1, 4, 0, tzinfo=UTC)
-        created, advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [])
+        created, advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [], {})
         assert created == 1
         assert advanced == 1
         added_entries = [c.args[0] for c in session.add.call_args_list if isinstance(c.args[0], ExpenseEntry)]
@@ -305,7 +305,7 @@ class TestSchedulerCycleDedup:
         sub = self._sub()
         session = self._session([(1, date(2026, 6, 30))])
         now_utc = datetime(2026, 7, 1, 4, 0, tzinfo=UTC)
-        created, advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [])
+        created, advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [], {})
         assert created == 0
         assert advanced == 1
         assert sub.next_billing_date == date(2026, 7, 30)
@@ -349,47 +349,44 @@ class TestScheduledChargesFlagReconciledStatements:
         )
 
     @pytest.mark.asyncio
-    async def test_an_emitted_card_charge_flags_its_bucket(self, monkeypatch):
-        stale = AsyncMock()
-        monkeypatch.setattr(auto_expense_service.card_reconciliation_service, "mark_stale_for_date", stale)
+    async def test_an_emitted_card_charge_flags_its_bucket(self):
+        touched = {}
         sub = self._card_sub()
         session = self._session([])
 
         now_utc = datetime(2026, 7, 1, 4, 0, tzinfo=UTC)
-        created, _advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [])
+        created, _advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [], touched)
 
         assert created == 1
-        assert stale.await_args.args[1:] == (7, "ARS", date(2026, 6, 30))
+        assert touched == {(7, "ARS"): date(2026, 6, 30)}
 
     @pytest.mark.asyncio
-    async def test_a_deduped_cycle_flags_nothing(self, monkeypatch):
+    async def test_a_deduped_cycle_flags_nothing(self):
         # Nothing was inserted, so no balance moved.
-        stale = AsyncMock()
-        monkeypatch.setattr(auto_expense_service.card_reconciliation_service, "mark_stale_for_date", stale)
+        touched = {}
         sub = self._card_sub()
         session = self._session([(1, date(2026, 6, 28))])
 
         now_utc = datetime(2026, 7, 1, 4, 0, tzinfo=UTC)
-        created, _advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [])
+        created, _advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [], touched)
 
         assert created == 0
-        stale.assert_not_awaited()
+        assert touched == {}
 
     @pytest.mark.asyncio
-    async def test_a_cash_subscription_flags_nothing(self, monkeypatch):
+    async def test_a_cash_subscription_flags_nothing(self):
         # No card link, so no bucket to invalidate.
-        stale = AsyncMock()
-        monkeypatch.setattr(auto_expense_service.card_reconciliation_service, "mark_stale_for_date", stale)
+        touched = {}
         sub = self._card_sub()
         sub.credit_card_id = None
         sub.payment_method = "debit"
         session = self._session([])
 
         now_utc = datetime(2026, 7, 1, 4, 0, tzinfo=UTC)
-        created, _advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [])
+        created, _advanced = await _generate_subscription_expenses(session, now_utc, _due(sub, now_utc), [], touched)
 
         assert created == 1
-        stale.assert_not_awaited()
+        assert touched == {}
 
 
 # --- What the tick ANNOUNCES (PR 16) ---
