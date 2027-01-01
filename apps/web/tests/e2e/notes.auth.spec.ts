@@ -17,6 +17,7 @@ import {
   test,
 } from './helpers/axe';
 import { testMarker } from './helpers/factories';
+import { tabTo } from './helpers/focus';
 import { waitForHydration } from './helpers/hydration';
 import type { Clipping } from './helpers/overflow';
 import {
@@ -748,6 +749,36 @@ test.describe('with Your day', () => {
       await expect(problem(page)).toHaveCount(0);
       expect(await stored(marker)).toHaveLength(0);
       await submit(page).click();
+      await expect(body(page)).toHaveCount(0);
+      expect(await stored(marker)).toHaveLength(1);
+    });
+
+    test('saved from the keyboard, Save keeps the focus while it waits and when it fails', async ({
+      page,
+    }) => {
+      const marker = mark('box-focus');
+      await openBox(page);
+      let sent = 0;
+      let fail = () => {};
+      const failed = new Promise<void>((done) => (fail = done));
+      await page.route(SAVE_ENDPOINT, async (route) => {
+        sent += 1;
+        await failed;
+        await route.abort('connectionreset');
+      });
+      await body(page).fill(marker);
+      await tabTo(page, submit(page));
+      await page.keyboard.press('Enter');
+      await expect(submit(page)).toHaveAttribute('aria-disabled', 'true');
+      await expect(submit(page)).toBeFocused();
+      await page.keyboard.press('Enter');
+      fail();
+      await expect(problem(page)).toBeVisible();
+      await expect(submit(page)).toBeFocused();
+      expect(sent).toBe(1);
+
+      await page.unroute(SAVE_ENDPOINT);
+      await page.keyboard.press('Enter');
       await expect(body(page)).toHaveCount(0);
       expect(await stored(marker)).toHaveLength(1);
     });

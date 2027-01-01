@@ -23,9 +23,13 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }));
 vi.mock('@repo/ui/components', () => {
   const part = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
-    Button: (props: ComponentProps<'button'> & { brand?: boolean }) => (
+    Button: ({
+      pending,
+      ...props
+    }: ComponentProps<'button'> & { brand?: boolean; pending?: boolean }) => (
       <button
         type="button"
+        aria-disabled={pending}
         {...Object.fromEntries(Object.entries(props).filter(([name]) => name !== 'brand'))}
       />
     ),
@@ -403,6 +407,9 @@ describe('a save nobody confirmed', () => {
     expect(option('Today')).toBeChecked();
     expect(option('Note')).toBeDisabled();
     expect(field()).toHaveAttribute('readonly');
+    // Waiting, and never disabled, which would take the focus from it.
+    expect(submit()).toHaveAttribute('aria-disabled', 'true');
+    expect(submit()).toBeEnabled();
     await act(async () => answer());
     expect(option('Task')).toBeChecked();
     expect(screen.getByRole('alert')).toHaveTextContent(messages.tasks.new.error);

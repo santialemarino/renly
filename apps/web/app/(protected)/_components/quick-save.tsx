@@ -134,11 +134,6 @@ function QuickSaveForm({
     else form.clearErrors('body');
   }, [kind, form]);
 
-  // Save loses focus while it is disabled; after a failure the text has it back.
-  useEffect(() => {
-    if (problem && document.activeElement === document.body) form.setFocus('body');
-  }, [problem, form]);
-
   function hint() {
     if (!body.trim()) return '';
     if (!kept) return t('notKept');
@@ -214,7 +209,7 @@ function QuickSaveForm({
           brand
           type="submit"
           form="quick-save-form"
-          disabled={saving}
+          pending={saving}
           data-testid="quick-save-submit"
         >
           {saving ? t('cta.loading') : t('cta.label')}

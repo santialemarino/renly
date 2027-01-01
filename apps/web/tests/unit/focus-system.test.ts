@@ -172,7 +172,6 @@ describe('a button waiting on its own press keeps the focus', () => {
     /(?<![-\w])disabled=\{[^}]*\b(?:isSubmitting|saving|loading|deleting|archiving|creating|confirming|updating|busy|pending|isPending)\b/;
   // Buttons that may turn `disabled` while they wait, by file and the word they wait on.
   const ELSEWHERE: Record<string, string> = {
-    'quick-save.tsx': 'puts the focus back in the text itself',
     'quick-add-trigger.tsx': 'opens a form, which takes the focus',
   };
   const busy = buttons.filter(([, tag]) => BUSY.test(tag));
