@@ -40,6 +40,18 @@ function DialogOverlay({
   );
 }
 
+/*
+ * A dialog stays on screen while it fades out, with the focus still on the button that closed it. A second
+ * Enter in that moment would send the form again, so a closing dialog takes no press and no submit. Only its
+ * own: a dialog opened from inside it reaches here too, through React's tree.
+ */
+function ignoreWhileClosing(event: React.SyntheticEvent<HTMLDivElement>) {
+  const content = event.currentTarget;
+  if (content.dataset.state !== 'closed' || !content.contains(event.target as Node)) return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 function DialogContent({
   className,
   children,
@@ -86,6 +98,8 @@ function DialogContent({
           }
           props.onInteractOutside?.(e);
         }}
+        onClickCapture={ignoreWhileClosing}
+        onSubmitCapture={ignoreWhileClosing}
         ref={returnFocus.ref}
         onCloseAutoFocus={returnFocus.onCloseAutoFocus}
       >

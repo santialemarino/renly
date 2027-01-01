@@ -152,6 +152,30 @@ describe('the focus line is solid and thin', () => {
 });
 
 /*
+ * The browser takes the focus away from a button that turns `disabled`, so a Save disabled while its form
+ * submits leaves the keyboard nowhere when the save is refused. It says `pending` instead (the shared
+ * Button), and `disabled` stays for what can't be pressed yet.
+ */
+describe('a button waiting on its own form keeps the focus', () => {
+  const buttons = APP.filter(([path]) => path.endsWith('.tsx')).flatMap(([path, source]) =>
+    openingTags(source, /<Button\b/g).map((tag) => [path, tag] as const),
+  );
+
+  it('finds the buttons', () => {
+    expect(
+      buttons.filter(([, tag]) => /\bpending=\{[^}]*isSubmitting/.test(tag)).length,
+    ).toBeGreaterThanOrEqual(35);
+  });
+
+  it('never disables one while its form submits', () => {
+    const offenders = buttons
+      .filter(([, tag]) => /\bdisabled=\{[^}]*\bisSubmitting\b/.test(tag))
+      .map(([path, tag]) => `${path}: ${tag}`);
+    expect(offenders).toEqual([]);
+  });
+});
+
+/*
  * An element that drops the browser's outline says what replaces it. The population is every opening
  * tag in the app that carries `outline-none` (or its `focus-visible:` form); it passes when the same tag
  * draws a mark on focus, or when only script can focus it (`tabIndex={-1}`).

@@ -476,6 +476,7 @@ export function ExpenseFormDialog({
     return card.name;
   }
 
+  // Always called through `form.handleSubmit`, the confirmations included: that is what marks the save as running.
   async function doSubmit(values: ExpenseFormValues) {
     try {
       const result = isEdit ? await updateExpense(expense.id, values) : await createExpense(values);
@@ -954,7 +955,7 @@ export function ExpenseFormDialog({
               brand
               type="submit"
               form="expense-form"
-              disabled={form.formState.isSubmitting}
+              pending={form.formState.isSubmitting}
               data-testid="expense-form-submit"
             >
               {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
@@ -990,8 +991,10 @@ export function ExpenseFormDialog({
             </Button>
             <Button
               brand
-              onClick={() => novelCurrencyPending && doSubmit(novelCurrencyPending)}
-              disabled={form.formState.isSubmitting}
+              onClick={form.handleSubmit(
+                async () => novelCurrencyPending && doSubmit(novelCurrencyPending),
+              )}
+              pending={form.formState.isSubmitting}
             >
               {t('form.novelCurrency.confirm')}
             </Button>
@@ -1019,8 +1022,10 @@ export function ExpenseFormDialog({
             </Button>
             <Button
               brand
-              onClick={() => autoChargeMatch && doSubmit(autoChargeMatch.values)}
-              disabled={form.formState.isSubmitting}
+              onClick={form.handleSubmit(
+                async () => autoChargeMatch && doSubmit(autoChargeMatch.values),
+              )}
+              pending={form.formState.isSubmitting}
             >
               {t('form.autoChargeMatch.confirm')}
             </Button>
@@ -1061,8 +1066,10 @@ export function ExpenseFormDialog({
             </Button>
             <Button
               brand
-              onClick={() => cycleAdvancePending && doSubmit(cycleAdvancePending.values)}
-              disabled={form.formState.isSubmitting}
+              onClick={form.handleSubmit(
+                async () => cycleAdvancePending && doSubmit(cycleAdvancePending.values),
+              )}
+              pending={form.formState.isSubmitting}
             >
               {t('form.cycleAdvance.confirm')}
             </Button>

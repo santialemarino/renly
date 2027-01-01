@@ -179,7 +179,7 @@ export function GroupInviteDialog({
                 brand
                 type="submit"
                 form="group-invite-form"
-                disabled={form.formState.isSubmitting}
+                pending={form.formState.isSubmitting}
               >
                 {form.formState.isSubmitting ? t('invite.cta.loading') : t('invite.cta.label')}
               </Button>

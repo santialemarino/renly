@@ -489,8 +489,9 @@ export function SettlementFormDialog({
               </Button>
               <Button
                 brand
-                onClick={onConfirmPlan}
-                disabled={form.formState.isSubmitting || planPending}
+                onClick={form.handleSubmit(onConfirmPlan)}
+                pending={form.formState.isSubmitting}
+                disabled={planPending}
               >
                 {form.formState.isSubmitting ? t('form.cta.loading') : t('settlements.plan.cta')}
               </Button>
@@ -504,7 +505,7 @@ export function SettlementFormDialog({
                 brand
                 type="submit"
                 form="settlement-form"
-                disabled={form.formState.isSubmitting}
+                pending={form.formState.isSubmitting}
               >
                 {form.formState.isSubmitting ? t('form.cta.loading') : t('settlements.form.cta')}
               </Button>

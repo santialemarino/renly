@@ -190,7 +190,7 @@ export function AdminInvites({ initialInvites, total, page, pageSize }: AdminInv
                     type="submit"
                     size="lg"
                     data-testid="admin-invite-submit"
-                    disabled={form.formState.isSubmitting}
+                    pending={form.formState.isSubmitting}
                   >
                     {form.formState.isSubmitting ? t('invite.sending') : t('invite.button')}
                   </Button>

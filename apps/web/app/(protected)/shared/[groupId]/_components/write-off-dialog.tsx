@@ -225,7 +225,7 @@ export function WriteOffDialog({
             type="submit"
             form="write-off-form"
             variant="destructive"
-            disabled={form.formState.isSubmitting}
+            pending={form.formState.isSubmitting}
           >
             {form.formState.isSubmitting ? t('form.cta.loading') : t('settlements.writeOff.cta')}
           </Button>

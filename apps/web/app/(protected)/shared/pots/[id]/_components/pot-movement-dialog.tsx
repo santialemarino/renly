@@ -404,7 +404,7 @@ export function PotMovementDialog({
             brand
             type="submit"
             form="pot-movement-form"
-            disabled={form.formState.isSubmitting}
+            pending={form.formState.isSubmitting}
           >
             {form.formState.isSubmitting ? t('form.cta.loading') : t('pots.movement.cta')}
           </Button>

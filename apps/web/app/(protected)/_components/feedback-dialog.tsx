@@ -127,7 +127,7 @@ export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('cancel')}
           </Button>
-          <Button brand type="submit" form="feedback-form" disabled={form.formState.isSubmitting}>
+          <Button brand type="submit" form="feedback-form" pending={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? t('submitting') : t('submit')}
           </Button>
         </DialogFooter>

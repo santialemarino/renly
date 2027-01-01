@@ -92,7 +92,7 @@ export function WizardShell({
             <span />
           )}
           {primary && (
-            <Button brand onClick={primary.onClick} disabled={pending || primary.disabled}>
+            <Button brand onClick={primary.onClick} pending={pending} disabled={primary.disabled}>
               {pending ? primary.loadingLabel : primary.label}
             </Button>
           )}

@@ -159,7 +159,8 @@ export function ChangeNameSection({ currentName, groupsUsingName }: ChangeNameSe
             brand
             type="submit"
             className="self-start"
-            disabled={form.formState.isSubmitting || !form.formState.isDirty}
+            pending={form.formState.isSubmitting}
+            disabled={!form.formState.isDirty}
             data-testid="account-name-submit"
           >
             {form.formState.isSubmitting ? t('name.cta.loading') : t('name.cta.label')}

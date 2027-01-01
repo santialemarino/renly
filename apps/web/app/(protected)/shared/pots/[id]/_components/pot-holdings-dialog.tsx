@@ -172,7 +172,7 @@ export function PotHoldingsDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('form.cancel')}
           </Button>
-          <Button brand onClick={onSubmit} disabled={pending || nothingSelected}>
+          <Button brand onClick={onSubmit} pending={pending} disabled={nothingSelected}>
             {pending
               ? t('form.cta.loading')
               : t(into ? 'pots.holdings.addCta' : 'pots.holdings.removeCta')}

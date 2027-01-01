@@ -43,17 +43,50 @@ const buttonVariants = cva(
   },
 );
 
+/*
+ * What `pending` lays over a button's own handlers. Only ever for a button given `pending`, as a link button
+ * in a server component can carry no handlers.
+ */
+function pendingProps(
+  pending: boolean,
+  { onKeyDown }: React.ComponentProps<'button'>,
+): React.ComponentProps<'button'> {
+  return {
+    // A held Enter presses again and again, so it would send each refused save straight back.
+    onKeyDown: (event) => {
+      if (event.key === 'Enter' && event.repeat) event.preventDefault();
+      onKeyDown?.(event);
+    },
+    // The press goes nowhere, as on a disabled button: Enter in a field presses its form's button too.
+    ...(pending && {
+      'aria-disabled': true,
+      onClick: (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      },
+    }),
+  };
+}
+
+/*
+ * `pending` is for a button waiting on its own press (Save while the form submits). It looks and answers
+ * like `disabled`, and a press, Enter on it or Enter in a field of its form submits nothing, but it keeps
+ * the keyboard focus, which the browser takes away from a disabled button: a refused save leaves the person
+ * on Save, ready to try again. Use `disabled` for a button that can't be pressed yet.
+ */
 function Button({
   className,
   variant = 'default',
   size = 'default',
   asChild = false,
   brand = false,
+  pending,
   ...props
 }: React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
     brand?: boolean;
+    pending?: boolean;
   }) {
   const Comp = asChild ? Slot.Root : 'button';
 
@@ -69,9 +102,12 @@ function Button({
           // default's [a]:hover:bg-primary/80 — otherwise that anchor-scoped greyish hover wins on
           // <Button asChild brand> link-buttons and they hover grey instead of the brand's hover.
           'bg-brand text-brand-foreground hover:bg-brand-hover [a]:hover:bg-brand-hover hover:text-brand-foreground focus-visible:ring-brand/50 focus-visible:border-brand/40 border-transparent',
+        // The same two as the base's `disabled:`.
+        pending && 'pointer-events-none opacity-50',
         className,
       )}
       {...props}
+      {...(pending !== undefined && pendingProps(pending, props))}
     />
   );
 }

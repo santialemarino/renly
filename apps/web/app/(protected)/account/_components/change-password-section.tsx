@@ -143,7 +143,7 @@ export function ChangePasswordSection() {
             )}
           />
 
-          <Button brand type="submit" className="self-start" disabled={form.formState.isSubmitting}>
+          <Button brand type="submit" className="self-start" pending={form.formState.isSubmitting}>
             {form.formState.isSubmitting ? t('password.cta.loading') : t('password.cta.label')}
           </Button>
         </form>

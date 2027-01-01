@@ -366,7 +366,7 @@ export function PaymentObligationFormDialog({
             brand
             type="submit"
             form="payment-obligation-form"
-            disabled={form.formState.isSubmitting}
+            pending={form.formState.isSubmitting}
           >
             {form.formState.isSubmitting ? t('form.cta.loading') : t('form.cta.label')}
           </Button>

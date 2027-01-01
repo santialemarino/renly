@@ -207,7 +207,7 @@ export function ReconciliationFormDialog({
             brand
             type="submit"
             form="reconciliation-form"
-            disabled={form.formState.isSubmitting}
+            pending={form.formState.isSubmitting}
           >
             {form.formState.isSubmitting
               ? t('form.saveLoading')

@@ -239,7 +239,7 @@ export function PotReagreementDialog({
             brand
             type="submit"
             form="pot-reagreement-form"
-            disabled={form.formState.isSubmitting}
+            pending={form.formState.isSubmitting}
           >
             {form.formState.isSubmitting ? t('form.cta.loading') : t('pots.reagreement.cta')}
           </Button>
