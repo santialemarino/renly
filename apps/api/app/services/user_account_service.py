@@ -194,6 +194,9 @@ async def delete_account(admin_session: AsyncSession, user: User, password: str,
     admin_session.expire_all()
     for group_id in surviving_group_ids:
         try:
+            # Held first, as by every other act on a proposal: one being withdrawn right now is waited for and
+            # then no longer there to apply, and so is the group itself.
+            await group_repository.lock(admin_session, group_id)
             applied = await group_money_service.settle_dollar_rate_proposal(admin_session, group_id, None)
             await admin_session.commit()
             if applied is not None:

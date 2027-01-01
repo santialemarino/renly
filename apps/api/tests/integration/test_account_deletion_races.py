@@ -48,9 +48,6 @@ pytestmark = [
 _NAMES = ("leaver", "other", "joiner")
 _DAY = date(2026, 11, 1)
 _TOKEN = "deletion-race-token"
-# Long enough for a statement that is not blocked to have finished, and short of the second Postgres waits
-# before it looks for a deadlock.
-_SETTLE = 0.4
 
 
 def _email(name: str) -> str:
@@ -87,6 +84,32 @@ class _World:
         async with (self.admin if privileged else self.app)() as s:
             set_session_user(s, self.ids[name])
             await call(s, self.ids, self.user(name))
+
+    # The other member proposed a dollar rate for the group, and only the leaver has still to agree.
+    async def propose_a_rate(self) -> None:
+        await self.run(
+            "UPDATE group_money_settings SET dollar_rate_proposal = 'blue', dollar_rate_proposed_by = :m, "
+            "dollar_rate_agreed_by = ARRAY[:m]::bigint[] WHERE group_id = :g",
+            m=self.ids["other_seat"],
+            g=self.ids["group"],
+        )
+
+    async def dollar_rate(self) -> tuple[str, str | None]:
+        async with self.admin() as s:
+            row = await s.execute(
+                text("SELECT dollar_rate::text, dollar_rate_proposal::text FROM group_money_settings WHERE group_id = :g"), {"g": self.ids["group"]}
+            )
+            return tuple(row.one())
+
+    # Whether `task` is waiting for a lock somebody else holds, looked at until it is or has finished.
+    async def waits(self, task: asyncio.Task) -> bool:
+        async with asyncio.timeout(10), self.admin() as s:
+            blocked = text("SELECT count(*) FROM pg_locks JOIN pg_stat_activity USING (pid) WHERE datname = current_database() AND NOT granted")
+            while not task.done():
+                if (await s.execute(blocked)).scalar_one():
+                    return True
+                await asyncio.sleep(0.01)
+        return False
 
     # What the leaver had and was alone in: the account, a group nobody else can see, a holding in its pot
     # and the invite that let them in. All there, or all gone.
@@ -253,7 +276,7 @@ _PRIVILEGED = {"propose a pot's rate", "join", "join the group left alone"}
 
 # Runs `write` up to `owner.name`, starts `deletion`, shows that it waits, and lets both finish. Returns what
 # each answered, an exception included.
-async def _race(monkeypatch, write, deletion, *, owner=shared_audit_service, name: str = "record") -> tuple[object, object]:
+async def _race(world, monkeypatch, write, deletion, *, owner=shared_audit_service, name: str = "record") -> tuple[object, object]:
     reached, go_on = asyncio.Event(), asyncio.Event()
     real = getattr(owner, name)
 
@@ -271,8 +294,7 @@ async def _race(monkeypatch, write, deletion, *, owner=shared_audit_service, nam
     await asyncio.wait({writing, stopped}, timeout=10, return_when=asyncio.FIRST_COMPLETED)
     assert stopped.done(), f"the write never reached its gate: {writing}"
     deleting = asyncio.create_task(deletion)
-    await asyncio.sleep(_SETTLE)
-    waited = not deleting.done()
+    waited = await world.waits(deleting)
     go_on.set()
     results = await asyncio.wait_for(asyncio.gather(writing, deleting, return_exceptions=True), timeout=12)
     assert waited, "the deletion did not wait for the write"
@@ -282,15 +304,17 @@ async def _race(monkeypatch, write, deletion, *, owner=shared_audit_service, nam
 class TestAnAccountDeletedWhileItWritesInAnotherTab:
     @pytest.mark.parametrize("write", list(_WRITES)[:7])
     async def test_the_deletion_finishes_whole(self, world, monkeypatch, write):
-        written, deleted = await _race(monkeypatch, world.write("leaver", _WRITES[write]), world.delete_account("leaver"))
+        written, deleted = await _race(world, monkeypatch, world.write("leaver", _WRITES[write]), world.delete_account("leaver"))
 
-        assert (written, deleted) == (None, None)
+        assert deleted is None, deleted
+        # Postgres ends whichever side it looks at first, so the write may be the one that fails.
+        assert written is None or "deadlock" in str(written), written
         assert await world.leavers_belongings() == _GONE
 
     # Something put into the pot of a group that is about to go, which nothing can be left in.
     async def test_a_holding_moved_into_the_pot_that_goes(self, world, monkeypatch):
         move = world.write("leaver", lambda s, d, u: pot_service.move_holdings(s, d["alone_pot"], u, account_ids=[d["private"]]))
-        outcomes = await _race(monkeypatch, move, world.delete_account("leaver"))
+        outcomes = await _race(world, monkeypatch, move, world.delete_account("leaver"))
 
         assert outcomes[1] is None, outcomes
         assert await world.leavers_belongings() == _GONE
@@ -313,7 +337,7 @@ class TestAnAccountDeletedBesideAnotherAccount:
         await world.run("UPDATE group_members SET is_active = false WHERE id = :i", i=world.ids["leaver_seat"])
         await world.run("UPDATE accounts SET user_id = NULL, pot_id = :p WHERE id = :i", p=world.ids["pot"], i=world.ids["private"])
         outcomes = await _race(
-            monkeypatch, world.delete_account("other"), world.delete_account("leaver"), owner=pot_service, name="absorb_group_pots"
+            world, monkeypatch, world.delete_account("other"), world.delete_account("leaver"), owner=pot_service, name="absorb_group_pots"
         )
 
         assert outcomes == (None, None)
@@ -323,7 +347,7 @@ class TestAnAccountDeletedBesideAnotherAccount:
 
     async def test_somebody_joining_the_group_left_alone_keeps_it(self, world, monkeypatch):
         outcomes = await _race(
-            monkeypatch, world.write("joiner", _WRITES["join the group left alone"], privileged=True), world.delete_account("leaver")
+            world, monkeypatch, world.write("joiner", _WRITES["join the group left alone"], privileged=True), world.delete_account("leaver")
         )
 
         assert outcomes == (None, None)
@@ -334,15 +358,52 @@ class TestAnAccountDeletedBesideAnotherAccount:
 
     # The seat that lost its account no longer counts, so nobody is left to wait for.
     async def test_a_pending_dollar_rate_that_waited_only_for_the_leaver_applies(self, world):
-        await world.run(
-            "UPDATE group_money_settings SET dollar_rate_proposal = 'blue', dollar_rate_proposed_by = :m, "
-            "dollar_rate_agreed_by = ARRAY[:m]::bigint[] WHERE group_id = :g",
-            m=world.ids["other_seat"],
-            g=world.ids["group"],
-        )
+        await world.propose_a_rate()
         await world.delete_account("leaver")
 
-        assert await world.scalar("SELECT dollar_rate::text FROM group_money_settings WHERE group_id = :g", g=world.ids["group"]) == "blue"
+        assert await world.dollar_rate() == ("blue", None)
+
+    async def test_the_group_deleted_while_the_rate_applies(self, world, monkeypatch):
+        await world.propose_a_rate()
+        outcomes = await _race(world, monkeypatch, world.delete_account("leaver"), world.delete_group("other"))
+
+        assert outcomes == (None, None)
+        assert await world.scalar("SELECT count(*) FROM groups WHERE id = :i", i=world.ids["group"]) == 0
+
+    # The account is gone and its rate about to apply when the member who proposed it takes it back.
+    async def test_a_rate_withdrawn_at_that_moment_does_not_apply(self, world, monkeypatch):
+        await world.propose_a_rate()
+        record, holding, go_on = shared_audit_service.record, asyncio.Event(), asyncio.Event()
+        withdrawing: list[asyncio.Task] = []
+
+        async def stopped_once(session, *args, **kwargs):
+            if not holding.is_set():
+                await session.flush()
+                holding.set()
+                await go_on.wait()
+            return await record(session, *args, **kwargs)
+
+        monkeypatch.setattr(shared_audit_service, "record", stopped_once)
+        async with world.admin() as s:
+            commit = s.commit
+
+            async def commit_then_withdraw() -> None:
+                await commit()
+                if not withdrawing:
+                    call = world.write("other", lambda s, d, u: group_money_service.withdraw_dollar_rate(s, d["group"], u))
+                    withdrawing.append(asyncio.create_task(call))
+                    await asyncio.wait_for(holding.wait(), timeout=10)
+
+            s.commit = commit_then_withdraw
+            deleting = asyncio.create_task(user_account_service.delete_account(s, world.user("leaver"), "password", _email("leaver")))
+            await asyncio.wait_for(holding.wait(), timeout=10)
+            waited = await world.waits(deleting)
+            go_on.set()
+            outcomes = await asyncio.wait_for(asyncio.gather(deleting, *withdrawing, return_exceptions=True), timeout=12)
+
+        assert waited, "the deletion did not wait for the withdrawal"
+        assert outcomes == [None, None]
+        assert await world.dollar_rate() == ("mep", None)
 
 
 class TestAGroupDeletedWhileSomethingInItIsEdited:
@@ -355,7 +416,7 @@ class TestAGroupDeletedWhileSomethingInItIsEdited:
         else:
             call = _WRITES[write]
         name = "joiner" if write == "join" else "leaver"
-        outcomes = await _race(monkeypatch, world.write(name, call, privileged=write in _PRIVILEGED), world.delete_group("other"))
+        outcomes = await _race(world, monkeypatch, world.write(name, call, privileged=write in _PRIVILEGED), world.delete_group("other"))
 
         assert outcomes == (None, None)
         assert await world.scalar("SELECT count(*) FROM groups WHERE id = :i", i=world.ids["group"]) == 0
