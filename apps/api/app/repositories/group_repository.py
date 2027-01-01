@@ -89,6 +89,11 @@ async def delete(session: AsyncSession, group: Group) -> None:
 # (user_repository.lock), and no group lock, because it writes no group's row and a seat's name decides
 # nothing from a balance.
 #
+# Two orders this does not cover, each ending in one rolled-back request. Two accounts deleted at once,
+# when one created a group it has since left and the other is still in it: the row policies hide that
+# group from the first, so it cannot be locked up front. And a group's deletion against an edit of one
+# of its seats or pots, which holds that row and reaches for the group at its audit insert.
+#
 # Takes a row lock on the group for the rest of the transaction, so two writers cannot derive the same
 # balances and both act on them.
 #
@@ -109,8 +114,8 @@ async def lock(session: AsyncSession, group_id: int) -> None:
     await session.execute(select(Group.id).where(Group.id == group_id).with_for_update(key_share=True))
 
 
-# The same lock on several groups, in id order so two callers cannot deadlock against each other. For
-# account deletion, the one path that needs more than one group.
+# The same lock on several groups, in id order so two callers take the ones they share in the same order.
+# For account deletion, the one path that needs more than one group.
 async def lock_many(session: AsyncSession, group_ids: list[int]) -> None:
     if not group_ids:
         return
