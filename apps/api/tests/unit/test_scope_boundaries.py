@@ -337,6 +337,8 @@ class TestAccountDeletionAcrossTheBoundary:
         settle_rate = AsyncMock(side_effect=lambda *a, **k: calls.append("settle-rate"))
         lock_seats = AsyncMock(side_effect=lambda *a, **k: calls.append("lock-seats"))
         monkeypatch.setattr(svc.group_repository, "lock_members", lock_seats)
+        lock_groups = AsyncMock(side_effect=lambda *a, **k: calls.append("lock-groups"))
+        monkeypatch.setattr(svc.group_repository, "lock_many", lock_groups)
         monkeypatch.setattr(svc.group_money_service, "settle_dollar_rate_proposal", settle_rate)
 
         user = User(id=1, name="S", email="u@test", password_hash="x", session_epoch=0)
@@ -348,7 +350,8 @@ class TestAccountDeletionAcrossTheBoundary:
         # held the orphaned one would otherwise deadlock against it; and no ledger write can hand a seat
         # units between the checks and the moment it loses its account.
         assert lock_seats.await_args.args == (session, [1, 2])
-        assert calls.index("lock-seats") < calls.index("absorb") < calls.index("units-guard"), calls
+        assert lock_groups.await_args.args == (session, [10, 11])
+        assert calls.index("lock-groups") < calls.index("lock-seats") < calls.index("absorb") < calls.index("units-guard"), calls
         # And the refusal names the person's groups rather than "this member".
         assert units_guard.await_args.kwargs == {"for_account": True}
 

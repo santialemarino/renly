@@ -243,9 +243,11 @@ async def update_group(
         entity_id=group.id,
         payload={"group": group.name},
     )
-    await session.commit()
+    # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
     await session.refresh(group)
-    return await get_group(session, group.id, user)
+    response = await get_group(session, group.id, user)
+    await session.commit()
+    return response
 
 
 # Deletes a group with every seat and invite in it (FK CASCADE). Admin only.
@@ -282,8 +284,11 @@ async def add_member(
         entity_id=member.id,
         payload={"member": member.display_name},
     )
+    # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
+    await session.refresh(member)
+    response = await get_group(session, group.id, user)
     await session.commit()
-    return await get_group(session, group.id, user)
+    return response
 
 
 # Renames a seat, changes its role, or reactivates a former member. Only provided fields are updated.
@@ -323,10 +328,12 @@ async def update_member(
         entity_id=member.id,
         payload={"member": member.display_name},
     )
-    await session.commit()
-    # expire_on_commit is False, so the trigger-set updated_at is stale in memory until refreshed.
+    # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
+    # The refresh brings in the `updated_at` the trigger set, which memory does not have.
     await session.refresh(member)
-    return await get_group(session, group.id, user)
+    response = await get_group(session, group.id, user)
+    await session.commit()
+    return response
 
 
 # Removes a member: deactivates the seat and drops any invite outstanding for it. The seat itself stays,
