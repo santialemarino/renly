@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 
 interface LeavingRowsOptions<Row> {
@@ -22,8 +22,12 @@ interface LeavingRowsOptions<Row> {
  *   rows dealt with in a row don't get in each other's way. The caller runs it after every write, its
  *   message shown.
  *
- * A write that throws counts as 'failed'. Focus inside a row that leaves goes to the row beside it, or to
- * the section (which needs `sectionRef` and a tabindex of -1) after the last one.
+ * A write that throws counts as 'failed'.
+ *
+ * Focus inside a row that leaves goes to the row beside it, or to the section (which needs `sectionRef` and
+ * a tabindex of -1) after the last one. The same when a fresh list no longer holds the row. If a dialog
+ * opened from that row has the focus, it is placed when the dialog closes, through `returnFocus`, which the
+ * caller gives the dialog as its `onCloseAutoFocus`.
  */
 export function useLeavingRows<Row extends { id: number }>({
   rows,
@@ -55,9 +59,82 @@ export function useLeavingRows<Row extends { id: number }>({
     onScreen.current = new Set(visible.map(({ id }) => id));
   });
 
+  const elementOf = (id: number) => sectionRef.current?.querySelector<HTMLElement>(rowSelector(id));
+
+  // The row the reader is on, or opened a dialog from, and whether a fresh list took it away since.
+  const focusedRow = useRef<{ id: number; element: HTMLElement } | null>(null);
+  const lostRow = useRef<{ id: number; order: number[] } | null>(null);
+  const order = useRef<number[]>([]);
+
+  const noteFocus = useRef<(target: Element) => void>(() => {});
+  useLayoutEffect(() => {
+    noteFocus.current = (target) => {
+      if (target.closest('[role="dialog"]')) return;
+      lostRow.current = null;
+      focusedRow.current = null;
+      if (!sectionRef.current?.contains(target)) return;
+      visible.some(({ id }) => {
+        const element = elementOf(id);
+        if (!element?.contains(target)) return false;
+        focusedRow.current = { id, element };
+        return true;
+      });
+    };
+  });
+  useEffect(() => {
+    const handleFocusIn = ({ target }: FocusEvent) => {
+      if (target instanceof Element) noteFocus.current(target);
+    };
+    // Focus that leaves for nowhere, as with a click on the page, is no longer on the row. A row taken off
+    // the page loses it the same way, and that one still counts.
+    const handleFocusOut = ({ target, relatedTarget }: FocusEvent) => {
+      if (relatedTarget) return;
+      queueMicrotask(() => {
+        const row = focusedRow.current?.element;
+        if (row?.isConnected && target instanceof Node && row.contains(target) && !hasFocus()) {
+          focusedRow.current = null;
+        }
+      });
+    };
+    document.addEventListener('focusin', handleFocusIn);
+    document.addEventListener('focusout', handleFocusOut);
+    return () => {
+      document.removeEventListener('focusin', handleFocusIn);
+      document.removeEventListener('focusout', handleFocusOut);
+    };
+  }, []);
+
+  // After the caller's own layout effects, which may be what `rowSelector` goes by.
+  useEffect(() => {
+    const before = order.current;
+    order.current = visible.map(({ id }) => id);
+    const row = focusedRow.current;
+    if (!row || !before.includes(row.id) || order.current.includes(row.id)) return;
+    focusedRow.current = null;
+    lostRow.current = { id: row.id, order: before };
+    // Still on screen while it closes up, or already gone. Anywhere else, the focus is in a dialog.
+    if (!hasFocus() || row.element.contains(document.activeElement)) placeLostFocus();
+  });
+
+  // Focuses the first row after the lost one that is still there, or the closest before it.
+  function placeLostFocus() {
+    const lost = lostRow.current;
+    if (!lost) return;
+    lostRow.current = null;
+    const index = lost.order.indexOf(lost.id);
+    const candidates = [...lost.order.slice(index + 1), ...lost.order.slice(0, index).reverse()];
+    const beside = candidates.find((id) => order.current.includes(id)) ?? order.current[0];
+    const target = beside === undefined ? sectionRef.current : elementOf(beside);
+    target?.focus({ preventScroll: true });
+  }
+
+  function returnFocus(event: Event) {
+    if (!lostRow.current || hasFocus()) return;
+    event.preventDefault();
+    placeLostFocus();
+  }
+
   function moveFocusFrom(id: number) {
-    const elementOf = (rowId: number) =>
-      sectionRef.current?.querySelector<HTMLElement>(rowSelector(rowId));
     const active = document.activeElement;
     if (active && active !== document.body && !elementOf(id)?.contains(active)) return;
     const index = visible.findIndex((row) => row.id === id);
@@ -103,5 +180,9 @@ export function useLeavingRows<Row extends { id: number }>({
     startTransition(() => router.refresh());
   }
 
-  return { sectionRef, visible, leave, takeOff, write, refresh };
+  return { sectionRef, visible, leave, takeOff, write, refresh, returnFocus };
+}
+
+function hasFocus(): boolean {
+  return document.activeElement !== null && document.activeElement !== document.body;
 }

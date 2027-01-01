@@ -41,7 +41,7 @@ interface ListProps {
 }
 
 function List({ rows, tab = 'open' }: ListProps) {
-  const { sectionRef, visible, leave, takeOff, write, refresh } = useLeavingRows({
+  const { sectionRef, visible, leave, takeOff, write, refresh, returnFocus } = useLeavingRows({
     rows,
     tab,
     rowSelector: (id) => `[data-row="${id}"]`,
@@ -50,6 +50,10 @@ function List({ rows, tab = 'open' }: ListProps) {
   return (
     <>
       <button>outside</button>
+      <div role="dialog">
+        <button>in a dialog</button>
+        <button onClick={(event) => returnFocus(event.nativeEvent)}>dialog closed</button>
+      </div>
       <section ref={sectionRef} tabIndex={-1} data-testid="section">
         {visible.map(({ id }) => (
           <div key={id} data-row={id} data-testid="row" tabIndex={-1}>
@@ -184,6 +188,68 @@ describe('useLeavingRows', () => {
       expect(shown()).toEqual([2]);
       expect(row(2)).toHaveFocus();
       expect(writes).toEqual([]);
+    });
+  });
+
+  describe('focus in a row that a fresh list no longer holds', () => {
+    const focus = (name: string) => act(() => screen.getByText(name).focus());
+    const blur = () => act(async () => (document.activeElement as HTMLElement).blur());
+
+    it.each([
+      ['the next row', 2, rowsOf(1, 3, 4), 3],
+      ['the next one still there', 2, rowsOf(1, 4), 4],
+      ['the previous row after the last one', 4, rowsOf(1, 2), 2],
+      ['the first one when none of the others stayed', 2, rowsOf(8, 9), 8],
+    ])('goes to %s', (_, from, rows, to) => {
+      const { rerender } = render(<List rows={rowsOf(1, 2, 3, 4)} />);
+      focus(`change ${from}`);
+      rerender(<List rows={rows} />);
+      expect(row(to)).toHaveFocus();
+    });
+
+    it('goes to the section when the list is empty', () => {
+      const { rerender } = render(<List rows={rowsOf(1)} />);
+      focus('change 1');
+      rerender(<List rows={[]} />);
+      expect(screen.getByTestId('section')).toHaveFocus();
+    });
+
+    it('stays where it is in a row the list still holds, or outside', () => {
+      const { rerender } = render(<List rows={rowsOf(1, 2, 3)} />);
+      focus('change 2');
+      rerender(<List rows={rowsOf(2, 3)} />);
+      expect(screen.getByText('change 2')).toHaveFocus();
+      focus('outside');
+      rerender(<List rows={rowsOf(3)} />);
+      expect(screen.getByText('outside')).toHaveFocus();
+    });
+
+    it('is not brought back to the list once the reader let go of the row', async () => {
+      const { rerender } = render(<List rows={rowsOf(1, 2)} />);
+      focus('change 1');
+      await blur();
+      rerender(<List rows={rowsOf(2)} />);
+      expect(document.body).toHaveFocus();
+    });
+
+    it('waits for the dialog opened from that row to close', async () => {
+      const { rerender } = render(<List rows={rowsOf(1, 2, 3)} />);
+      focus('change 2');
+      focus('in a dialog');
+      rerender(<List rows={rowsOf(1, 3)} />);
+      expect(screen.getByText('in a dialog')).toHaveFocus();
+      await blur();
+      press('dialog closed');
+      expect(row(3)).toHaveFocus();
+    });
+
+    it('leaves the dialog to give the focus back itself when the row is still there', async () => {
+      render(<List rows={rowsOf(1, 2)} />);
+      focus('change 2');
+      focus('in a dialog');
+      await blur();
+      expect(fireEvent.click(screen.getByText('dialog closed'))).toBe(true);
+      expect(document.body).toHaveFocus();
     });
   });
 
