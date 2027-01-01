@@ -33,7 +33,7 @@ export function RepeatSummary({ draft, day, today, current }: RepeatSummaryProps
           >
             <Repeat aria-hidden className="size-4 shrink-0 mt-0.5" />
             <span>
-              <span className="text-foreground">{words.rule(rule, place.anchorOn)}.</span>{' '}
+              <span className="text-foreground">{words.ruleWithTimes(rule, place.anchorOn)}.</span>{' '}
               {words.next(rule, nextRepeatDay(rule, place, today))}.
             </span>
           </p>

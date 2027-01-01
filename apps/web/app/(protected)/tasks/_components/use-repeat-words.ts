@@ -23,7 +23,10 @@ export function useRepeatWords() {
   }
 
   // "Every 2 weeks on Monday and Thursday". `anchor` is the day the pattern is counted from.
-  function rule({ every, unit, weekdays, monthBy, from }: TaskRepeatRule, anchor: string): string {
+  function pattern(
+    { every, unit, weekdays, monthBy, from }: TaskRepeatRule,
+    anchor: string,
+  ): string {
     if (from === 'done') return t(`done.${unit}`, { every });
     if (unit === 'day') return t('day', { every });
     if (unit === 'week') {
@@ -38,11 +41,23 @@ export function useRepeatWords() {
       : t('monthByDay', { every, day: date });
   }
 
+  // "Every week on Friday, until Jan 29, 2027".
+  function rule(chosen: TaskRepeatRule, anchor: string): string {
+    const words = pattern(chosen, anchor);
+    return chosen.until === null ? words : t('until', { rule: words, day: fmt.date(chosen.until) });
+  }
+
+  // The same, and ", 12 times" where the task's place among them is not shown beside it.
+  function ruleWithTimes(chosen: TaskRepeatRule, anchor: string): string {
+    const words = rule(chosen, anchor);
+    return chosen.times === null ? words : t('times', { rule: words, times: chosen.times });
+  }
+
   // "Next: Mon, Jan 11, 2027", or that this is the last time.
   function next({ from }: TaskRepeatRule, day: string | null): string {
     if (day === null) return t('last');
     return t(from === 'done' ? 'nextIfToday' : 'next', { day: fmt.date(day, TASK_DAY_FORMAT) });
   }
 
-  return { rule, next, weekdayOfMonth };
+  return { rule, ruleWithTimes, next, weekdayOfMonth };
 }

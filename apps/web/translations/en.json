@@ -3472,6 +3472,8 @@
           "month": "{every, plural, one {# month} other {# months}} after it's done",
           "year": "{every, plural, one {# year} other {# years}} after it's done"
         },
+        "until": "{rule}, until {day}",
+        "times": "{rule}, {times, plural, one {# time} other {# times}}",
         "next": "Next: {day}",
         "nextIfToday": "Next: {day}, if you do it today",
         "last": "This is the last time"

@@ -423,6 +423,18 @@ describe('how a task repeats, in the list', () => {
     expect(line(3)).toBeNull();
   });
 
+  it('says the day it ends, and keeps its place in one piece', () => {
+    const ending = { ...repeat(null), rule: { ...RULE, times: null, until: '2030-01-07' } };
+    render(
+      page([
+        task(1, TODAY, { repeat: { ...ending, position: null } }),
+        task(2, TODAY, { repeat: repeat(null) }),
+      ]),
+    );
+    expect(line(1)).toBe('Every week on Monday, until Jan 7, 2030 · This is the last time');
+    expect(inRow(2, 'task-repeats')?.textContent).toContain('3\u00a0of\u00a012');
+  });
+
   it('has no next day once it is done, and no place without a number of times', () => {
     const endless = { ...repeat(null), rule: { ...RULE, times: null }, position: null };
     const doneAt = '2026-12-20T12:00:00Z';

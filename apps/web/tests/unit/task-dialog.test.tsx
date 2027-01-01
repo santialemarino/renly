@@ -500,7 +500,7 @@ describe('how it repeats', () => {
     await submit();
     expect(screen.getByRole('alert')).toHaveTextContent('This field is required');
     await choose('-until', TODAY);
-    expect(summary()).toBe('Every day. This is the last time.');
+    expect(summary()).toBe('Every day, until Dec 31, 2026. This is the last time.');
     await submit();
     expect(sent().repeat).toEqual({ ...DAILY, until: TODAY });
 
@@ -509,7 +509,7 @@ describe('how it repeats', () => {
     await choose('', 'day');
     await choose('-ends', 'times');
     await choose('-times', '12');
-    expect(summary()).toBe('Every day. Next: Fri, Jan 1, 2027.');
+    expect(summary()).toBe('Every day, 12 times. Next: Fri, Jan 1, 2027.');
     await submit();
     expect(sent().repeat).toEqual({ ...DAILY, times: 12 });
   });
@@ -544,11 +544,11 @@ describe('how it repeats', () => {
       await openDialog(MONDAYS);
       expect(field('')).toHaveValue('week');
       await click(quick(COPY.form.day.tomorrow));
-      expect(summary()).toBe('Every week on Monday. Next: Mon, Jan 11, 2027.');
+      expect(summary()).toBe('Every week on Monday, 12 times. Next: Mon, Jan 11, 2027.');
       // Away and back is not a change, and Custom starts from what it means.
       await choose('', 'day');
       await choose('', 'week');
-      expect(summary()).toBe('Every week on Monday. Next: Mon, Jan 11, 2027.');
+      expect(summary()).toBe('Every week on Monday, 12 times. Next: Mon, Jan 11, 2027.');
       await choose('', 'custom');
       expect(field('-weekdays')).toHaveValue('1');
       await submit();
@@ -566,13 +566,13 @@ describe('how it repeats', () => {
       await submit();
       expect(save).not.toHaveBeenCalled();
       await choose('-times', '3');
-      expect(summary()).toBe('Every week on Monday. This is the last time.');
+      expect(summary()).toBe('Every week on Monday, 3 times. This is the last time.');
       await submit();
       expect(sent().repeat).toEqual({ ...MONDAYS.repeat!.rule, times: 3 });
       // Opened again before the list is read, it starts from what was saved.
       await click(screen.getByTestId('open'));
       expect(field('-times')).toHaveValue('3');
-      expect(summary()).toBe('Every week on Monday. This is the last time.');
+      expect(summary()).toBe('Every week on Monday, 3 times. This is the last time.');
     });
 
     it('starts again from its day with another pattern', async () => {
@@ -581,7 +581,7 @@ describe('how it repeats', () => {
       await choose('-every', '2');
       await choose('-times', '2');
       // Counted from the week of Tuesday 5 January.
-      expect(summary()).toBe('Every 2 weeks on Monday. Next: Mon, Jan 18, 2027.');
+      expect(summary()).toBe('Every 2 weeks on Monday, 2 times. Next: Mon, Jan 18, 2027.');
       await submit();
       expect(sent().repeat).toEqual({ ...MONDAYS.repeat!.rule, every: 2, times: 2 });
     });

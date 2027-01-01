@@ -35,11 +35,12 @@ export function TaskRow({ task, day, onTick, onMoveToToday, onEdit, onDelete }: 
   const isDone = task.doneAt !== null;
 
   // "Every week on Monday · 3 of 12 · Next: Mon, Jan 11, 2027". A done one has no next day. The
-  // hard space keeps a line from starting with the dot.
+  // hard spaces keep a line from starting with the dot, and the place in one piece.
   function repeatLine({ rule, anchorOn, position, nextOn }: TaskRepeat): string {
     return [
       words.rule(rule, anchorOn),
-      position !== null && t('repeat.place', { position, times: rule.times ?? position }),
+      position !== null &&
+        t('repeat.place', { position, times: rule.times ?? position }).replaceAll(' ', '\u00a0'),
       !isDone && words.next(rule, nextOn),
     ]
       .filter(Boolean)
