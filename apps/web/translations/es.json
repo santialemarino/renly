@@ -3365,7 +3365,6 @@
       "tomorrow": "Mañana",
       "none": "Sin día"
     },
-    "repeats": "Se repite",
     "plannedFor": "Para el {day}",
     "actions": {
       "done": "Marcar como hecha",
@@ -3412,6 +3411,72 @@
         "confirm": "Descartar"
       }
     },
+    "repeat": {
+      "label": "Se repite",
+      "choices": {
+        "never": "Nunca",
+        "day": "Todos los días",
+        "weekdays": "De lunes a viernes",
+        "week": "Todas las semanas",
+        "month": "Todos los meses",
+        "year": "Todos los años",
+        "custom": "Personalizado"
+      },
+      "dayFilled": "Una tarea que se repite necesita un día, así que empieza hoy.",
+      "custom": {
+        "every": "Cada",
+        "unit": "Días, semanas, meses o años",
+        "units": {
+          "day": "{count, plural, one {día} other {días}}",
+          "week": "{count, plural, one {semana} other {semanas}}",
+          "month": "{count, plural, one {mes} other {meses}}",
+          "year": "{count, plural, one {año} other {años}}"
+        },
+        "weekdays": "Qué días",
+        "month": "Qué día",
+        "onDay": "El día {day}",
+        "onWeekday": "El {weekday}",
+        "from": "Se cuenta desde",
+        "due": "El día planeado",
+        "done": "El día en que la hacés"
+      },
+      "ends": {
+        "label": "Termina",
+        "never": "Nunca",
+        "date": "En una fecha",
+        "times": "Después de varias veces",
+        "until": "Último día",
+        "untilPlaceholder": "Elegí un día",
+        "count": "Cuántas veces en total",
+        "countPlaceholder": "Ingresá la cantidad de veces"
+      },
+      "errors": {
+        "count": "Ingresá un número del 1 al {max}.",
+        "weekdays": "Elegí al menos un día.",
+        "early": "No puede terminar antes del día de la tarea.",
+        "passed": "Esta ya es la vez {position}, así que no pueden ser menos."
+      },
+      "place": "{position} de {times}",
+      "words": {
+        "day": "{every, plural, =1 {Todos los días} other {Cada # días}}",
+        "workdays": "De lunes a viernes",
+        "week": "{every, plural, =1 {Todas las semanas} other {Cada # semanas}}, los {days}",
+        "onWeekday": "{weekday, select, 1 {lunes} 2 {martes} 3 {miércoles} 4 {jueves} 5 {viernes} 6 {sábados} other {domingos}}",
+        "monthByDay": "{every, plural, =1 {Todos los meses} other {Cada # meses}}, el día {day}",
+        "monthByWeekday": "{every, plural, =1 {Todos los meses} other {Cada # meses}}, el {weekday}",
+        "weekdayOfMonth": "{place, select, 1 {primer} 2 {segundo} 3 {tercer} 4 {cuarto} other {último}} {weekday}",
+        "year": "{every, plural, =1 {Todos los años} other {Cada # años}}, el {day} de {month}",
+        "done": {
+          "day": "{every, plural, one {# día} other {# días}} después de hacerla",
+          "week": "{every, plural, one {# semana} other {# semanas}} después de hacerla",
+          "month": "{every, plural, one {# mes} other {# meses}} después de hacerla",
+          "year": "{every, plural, one {# año} other {# años}} después de hacerla"
+        },
+        "next": "Próxima: {day}",
+        "nextIfToday": "Próxima: {day}, si la hacés hoy",
+        "last": "Esta es la última vez"
+      }
+    },
     "new": {
       "title": "Nueva tarea",
       "success": "Tarea guardada.",
@@ -3436,7 +3501,12 @@
     "delete": {
       "title": "Eliminar tarea",
       "description": "¿Estás seguro de que querés eliminar \"{task}\"? Esta acción no se puede deshacer.",
-      "onceDescription": "¿Estás seguro de que querés eliminar \"{task}\" solo por esta vez? La próxima ocupa su lugar.",
+      "repeating": {
+        "title": "Eliminar tarea que se repite",
+        "description": "\"{task}\" se repite. Si eliminás solo esta vez, sigue la próxima: {day}. Si eliminás esta y todas las próximas, deja de repetirse. Las que ya hiciste quedan en Hechas.",
+        "this": "Solo esta vez",
+        "all": "Esta y todas las próximas"
+      },
       "cancel": "Cancelar",
       "confirm": "Eliminar",
       "deleting": "Eliminando...",
@@ -4755,7 +4825,7 @@
     "shared_split_percentages": "Los porcentajes de la división suman {stated}%, no 100%.",
     "shared_split_shares": "Las partes no pueden ser negativas, y al menos una persona necesita una parte mayor que cero.",
     "shared_split_total": "Los montos de la división suman {stated}, no {expected}.",
-    "task_repeat_ends_before_start": "El día en que deja de repetirse no puede ser anterior al día de la tarea.",
+    "task_repeat_ends_before_start": "Una tarea no puede dejar de repetirse antes de la vez en la que está.",
     "task_repeat_locked": "No podés cambiar cómo se repite una tarea hecha. Primero devolvela a la lista.",
     "task_repeat_needs_day": "Una tarea que se repite necesita un día. Para dejarla sin día, primero hacé que deje de repetirse.",
     "transfer_amount_required": "Al mover {from_currency} a {to_currency} hay que registrar el monto recibido, para conservar la cotización que conseguiste.",

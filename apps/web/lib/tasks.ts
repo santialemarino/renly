@@ -7,6 +7,9 @@ import { addDays } from '@/lib/utils/dates';
  * so each is tested without rendering the list.
  */
 
+// A day with its weekday, which is what a plan goes by: "Fri, Jan 1, 2027".
+export const TASK_DAY_FORMAT = 'EEE, PP';
+
 export const TASKS_TABS = ['todo', 'done'] as const;
 
 export type TasksTab = (typeof TASKS_TABS)[number];

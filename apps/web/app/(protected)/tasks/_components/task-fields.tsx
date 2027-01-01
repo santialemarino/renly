@@ -6,51 +6,72 @@ import { useTranslations } from 'next-intl';
 import { useForm, useFormContext } from 'react-hook-form';
 
 import { Input } from '@repo/ui/components';
+import { TaskRepeatFields } from '@/app/(protected)/tasks/_components/task-repeat-fields';
 import {
   buildTaskFormSchema,
+  type TaskFormInput,
   type TaskFormValues,
 } from '@/app/(protected)/tasks/tasks-form-schema';
 import { DatePickerInput } from '@/components/date-picker-input';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/form';
 import { PillToggleGroup } from '@/components/pill-toggle-group';
-import { TASK_TITLE_MAX } from '@/lib/constants/api-constants';
+import type { TaskRepeat } from '@/lib/api/tasks';
+import { TASK_REPEAT_MAX, TASK_TITLE_MAX } from '@/lib/constants/api-constants';
 import { useVisibleArea } from '@/lib/hooks/use-visible-area';
 import { useFormatters } from '@/lib/i18n/formatters';
+import { draftOf, type RepeatProblem } from '@/lib/task-repeat';
 import { addDays } from '@/lib/utils/dates';
 
 const QUICK_DAYS = ['today', 'tomorrow', 'none'] as const;
 
-// The form around the fields, with the rules of a task.
-export function useTaskForm(repeats: boolean) {
+// The form around the fields, with the rules of a task. `current` is how the one being edited repeats now.
+export function useTaskForm(current: TaskRepeat | null) {
   const fmt = useFormatters();
   const t = useTranslations();
-  return useForm<TaskFormValues>({
+
+  function repeatMessage(problem: RepeatProblem): string {
+    switch (problem.kind) {
+      case 'count':
+        return t('tasks.repeat.errors.count', { max: fmt.value(TASK_REPEAT_MAX) });
+      case 'missing':
+        return t('common.form.errors.required');
+      case 'passed':
+        return t('tasks.repeat.errors.passed', { position: problem.position });
+      default:
+        return t(`tasks.repeat.errors.${problem.kind}`);
+    }
+  }
+
+  return useForm<TaskFormInput, unknown, TaskFormValues>({
     resolver: zodResolver(
       buildTaskFormSchema(
         {
           required: t('common.form.errors.required'),
           tooLong: t('common.form.errors.tooLong', { max: fmt.value(TASK_TITLE_MAX) }),
           needsDay: t('tasks.form.day.needed'),
+          repeat: repeatMessage,
         },
-        repeats,
+        current,
       ),
     ),
-    defaultValues: { title: '', day: null },
+    defaultValues: { title: '', day: null, repeat: draftOf(null) },
   });
 }
 
 interface TaskFieldsProps {
   saving: boolean;
   today: string;
+  // How the task being edited repeats now; null for a new one or one that doesn't.
+  current: TaskRepeat | null;
 }
 
 /*
- * A task's text and day, the same for a new one and an edit. The text takes focus as it mounts, at the end
+ * A task's text, day and repeat, the same for a new one and an edit. The text takes focus as it mounts, at the end
  * of what was already there, and Enter saves.
  */
-export function TaskFields({ saving, today }: TaskFieldsProps) {
+export function TaskFields({ saving, today, current }: TaskFieldsProps) {
   const t = useTranslations('tasks.form');
-  const form = useFormContext<TaskFormValues>();
+  const form = useFormContext<TaskFormInput>();
   const input = useRef<HTMLInputElement>(null);
   const dayLabelId = useId();
   useVisibleArea();
@@ -67,6 +88,8 @@ export function TaskFields({ saving, today }: TaskFieldsProps) {
 
   function pickDay(day: string | null) {
     form.setValue('day', day, { shouldDirty: true, shouldValidate: true });
+    // The day it stops repeating has to be this one or later.
+    if (form.getValues('repeat.until')) void form.trigger('repeat.until');
   }
 
   return (
@@ -143,6 +166,7 @@ export function TaskFields({ saving, today }: TaskFieldsProps) {
           </FormItem>
         )}
       />
+      <TaskRepeatFields saving={saving} today={today} current={current} />
     </>
   );
 }

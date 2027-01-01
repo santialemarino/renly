@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TaskRow } from '@/app/(protected)/tasks/_components/task-row';
 import { TasksSection } from '@/app/(protected)/tasks/_components/tasks-section';
-import type { Task } from '@/lib/api/tasks';
+import type { Task, TaskRepeat, TaskRepeatRule } from '@/lib/api/tasks';
 import { todayInTimezone } from '@/lib/utils/dates';
 import messages from '../../translations/en.json';
 
@@ -99,7 +99,9 @@ vi.mock('@/app/(protected)/tasks/_components/task-dialog', () => ({
     open ? (
       <button
         data-testid="save"
-        onClick={() => void save({ title: `${task?.title} edited`, day: null }, 'client')}
+        onClick={() =>
+          void save({ title: `${task?.title} edited`, day: null, repeat: null }, 'client')
+        }
       />
     ) : null,
 }));
@@ -123,9 +125,38 @@ vi.mock('@/components/confirm-dialog', () => ({
     ) : null,
 }));
 
+vi.mock('@/app/(protected)/tasks/_components/task-delete-dialog', () => ({
+  TaskDeleteDialog: ({
+    task,
+    onDelete,
+  }: {
+    task: Task | null;
+    onDelete: (scope: 'this' | 'all') => void;
+  }) =>
+    task &&
+    (['this', 'all'] as const).map((scope) => (
+      <button key={scope} data-testid={`delete-${scope}`} onClick={() => onDelete(scope)} />
+    )),
+}));
+
 const COPY = messages.tasks;
 const TODAY = todayInTimezone('UTC');
-const RULE = { every: 1, unit: 'day' };
+const RULE: TaskRepeatRule = {
+  every: 1,
+  unit: 'week',
+  weekdays: [1],
+  monthBy: null,
+  from: 'due',
+  until: null,
+  times: 12,
+};
+const repeat = (nextOn: string | null): TaskRepeat => ({
+  rule: RULE,
+  anchorOn: '2026-01-05',
+  standsOn: '2026-01-19',
+  position: 3,
+  nextOn,
+});
 
 const task = (id: number, dueOn: string | null, over: Partial<Task> = {}): Task => ({
   id,
@@ -311,13 +342,12 @@ describe('the Done tab', () => {
   });
 
   it.each([
-    ['one that repeated comes back alone', RULE, 'once', COPY.putBack.once],
-    ['one that repeated still does', RULE, 'ok', COPY.putBack.success],
+    ['one that repeated comes back alone', repeat(null), 'once', COPY.putBack.once],
+    ['one that repeated still does', repeat(null), 'ok', COPY.putBack.success],
     ['one that never repeated', null, 'once', COPY.putBack.success],
-  ])('puts back: %s', async (_, rule, result, message) => {
+  ])('puts back: %s', async (_, repeated, result, message) => {
     actions.putTaskBack.mockResolvedValue(result);
-    const repeat = rule && { rule, nextOn: null };
-    render(page([task(1, '2026-12-20', { doneAt, repeat })], 'done'));
+    render(page([task(1, '2026-12-20', { doneAt, repeat: repeated })], 'done'));
     await click(inRow(1, 'task-tick'));
     expect(toast.success).toHaveBeenCalledWith(message, expect.anything());
     expect(refresh).toHaveBeenCalled();
@@ -325,12 +355,12 @@ describe('the Done tab', () => {
 });
 
 describe('edit and delete', () => {
-  it('sends the repeat back as it came', async () => {
-    render(page([task(1, TODAY, { repeat: { rule: RULE, nextOn: '2030-01-01' } })]));
-    expect(screen.getByRole('img', { name: COPY.repeats })).toBeInTheDocument();
+  it('sends what the dialog gives it', async () => {
+    render(page([task(1, TODAY)]));
     await click(inRow(1, 'task-edit'));
     await click(screen.getByTestId('save'));
-    expect(actions.updateTask).toHaveBeenCalledWith(1, { title: 'task 1 edited', day: null }, RULE);
+    const values = { title: 'task 1 edited', day: null, repeat: null };
+    expect(actions.updateTask).toHaveBeenCalledWith(1, values);
     expect(refresh).toHaveBeenCalled();
   });
 
@@ -356,16 +386,56 @@ describe('edit and delete', () => {
     },
   );
 
-  it('asks about this time only when the next one takes its place', async () => {
+  it.each(['this', 'all'] as const)('a repeating one goes for "%s"', async (scope) => {
+    render(page([task(1, TODAY, { repeat: repeat('2030-01-07') })]));
+    await click(inRow(1, 'task-delete'));
+    expect(screen.queryByTestId('confirm')).toBeNull();
+    await click(screen.getByTestId(`delete-${scope}`));
+    expect(actions.deleteTask).toHaveBeenCalledWith(1, scope);
+  });
+
+  it('has nothing to choose for the last time, a done one or a one-off', async () => {
+    const done = { doneAt: '2026-12-20T12:00:00Z', repeat: repeat(null) };
+    render(page([task(1, TODAY, { repeat: repeat(null) }), task(2, TODAY, done), task(3, TODAY)]));
+    for (const id of [1, 2, 3]) {
+      await click(inRow(id, 'task-delete'));
+      expect(screen.queryByTestId('delete-this')).toBeNull();
+      await click(screen.getByTestId('confirm'));
+      expect(actions.deleteTask).toHaveBeenLastCalledWith(id, 'this');
+    }
+  });
+});
+
+describe('how a task repeats, in the list', () => {
+  const line = (id: number) =>
+    inRow(id, 'task-repeats')?.textContent?.replaceAll('\u00a0', ' ') ?? null;
+
+  it('is told in words, with its place and its next day', () => {
     render(
       page([
-        task(1, TODAY, { repeat: { rule: RULE, nextOn: '2030-01-01' } }),
-        task(2, TODAY, { repeat: { rule: RULE, nextOn: null } }),
+        task(1, TODAY, { repeat: repeat('2030-01-07') }),
+        task(2, TODAY, { repeat: repeat(null) }),
+        task(3, TODAY),
       ]),
     );
-    await click(inRow(1, 'task-delete'));
-    expect(screen.getByRole('dialog')).toHaveTextContent('just this time');
-    await click(inRow(2, 'task-delete'));
-    expect(screen.getByRole('dialog')).not.toHaveTextContent('just this time');
+    expect(line(1)).toBe('Every week on Monday · 3 of 12 · Next: Mon, Jan 7, 2030');
+    expect(line(2)).toBe('Every week on Monday · 3 of 12 · This is the last time');
+    expect(line(3)).toBeNull();
+  });
+
+  it('has no next day once it is done, and no place without a number of times', () => {
+    const endless = { ...repeat(null), rule: { ...RULE, times: null }, position: null };
+    const doneAt = '2026-12-20T12:00:00Z';
+    render(
+      page(
+        [
+          task(1, '2026-12-20', { doneAt, repeat: repeat(null) }),
+          task(2, '2026-12-20', { doneAt, repeat: endless }),
+        ],
+        'done',
+      ),
+    );
+    expect(line(1)).toBe('Every week on Monday · 3 of 12');
+    expect(line(2)).toBe('Every week on Monday');
   });
 });

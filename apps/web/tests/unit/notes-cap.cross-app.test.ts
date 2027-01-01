@@ -7,6 +7,7 @@ import {
   EXPENSE_NOTES_MAX,
   NOTE_BODY_MAX,
   SEARCH_MAX,
+  TASK_REPEAT_MAX,
   TASK_TITLE_MAX,
 } from '@/lib/constants/api-constants';
 
@@ -116,6 +117,11 @@ describe('notes caps', () => {
   it("lets a task's text be as long as the API does", () => {
     const model = readFileSync(join(API_SCHEMAS, '..', 'models', 'task.py'), 'utf8');
     expect(Number(/^TASK_TITLE_MAX_LENGTH = (\d+)$/m.exec(model)?.[1])).toBe(TASK_TITLE_MAX);
+  });
+
+  it('lets a task repeat as far apart, and as many times, as the API does', () => {
+    const schema = readFileSync(join(API_SCHEMAS, 'task.py'), 'utf8');
+    expect(Number(/^_REPEAT_MAX = (\d+)$/m.exec(schema)?.[1])).toBe(TASK_REPEAT_MAX);
   });
 
   it('refuses a note one character past the cap', () => {

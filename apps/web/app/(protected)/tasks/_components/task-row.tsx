@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Pencil, Repeat, Trash2 } from 'lucide-react';
+import { Pencil, Repeat as RepeatIcon, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@repo/ui/components';
 import { TaskTick } from '@/app/(protected)/tasks/_components/task-tick';
+import { useRepeatWords } from '@/app/(protected)/tasks/_components/use-repeat-words';
 import { RowActionButton } from '@/components/row-action-button';
-import type { Task } from '@/lib/api/tasks';
+import type { Task, TaskRepeat } from '@/lib/api/tasks';
 
 interface TaskRowProps {
   task: Task;
@@ -22,13 +23,28 @@ interface TaskRowProps {
   onDelete: () => void;
 }
 
-// One task: the tick, its text, its day where that is not said above, and what can be done with it.
+// One task: the tick, its text, how it repeats, its day where that is not said above, and what can be done
+// with it.
 export function TaskRow({ task, day, onTick, onMoveToToday, onEdit, onDelete }: TaskRowProps) {
   const t = useTranslations('tasks');
+  const words = useRepeatWords();
   // The tick answers the press, on a row already leaving. Off again only if the row had to come back.
   const [ticking, setTicking] = useState(false);
 
+  const { repeat } = task;
   const isDone = task.doneAt !== null;
+
+  // "Every week on Monday · 3 of 12 · Next: Mon, Jan 11, 2027". A done one has no next day. The
+  // hard space keeps a line from starting with the dot.
+  function repeatLine({ rule, anchorOn, position, nextOn }: TaskRepeat): string {
+    return [
+      words.rule(rule, anchorOn),
+      position !== null && t('repeat.place', { position, times: rule.times ?? position }),
+      !isDone && words.next(rule, nextOn),
+    ]
+      .filter(Boolean)
+      .join('\u00a0· ');
+  }
 
   async function handleTick() {
     setTicking(true);
@@ -49,17 +65,7 @@ export function TaskRow({ task, day, onTick, onMoveToToday, onEdit, onDelete }: 
         label={isDone ? t('actions.putBack') : t('actions.done')}
         onClick={() => void handleTick()}
       />
-      <p className="wrap-anywhere text-paragraph-sm">
-        {task.title}
-        {task.repeat && (
-          <Repeat
-            role="img"
-            aria-label={t('repeats')}
-            data-testid="task-repeats"
-            className="inline-block size-3.5 ml-1.5 align-[-0.15em] text-muted-foreground"
-          />
-        )}
-      </p>
+      <p className="wrap-anywhere text-paragraph-sm">{task.title}</p>
       <div className="flex -my-1.5 -mr-1.5 gap-x-1">
         {onEdit && (
           <RowActionButton
@@ -77,6 +83,15 @@ export function TaskRow({ task, day, onTick, onMoveToToday, onEdit, onDelete }: 
           testId="task-delete"
         />
       </div>
+      {repeat && (
+        <p
+          data-testid="task-repeats"
+          className="flex col-start-2 col-span-2 items-start gap-x-1.5 text-paragraph-xs text-muted-foreground"
+        >
+          <RepeatIcon aria-hidden className="size-3.5 shrink-0 mt-px" />
+          {repeatLine(repeat)}
+        </p>
+      )}
       {day && (
         <div className="flex flex-wrap col-start-2 col-span-2 items-center gap-x-3 gap-y-1">
           <span className="text-paragraph-xs text-muted-foreground first-letter:uppercase">

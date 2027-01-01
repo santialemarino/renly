@@ -39,6 +39,9 @@ export const NOTE_BODY_MAX = 10_000;
 // The longest task the API saves, in characters, held to the API's by the same test.
 export const TASK_TITLE_MAX = 500;
 
+// The most units between two times of a repeating task, and the most times it may repeat. The same test.
+export const TASK_REPEAT_MAX = 999;
+
 // --- API query limits ---
 
 // The API's `SEARCH_MAX_LENGTH` on every list `search` parameter: the longest column any search matches.

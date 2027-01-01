@@ -8,6 +8,10 @@ import { toast } from 'sonner';
 
 import { Button } from '@repo/ui/components';
 import { cn } from '@repo/ui/lib';
+import {
+  TaskDeleteDialog,
+  type TaskDeleteScope,
+} from '@/app/(protected)/tasks/_components/task-delete-dialog';
 import { TaskDialog } from '@/app/(protected)/tasks/_components/task-dialog';
 import { TaskRow } from '@/app/(protected)/tasks/_components/task-row';
 import {
@@ -34,15 +38,13 @@ import { noteFirstLine } from '@/lib/notes';
 import {
   groupTasksDone,
   groupTasksToDo,
+  TASK_DAY_FORMAT,
   TASKS_TABS,
   withMovedDays,
   type TaskSection,
   type TasksTab,
 } from '@/lib/tasks';
 import { totalPages } from '@/lib/utils/pagination';
-
-// A day with its weekday, which is what a plan goes by: "Fri, Jan 1, 2027".
-const DAY_FORMAT = 'EEE, PP';
 
 interface TasksSectionProps {
   tasks: Task[];
@@ -95,7 +97,7 @@ export function TasksSection({
   // The section each task is in, as it is this instant: a second click on "Move to today" comes from the
   // old render.
   const placed = useRef(new Map<number, string>());
-  const { sectionRef, visible, leave, takeOff, write, refresh } = useLeavingRows({
+  const { sectionRef, visible, leave, takeOff, write, refresh, returnFocus } = useLeavingRows({
     rows,
     tab,
     // By its section too: a task that changed section is on screen twice while the old one closes up.
@@ -107,7 +109,10 @@ export function TasksSection({
   const [adding, setAdding] = useState(false);
   const [edits, setEdits] = useState<{ task: Task; open: boolean }[]>([]);
   const [deleting, setDeleting] = useState<Task | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [deletingScope, setDeletingScope] = useState<TaskDeleteScope | null>(null);
+
+  // Only a repeating task with a next time leaves something to choose.
+  const asksWhich = !!deleting?.repeat?.nextOn;
 
   const visibleTotal = total - (tasks.length - visible.length);
   const sections =
@@ -136,7 +141,7 @@ export function TasksSection({
 
   function sectionTitle({ key, name }: TaskSection) {
     if (name) return t(`sections.${name}`);
-    return tab === 'done' ? key : fmt.date(key, DAY_FORMAT);
+    return tab === 'done' ? key : fmt.date(key, TASK_DAY_FORMAT);
   }
 
   // The day of a task whose section says another thing: gone by, or not the day it was done.
@@ -146,7 +151,7 @@ export function TasksSection({
       const planned = fmt.date(dueOn);
       return planned === key ? null : t('plannedFor', { day: planned });
     }
-    return name === 'earlier' ? fmt.date(dueOn, DAY_FORMAT) : null;
+    return name === 'earlier' ? fmt.date(dueOn, TASK_DAY_FORMAT) : null;
   }
 
   // Answers whether the task had to come back.
@@ -191,12 +196,16 @@ export function TasksSection({
     setEdits((current) => [...current.filter((edit) => edit.task.id !== task.id), { task, open }]);
   }
 
-  async function handleDelete() {
+  function closeDelete() {
+    if (deletingScope === null) setDeleting(null);
+  }
+
+  async function handleDelete(scope: TaskDeleteScope) {
     if (!deleting) return;
     const { id } = deleting;
-    setIsDeleting(true);
-    const result = await write(() => deleteTask(id));
-    setIsDeleting(false);
+    setDeletingScope(scope);
+    const result = await write(() => deleteTask(id, scope));
+    setDeletingScope(null);
     if (result === 'failed') {
       toast.error(t('delete.error'));
       refresh();
@@ -321,33 +330,33 @@ export function TasksSection({
           onOpenChange={(next) => setEditOpen(task, next)}
           task={task}
           today={today}
+          onCloseAutoFocus={returnFocus}
           save={async (values) => {
-            const result = await write(() =>
-              updateTask(task.id, values, task.repeat && task.repeat.rule),
-            );
+            const result = await write(() => updateTask(task.id, values));
             refresh();
             return result;
           }}
         />
       ))}
       <ConfirmDialog
-        open={deleting !== null}
+        open={deleting !== null && !asksWhich}
         onOpenChange={(open) => {
-          if (!open && !isDeleting) setDeleting(null);
+          if (!open) closeDelete();
         }}
-        entity={deleting}
+        entity={asksWhich ? null : deleting}
         title={t('delete.title')}
-        // Of a repeating one only this time goes, and the next takes its place.
-        description={({ title, repeat }) =>
-          t(repeat?.nextOn ? 'delete.onceDescription' : 'delete.description', {
-            task: noteFirstLine(title),
-          })
-        }
-        onConfirm={handleDelete}
-        loading={isDeleting}
+        description={({ title }) => t('delete.description', { task: noteFirstLine(title) })}
+        onConfirm={() => handleDelete('this')}
+        loading={deletingScope !== null}
         loadingLabel={t('delete.deleting')}
         confirmLabel={t('delete.confirm')}
         cancelLabel={t('delete.cancel')}
+      />
+      <TaskDeleteDialog
+        task={asksWhich ? deleting : null}
+        onClose={closeDelete}
+        onDelete={(scope) => void handleDelete(scope)}
+        deleting={deletingScope}
       />
     </section>
   );

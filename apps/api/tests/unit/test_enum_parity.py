@@ -101,6 +101,9 @@ _TWINS: tuple[Twin, ...] = (
     Twin("SplitMethod", "lib/constants/shared-expenses.ts", "SPLIT_METHODS"),
     # The methods that carry a per-member figure; an equal split has none to enter.
     Twin("SplitMethod", "app/(protected)/shared/split-rules.ts", "SplitFigureKind", web_omits=frozenset({"equal"})),
+    Twin("TaskRepeatFrom", "lib/constants/tasks.ts", "TASK_REPEAT_FROM"),
+    Twin("TaskRepeatMonthBy", "lib/constants/tasks.ts", "TASK_REPEAT_MONTH_BY"),
+    Twin("TaskRepeatUnit", "lib/constants/tasks.ts", "TASK_REPEAT_UNITS"),
     Twin("TransactionType", _TRANSACTION_FORM, "TRANSACTION_TYPES"),
     # The types that take units OUT of a holding, which the form checks against what is held.
     Twin("TransactionType", _TRANSACTION_FORM, "TRANSACTION_TYPES_OUTGOING", web_omits=frozenset({"buy", "deposit"})),
@@ -112,13 +115,10 @@ _SERVER_ONLY: dict[str, str] = {
     "EmailProvider": "server configuration",
     "Environment": "server configuration",
     "ExchangeRatePair": "the web names one pair by literal when it reads the rates the API returns",
-    "TaskRepeatFrom": "the web sends a task's repeat back as it came and never picks one",
-    "TaskRepeatMonthBy": "the web sends a task's repeat back as it came and never picks one",
-    "TaskRepeatUnit": "the web sends a task's repeat back as it came and never picks one",
     "UserPlan": "billing is not exposed to the web yet",
 }
 
-_TWIN_COUNT = 37
+_TWIN_COUNT = 40
 
 
 # Every `StrEnum` class defined under `app/`, by name — found by parsing the source, then imported.

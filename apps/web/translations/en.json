@@ -3365,7 +3365,6 @@
       "tomorrow": "Tomorrow",
       "none": "No day"
     },
-    "repeats": "Repeats",
     "plannedFor": "For {day}",
     "actions": {
       "done": "Mark as done",
@@ -3412,6 +3411,72 @@
         "confirm": "Discard"
       }
     },
+    "repeat": {
+      "label": "Repeats",
+      "choices": {
+        "never": "Never",
+        "day": "Every day",
+        "weekdays": "Weekdays",
+        "week": "Every week",
+        "month": "Every month",
+        "year": "Every year",
+        "custom": "Custom"
+      },
+      "dayFilled": "A task that repeats needs a day, so it starts today.",
+      "custom": {
+        "every": "Every",
+        "unit": "Days, weeks, months or years",
+        "units": {
+          "day": "{count, plural, one {day} other {days}}",
+          "week": "{count, plural, one {week} other {weeks}}",
+          "month": "{count, plural, one {month} other {months}}",
+          "year": "{count, plural, one {year} other {years}}"
+        },
+        "weekdays": "On",
+        "month": "On",
+        "onDay": "Day {day}",
+        "onWeekday": "The {weekday}",
+        "from": "Counted from",
+        "due": "The planned day",
+        "done": "The day it's done"
+      },
+      "ends": {
+        "label": "Ends",
+        "never": "Never",
+        "date": "On a date",
+        "times": "After a number of times",
+        "until": "Last day",
+        "untilPlaceholder": "Pick a day",
+        "count": "How many times in all",
+        "countPlaceholder": "Enter the number of times"
+      },
+      "errors": {
+        "count": "Enter a number from 1 to {max}.",
+        "weekdays": "Choose at least one day.",
+        "early": "It can't end before the day of the task.",
+        "passed": "This is already time {position}, so it can't be fewer."
+      },
+      "place": "{position} of {times}",
+      "words": {
+        "day": "{every, plural, =1 {Every day} other {Every # days}}",
+        "workdays": "Every weekday",
+        "week": "{every, plural, =1 {Every week} other {Every # weeks}} on {days}",
+        "onWeekday": "{weekday, select, 1 {Monday} 2 {Tuesday} 3 {Wednesday} 4 {Thursday} 5 {Friday} 6 {Saturday} other {Sunday}}",
+        "monthByDay": "{every, plural, =1 {Every month} other {Every # months}} on day {day}",
+        "monthByWeekday": "{every, plural, =1 {Every month} other {Every # months}} on the {weekday}",
+        "weekdayOfMonth": "{place, select, 1 {first} 2 {second} 3 {third} 4 {fourth} other {last}} {weekday}",
+        "year": "{every, plural, =1 {Every year} other {Every # years}} on {month} {day}",
+        "done": {
+          "day": "{every, plural, one {# day} other {# days}} after it's done",
+          "week": "{every, plural, one {# week} other {# weeks}} after it's done",
+          "month": "{every, plural, one {# month} other {# months}} after it's done",
+          "year": "{every, plural, one {# year} other {# years}} after it's done"
+        },
+        "next": "Next: {day}",
+        "nextIfToday": "Next: {day}, if you do it today",
+        "last": "This is the last time"
+      }
+    },
     "new": {
       "title": "New task",
       "success": "Task saved.",
@@ -3436,7 +3501,12 @@
     "delete": {
       "title": "Delete task",
       "description": "Are you sure you want to delete \"{task}\"? This action cannot be undone.",
-      "onceDescription": "Are you sure you want to delete \"{task}\" just this time? The next one takes its place.",
+      "repeating": {
+        "title": "Delete repeating task",
+        "description": "\"{task}\" repeats. Delete only this time, and the next one is on {day}. Delete this and all the next ones, and it stops repeating. The ones already done stay in Done.",
+        "this": "Only this time",
+        "all": "This and all the next ones"
+      },
       "cancel": "Cancel",
       "confirm": "Delete",
       "deleting": "Deleting...",
@@ -4755,7 +4825,7 @@
     "shared_split_percentages": "The split percentages add up to {stated}%, not 100%.",
     "shared_split_shares": "Shares must not be negative, and at least one person needs a share above zero.",
     "shared_split_total": "The split amounts add up to {stated}, not {expected}.",
-    "task_repeat_ends_before_start": "The day it stops repeating can't be before the day of the task.",
+    "task_repeat_ends_before_start": "A task can't stop repeating before the time it is on.",
     "task_repeat_locked": "You can't change how a done task repeats. Put it back first.",
     "task_repeat_needs_day": "A repeating task needs a day. Stop repeating it first to leave it with none.",
     "transfer_amount_required": "Moving {from_currency} to {to_currency} must record the amount received, so the rate you got is preserved.",

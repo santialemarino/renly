@@ -15,6 +15,7 @@ import {
   formatSignedValue,
   formatTimestampDate,
   formatValue,
+  formatWeekday,
   formatWeekdayDay,
   type FormatValueOptions,
 } from '@/lib/i18n/format';
@@ -43,6 +44,7 @@ export function createFormatters(locale: string, timeZone?: string) {
     monthLong: (year: number, month: number) => formatMonthLong(year, month, locale),
     monthYear: (dateStr: string) => formatMonthYear(dateStr, locale),
     dayMonth: (dateStr: string) => formatDayMonth(dateStr, locale),
+    weekday: (weekday: number, style: 'long' | 'short') => formatWeekday(weekday, style, locale),
     weekdayDay: (dateStr: string) => formatWeekdayDay(dateStr, locale),
     date: (iso: string, dateFormat?: string) => formatDateForLocale(iso, locale, dateFormat),
     timestampDate: (iso: string) => formatTimestampDate(iso, locale, timeZone),

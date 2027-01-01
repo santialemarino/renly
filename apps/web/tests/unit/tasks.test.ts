@@ -9,9 +9,10 @@ import {
   updateTask,
 } from '@/app/(protected)/tasks/tasks-actions';
 import { buildTaskFormSchema } from '@/app/(protected)/tasks/tasks-form-schema';
-import { getTasks, type Task } from '@/lib/api/tasks';
+import { getTasks, type Task, type TaskRepeat, type TaskRepeatRule } from '@/lib/api/tasks';
 import { TASK_TITLE_MAX } from '@/lib/constants/api-constants';
 import { createFormatters } from '@/lib/i18n/create-formatters';
+import { draftOf, type RepeatDraft, type RepeatProblem } from '@/lib/task-repeat';
 import {
   groupTasksDone,
   groupTasksToDo,
@@ -25,7 +26,17 @@ const api = vi.hoisted(() => vi.fn());
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/authenticated-fetch', () => ({ authenticatedFetch: api }));
 
+// A Thursday.
 const TODAY = '2026-12-31';
+const RULE_DAILY: TaskRepeatRule = {
+  every: 1,
+  unit: 'day',
+  weekdays: null,
+  monthBy: null,
+  from: 'due',
+  until: null,
+  times: null,
+};
 
 const task = (id: number, dueOn: string | null, over: Partial<Task> = {}): Task => ({
   id,
@@ -151,24 +162,97 @@ describe('withMovedDays', () => {
 });
 
 describe('the form', () => {
-  const messages = { required: 'required', tooLong: 'too long', needsDay: 'needs a day' };
-  const problem = (values: object, repeats = false) =>
-    buildTaskFormSchema(messages, repeats).safeParse(values).error?.issues[0]?.message;
+  const messages = {
+    required: 'required',
+    tooLong: 'too long',
+    needsDay: 'needs a day',
+    repeat: ({ field, kind }: RepeatProblem) => `${field} ${kind}`,
+  };
+  const NEVER: RepeatDraft = { choice: 'never' };
+  const check = (values: object, current: TaskRepeat | null = null) =>
+    buildTaskFormSchema(messages, current).safeParse({
+      title: 'milk',
+      day: TODAY,
+      repeat: NEVER,
+      ...values,
+    });
+  const problems = (values: object, current: TaskRepeat | null = null) =>
+    check(values, current).error?.issues.map(({ message }) => message);
 
   it('trims the text and refuses a blank one', () => {
-    const schema = buildTaskFormSchema(messages, false);
-    expect(schema.parse({ title: '  milk ', day: null })).toEqual({ title: 'milk', day: null });
-    expect(problem({ title: '  ', day: null })).toBe('required');
+    expect(check({ title: '  milk ', day: null }).data).toEqual({
+      title: 'milk',
+      day: null,
+      repeat: null,
+    });
+    expect(problems({ title: '  ' })).toEqual(['required']);
   });
 
   it('counts characters as the API does, an emoji as one', () => {
-    expect(problem({ title: '😀'.repeat(TASK_TITLE_MAX), day: null })).toBeUndefined();
-    expect(problem({ title: 'x'.repeat(TASK_TITLE_MAX + 1), day: null })).toBe('too long');
+    expect(problems({ title: '😀'.repeat(TASK_TITLE_MAX) })).toBeUndefined();
+    expect(problems({ title: 'x'.repeat(TASK_TITLE_MAX + 1) })).toEqual(['too long']);
   });
 
-  it('refuses to leave a repeating task without a day', () => {
-    expect(problem({ title: 'milk', day: null }, true)).toBe('needs a day');
-    expect(problem({ title: 'milk', day: TODAY }, true)).toBeUndefined();
+  it('refuses to leave a repeating task without a day, beside what else is wrong', () => {
+    expect(problems({ title: '', day: null, repeat: { choice: 'day' } })).toEqual([
+      'required',
+      'needs a day',
+    ]);
+  });
+
+  // A field that leaves the screen may take its value with it, so the key itself is missing.
+  it('reads a repeat whose hidden fields are gone', () => {
+    expect(check({ repeat: { choice: 'day' } }).data?.repeat).toEqual(RULE_DAILY);
+    expect(check({ repeat: { choice: 'custom', every: '2' } }).data?.repeat).toEqual({
+      ...RULE_DAILY,
+      every: 2,
+      unit: 'week',
+      weekdays: [4],
+    });
+    expect(problems({ repeat: { choice: 'custom' } })).toEqual(['every count']);
+    expect(problems({ repeat: { choice: 'day', ends: 'date' } })).toEqual(['until missing']);
+    expect(problems({ repeat: { choice: 'day', ends: 'times' } })).toEqual(['times count']);
+  });
+
+  it('ignores the parts a choice has no use for', () => {
+    const leftovers = { every: '', weekdays: [], until: '2020-01-01', times: '5000' };
+    expect(check({ repeat: { ...leftovers, choice: 'day', ends: 'never' } }).data?.repeat).toEqual(
+      RULE_DAILY,
+    );
+    const done = { ...leftovers, choice: 'custom', every: '1', unit: 'month', from: 'done' };
+    expect(check({ repeat: { ...done, monthBy: 'weekday' } }).data?.repeat).toEqual({
+      ...RULE_DAILY,
+      unit: 'month',
+      monthBy: 'day',
+      from: 'done',
+    });
+  });
+});
+
+describe('the ready-made choice of a rule', () => {
+  const choice = (rule: Partial<TaskRepeatRule>) =>
+    draftOf({
+      rule: { ...RULE_DAILY, ...rule },
+      anchorOn: TODAY,
+      standsOn: TODAY,
+      position: null,
+      nextOn: null,
+    }).choice;
+
+  it.each([
+    [{}, 'day'],
+    [{ unit: 'week', weekdays: [1, 2, 3, 4, 5] }, 'weekdays'],
+    [{ unit: 'week', weekdays: [4] }, 'week'],
+    [{ unit: 'month', monthBy: 'day' }, 'month'],
+    [{ unit: 'year' }, 'year'],
+    [{ every: 2 }, 'custom'],
+    [{ from: 'done' }, 'custom'],
+    // Another weekday than its first day's.
+    [{ unit: 'week', weekdays: [5] }, 'custom'],
+    [{ unit: 'week', weekdays: [1, 4] }, 'custom'],
+    [{ unit: 'month', monthBy: 'weekday' }, 'custom'],
+  ] as const)('%j is "%s"', (rule, expected) => {
+    expect(choice(rule as Partial<TaskRepeatRule>)).toBe(expected);
   });
 });
 
@@ -178,7 +262,7 @@ describe('what goes to the API and back', () => {
     unit: 'week',
     weekdays: [1, 4],
     month_by: null,
-    repeat_from: 'due',
+    from: 'due',
     until: '2027-06-01',
     times: null,
   };
@@ -193,7 +277,13 @@ describe('what goes to the API and back', () => {
             due_on: TODAY,
             done_at: null,
             created_at: '2026-12-01T00:00:00Z',
-            repeat: { ...RULE, position: 3, next_on: '2027-01-04' },
+            repeat: {
+              ...RULE,
+              anchor_on: '2026-12-07',
+              stands_on: '2026-12-28',
+              position: null,
+              next_on: '2027-01-04',
+            },
           },
         ],
         total: 1,
@@ -201,20 +291,43 @@ describe('what goes to the API and back', () => {
       }),
     );
     const { items } = await getTasks({ done: false, page: 1 });
-    expect(items[0]!.repeat!.nextOn).toBe('2027-01-04');
+    const { rule, ...place } = items[0]!.repeat!;
+    expect(place).toEqual({
+      anchorOn: '2026-12-07',
+      standsOn: '2026-12-28',
+      position: null,
+      nextOn: '2027-01-04',
+    });
 
     api.mockResolvedValueOnce(answer(200, {}));
-    await updateTask(7, { title: 'water them', day: TODAY }, items[0]!.repeat!.rule);
+    await updateTask(7, { title: 'water them', day: TODAY, repeat: rule });
     expect(api).toHaveBeenLastCalledWith('/tasks/7', {
       method: 'PUT',
       body: { title: 'water them', due_on: TODAY, repeat: RULE },
     });
   });
 
+  it('saves a new one with its repeat', async () => {
+    api.mockResolvedValueOnce(answer(201, {}));
+    const monthly: TaskRepeatRule = { ...RULE_DAILY, unit: 'month', monthBy: 'weekday', times: 3 };
+    await createTask('c', { title: 'rent', day: TODAY, repeat: monthly });
+    const body = {
+      client_id: 'c',
+      title: 'rent',
+      due_on: TODAY,
+      repeat: {
+        ...{ every: 1, unit: 'month', weekdays: null, month_by: 'weekday' },
+        ...{ from: 'due', until: null, times: 3 },
+      },
+    };
+    expect(api).toHaveBeenLastCalledWith('/tasks', { method: 'POST', body });
+  });
+
   it.each([
-    ['create', () => createTask('c', { title: 'a', day: null }), '/tasks'],
+    ['create', () => createTask('c', { title: 'a', day: null, repeat: null }), '/tasks'],
     ['move', () => moveTask(7, TODAY), '/tasks/7/day'],
-    ['delete', () => deleteTask(7), '/tasks/7'],
+    ['delete this time', () => deleteTask(7, 'this'), '/tasks/7?scope=this'],
+    ['delete all', () => deleteTask(7, 'all'), '/tasks/7?scope=all'],
     ['done', () => markTaskDone(7), '/tasks/7/done'],
     ['put back', () => putTaskBack(7), '/tasks/7/put-back'],
   ])('%s tells saved, gone and failed apart', async (_, write, path) => {
