@@ -18,7 +18,8 @@ interface EditConflictNoticeProps {
 /*
  * What an edit dialog shows when the record changed after it was opened (`useEntityFormDialog`): the save
  * was refused, and the way on is the newer version. It sits right above the footer, next to the Save that
- * was just pressed, so it is in view on a phone however long the form is. `role="alert"` announces it.
+ * was just pressed, so it is in view on a phone however long the form is. `role="alert"` announces it, and
+ * each further refused save puts the message in again, so it is read again and seen to answer.
  * Render it inside an `AnimatePresence`.
  */
 export function EditConflictNotice({ conflict }: EditConflictNoticeProps) {
@@ -36,7 +37,14 @@ export function EditConflictNotice({ conflict }: EditConflictNoticeProps) {
     >
       <div className="flex flex-col items-start gap-y-3">
         <div role="alert" className="w-full">
-          <StyledHint surface>{`${conflict.message} ${t('replaces')}`}</StyledHint>
+          <motion.div
+            key={conflict.attempt}
+            initial={conflict.attempt > 1 ? { opacity: 0 } : false}
+            animate={{ opacity: 1 }}
+            transition={{ duration: ANIMATION_DEFAULT }}
+          >
+            <StyledHint surface>{`${conflict.message} ${t('replaces')}`}</StyledHint>
+          </motion.div>
         </div>
         <Button
           ref={ref}

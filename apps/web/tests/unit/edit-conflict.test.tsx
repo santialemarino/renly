@@ -105,6 +105,21 @@ describe('an edit refused because the record changed', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 
+  // A live region reads what is added to it, and the same text set again adds nothing.
+  it('puts the message in again when a second save is refused', async () => {
+    render(inIntl(<Dialog plan={OPENED} />));
+    await typeAndSave('Mine');
+    const alert = await screen.findByRole('alert');
+    const first = alert.firstElementChild;
+
+    await userEvent.click(screen.getByText('Save'));
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(alert.firstElementChild).not.toBe(first));
+    expect(screen.getByRole('alert')).toBe(alert);
+    expect(alert).toHaveTextContent(`${REASON} ${messages.common.editConflict.replaces}`);
+    expect(alert.childElementCount).toBe(1);
+  });
+
   it('loads the newer version, and the next save starts from it', async () => {
     render(inIntl(<Dialog plan={OPENED} />));
     await typeAndSave('Mine');

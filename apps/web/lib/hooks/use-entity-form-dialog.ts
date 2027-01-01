@@ -8,6 +8,8 @@ import { toast } from 'sonner';
 // A save refused because the record changed after the dialog opened: what to tell the user, and the way on.
 export interface EditConflict {
   message: string;
+  // How many saves in a row it refused: the message is the same each time, so this is what changes.
+  attempt: number;
   isLoading: boolean;
   loadLatest: () => Promise<void>;
 }
@@ -53,7 +55,11 @@ export function useEntityFormDialog<TValues extends FieldValues, TEntity>({
   toValuesRef.current = toValues;
 
   // Both belong to the entity they came from, so neither can show on another one opened since.
-  const [conflict, setConflict] = useState<{ entity: TEntity; message: string } | null>(null);
+  const [conflict, setConflict] = useState<{
+    entity: TEntity;
+    message: string;
+    attempt: number;
+  } | null>(null);
   const [latest, setLatest] = useState<{ entity: TEntity; version: TEntity } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -119,7 +125,11 @@ export function useEntityFormDialog<TValues extends FieldValues, TEntity>({
           editConflict?: boolean;
         };
         if (isEditConflict && conflictDetail && entity && loadLatest) {
-          setConflict({ entity, message: conflictDetail });
+          setConflict((previous) => ({
+            entity,
+            message: conflictDetail,
+            attempt: (previous?.attempt ?? 0) + 1,
+          }));
           onEditConflict?.();
           return;
         }
@@ -136,7 +146,12 @@ export function useEntityFormDialog<TValues extends FieldValues, TEntity>({
 
   const editConflict: EditConflict | null =
     conflict && conflict.entity === entity
-      ? { message: conflict.message, isLoading, loadLatest: loadLatestVersion }
+      ? {
+          message: conflict.message,
+          attempt: conflict.attempt,
+          isLoading,
+          loadLatest: loadLatestVersion,
+        }
       : null;
 
   return { submitWithLifecycle, current, editConflict };
