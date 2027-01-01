@@ -122,11 +122,12 @@ export default async function ProtectedLayout({ children }: ProtectedLayoutProps
           </>
         )}
         {/*
-         * The note box, for someone with Your day. Around the whole shell, because its buttons are in the
+         * The quick save box, for someone with Your day. Around the whole shell, because its buttons are in the
          * sidebar, the phone's top bar and the Notes page.
          */}
         <QuickSaveProvider
           userId={hasModule(settings?.modules ?? [], 'day') ? session.user.id : null}
+          timeZone={settings?.timezone ?? undefined}
         >
           {/*
            * The quick-add's forms are owned HERE, beside the sidebar rather than inside it: below `md` the

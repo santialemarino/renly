@@ -111,18 +111,31 @@ vi.mock('@/components/confirm-dialog', () => ({
     entity,
     description,
     onConfirm,
+    onOpenChange,
+    onCloseAutoFocus,
   }: {
     open: boolean;
     entity: T | null;
     description: (entity: T) => string;
     onConfirm: () => void;
-  }) =>
-    open && entity ? (
-      <div role="dialog">
-        <p>{description(entity)}</p>
-        <button data-testid="confirm" onClick={onConfirm} />
-      </div>
-    ) : null,
+    onOpenChange: (open: boolean) => void;
+    onCloseAutoFocus?: (event: Event) => void;
+  }) => (
+    <>
+      {open && entity && (
+        <div role="dialog">
+          <p>{description(entity)}</p>
+          <button data-testid="confirm" onClick={onConfirm} />
+          <button data-testid="cancel" onClick={() => onOpenChange(false)} />
+        </div>
+      )}
+      {/* The real dialog says it has closed once it is gone. */}
+      <button
+        data-testid="confirm-closed"
+        onClick={(event) => onCloseAutoFocus?.(event.nativeEvent)}
+      />
+    </>
+  ),
 }));
 
 vi.mock('@/app/(protected)/tasks/_components/task-delete-dialog', () => ({
@@ -130,17 +143,32 @@ vi.mock('@/app/(protected)/tasks/_components/task-delete-dialog', () => ({
     task,
     nextOn,
     onDelete,
+    onClose,
+    onCloseAutoFocus,
   }: {
     task: Task | null;
     nextOn: string | null;
     onDelete: (scope: 'this' | 'all') => void;
-  }) =>
-    task &&
-    (['this', 'all'] as const).map((scope) => (
-      <button key={scope} data-testid={`delete-${scope}`} onClick={() => onDelete(scope)}>
-        {nextOn}
-      </button>
-    )),
+    onClose: () => void;
+    onCloseAutoFocus?: (event: Event) => void;
+  }) => (
+    <>
+      {task && (
+        <div role="dialog">
+          {(['this', 'all'] as const).map((scope) => (
+            <button key={scope} data-testid={`delete-${scope}`} onClick={() => onDelete(scope)}>
+              {nextOn}
+            </button>
+          ))}
+          <button data-testid="cancel" onClick={onClose} />
+        </div>
+      )}
+      <button
+        data-testid="choice-closed"
+        onClick={(event) => onCloseAutoFocus?.(event.nativeEvent)}
+      />
+    </>
+  ),
 }));
 
 const COPY = messages.tasks;
@@ -424,6 +452,24 @@ describe('edit and delete', () => {
       await click(screen.getByTestId('confirm'));
       expect(actions.deleteTask).toHaveBeenLastCalledWith(id, 'this');
     }
+  });
+});
+
+describe('a task deleted somewhere else while its delete dialog is open', () => {
+  it.each([
+    ['a one-off', null, 'confirm-closed'],
+    ['a repeating one', repeat('2030-01-07'), 'choice-closed'],
+  ])('%s: closing the dialog moves focus to the task beside it', async (_, repeats, closed) => {
+    const first = task(1, TODAY, { repeat: repeats });
+    const view = render(page([first, task(2, TODAY)]));
+    act(() => inRow(1, 'task-delete').focus());
+    await click(inRow(1, 'task-delete'));
+    act(() => screen.getByTestId('cancel').focus());
+    view.rerender(page([task(2, TODAY)]));
+    await click(screen.getByTestId('cancel'));
+    expect(document.body).toHaveFocus();
+    await click(screen.getByTestId(closed));
+    expect(row(2)).toHaveFocus();
   });
 });
 

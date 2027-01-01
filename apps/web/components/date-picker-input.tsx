@@ -60,6 +60,7 @@ const DatePickerInput = forwardRef<HTMLButtonElement, DatePickerInputProps>(
     const dateFnsLocale = getDateFnsLocale(locale);
     const date = value ? parse(value, DATE_FORMAT_VALUE, new Date()) : undefined;
     const isValidDate = date && !isNaN(date.getTime());
+    const shownDay = isValidDate ? date : new Date();
     /*
      * react-day-picker matchers for the bounds that were passed — a LIST rather than one
      * `{ before, after }` object, because that shape reads as a DateInterval (match dates
@@ -115,9 +116,7 @@ const DatePickerInput = forwardRef<HTMLButtonElement, DatePickerInputProps>(
             brand
             mode="single"
             // Never on a month with no day to pick before the first one allowed.
-            defaultMonth={
-              isValidDate ? date : firstDay && firstDay > new Date() ? firstDay : undefined
-            }
+            defaultMonth={firstDay && firstDay > shownDay ? firstDay : shownDay}
             selected={isValidDate ? date : undefined}
             onSelect={handleSelect}
             locale={dateFnsLocale}

@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 import { LOGIN_ROUTE } from '@/config/routes';
 import { useSignOut } from '@/lib/hooks/use-sign-out';
-import { createNoteDraftStore } from '@/lib/note-draft';
+import { createQuickSaveDraftStore } from '@/lib/quick-save-draft';
 
 /* Signing out leaves no draft behind, and there is one way to sign out. */
 
@@ -16,7 +16,7 @@ vi.mock('@/lib/hooks/use-pending-router', () => ({
 }));
 
 const draft = () => {
-  const store = createNoteDraftStore('1');
+  const store = createQuickSaveDraftStore('1');
   store.pull();
   return store.get().body;
 };
@@ -24,7 +24,7 @@ const draft = () => {
 beforeEach(() => {
   mocks.push.mockReset();
   mocks.signOut.mockReset().mockResolvedValue(undefined);
-  createNoteDraftStore('1').write('milk');
+  createQuickSaveDraftStore('1').write('milk');
 });
 
 it('clears the draft and goes to the login page', async () => {

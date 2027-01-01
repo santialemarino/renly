@@ -26,7 +26,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('the shortcut that opens the note box', () => {
+describe('the shortcut that opens the quick save box', () => {
   it('is Command on Apple and Control everywhere else', () => {
     expect(press({ metaKey: true }, 'body', MAC)).toBe(true);
     expect(press({ ctrlKey: true }, 'body', MAC)).toBe(false);

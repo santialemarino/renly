@@ -431,7 +431,7 @@ export function AppSidebar({
             currently active, which is what the same fill means one line below. Its label is centred
             like every other Add button in the app for the same reason — the nav items are left-aligned
             icon+label rows. Never behind progressive disclosure: recording an expense is the first
-            thing a newcomer does. The note box's button sits with it, in every module; on a phone the
+            thing a newcomer does. The quick save box's button sits with it, in every module; on a phone the
             top bar has its own, always in reach. */}
         {(hasMoneyTools || quickSave) && (
           <>

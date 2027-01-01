@@ -29,7 +29,7 @@ interface QuickSaveTriggerProps {
   variant: keyof typeof VARIANTS;
 }
 
-// Opens the note box. Nothing at all for someone without Your day.
+// Opens the quick save box. Nothing at all for someone without Your day.
 export function QuickSaveTrigger({ variant }: QuickSaveTriggerProps) {
   const t = useTranslations('notes');
   const quickSave = useQuickSave();
