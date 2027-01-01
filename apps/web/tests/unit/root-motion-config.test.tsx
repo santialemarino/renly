@@ -14,6 +14,7 @@ import { describe, expect, it, vi } from 'vitest';
 import RootLayout from '@/app/layout';
 
 // The layout's stylesheet and font are build-time concerns with nothing to say about the tree.
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('@/app/globals.css', () => ({}));
 vi.mock('next/font/local', () => ({ default: () => ({ className: 'font' }) }));
 // The real provider infers its locale from the server request, which a test has none of. Passing the

@@ -119,6 +119,12 @@ pnpm test:e2e        # Playwright E2E
     balance aggregation, and the settlement leg sums' `coalesce(<leg>_amount, amount)`. Seeded with
     one cross-currency settlement whose three figures all differ, so a query reading the wrong column
     shows up as two accounts moving by each other's amount.
+  - `test_plan_edit_races.py` — `LEDGER_TEST_DATABASE_URL`, plus `RLS_TEST_DATABASE_URL` for its last class. The
+    three writers of a recurring plan's row (an edit, a linked expense, the scheduler) against each other: an edit
+    from an old version is refused, a payment in flight is seen by the deletion of an older one, the scheduler
+    does not repeat it, and none of them deadlocks with an account or user being deleted. Each race is made with a
+    gate that stops one side with its locks held. Mocked suites that reach these services call `stub_plan_locks`
+    (`tests/unit/plan_lock_stub.py`) from an autouse fixture.
   - `test_account_reconciliation_replace.py` — `LEDGER_TEST_DATABASE_URL` (the BYPASSRLS admin role, `renly_admin`). Two
     facts about re-reconciling a date, both of which a mocked session can only watch the ORDER of.
     The `(account_id, as_of_date)` UNIQUE constraint, asserted as a refused INSERT rather than as

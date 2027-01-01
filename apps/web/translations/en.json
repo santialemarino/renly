@@ -72,6 +72,10 @@
       },
       "togglePassword": "Show password"
     },
+    "editConflict": {
+      "replaces": "Loading the latest version replaces what you typed.",
+      "load": "Load latest version"
+    },
     "amountMismatch": {
       "obligation": {
         "title": "Update expected amount?",
@@ -4747,6 +4751,7 @@
     "currency_change_blocked": "Currency can't be changed because this investment has snapshots.",
     "duplicate_installment_charge": "A charge is already recorded for this installment on that date.",
     "duplicate_subscription_charge": "A charge is already recorded for this subscription on that date.",
+    "edit_conflict": "This was changed after you opened it, so your changes weren't saved.",
     "email_not_verified": "Please verify your email address before logging in.",
     "exchange_rate_unavailable": "Exchange rates are unavailable, so values can't be converted to {currency}.",
     "expense_cycle_obligation_gone": "This obligation was deleted while its cycles were being paid, so nothing was recorded.",

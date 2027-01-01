@@ -1,4 +1,5 @@
 from datetime import date as date_type
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,13 +10,14 @@ from app.domain import (
     PaymentMethod,
     PaymentPairingError,
     ReverseResult,
+    ensure_not_edited_since,
 )
 from app.models.expense_entry import ExpenseCategory
 from app.models.payment_obligation import PaymentObligation
 from app.models.user import User
 from app.repositories import credit_card_repository, expense_repository, payment_obligation_repository
 from app.schemas.payment_obligation import PaymentObligationResponse
-from app.services import account_service, exchange_rate_service
+from app.services import account_service, exchange_rate_service, plan_lock_service
 from app.utils.dates import OBLIGATION_MONTH_STEP, add_months_anchored
 from app.utils.metrics import RateLookup, convert_optional
 from app.utils.pagination import MAX_LIST_ROWS
@@ -152,13 +154,21 @@ async def create_obligation(
 # When next_due_date changes, anchor_day is re-derived from the new value — manual
 # edits represent the user redeclaring the cadence's anchor (e.g. landlord switched
 # billing day), so the new day becomes the truth-of-record for future advances.
+#
+# The row is locked first. `expected_updated_at` is the version the edit started from: when the plan has
+# changed since (another tab, Mark Paid), EditConflictError (409) is raised and nothing is saved.
+# Without it only the fields sent are written, whatever changed around them.
 async def update_obligation(
     session: AsyncSession,
     obligation_id: int,
     user: User,
+    *,
+    expected_updated_at: datetime | None = None,
     **fields: object,
 ) -> PaymentObligation:
+    await plan_lock_service.lock_plans(session, user.id, obligation_ids=[obligation_id], account_ids=[fields.get("default_account_id")])
     obligation = await get_obligation(session, obligation_id, user)
+    ensure_not_edited_since(obligation.updated_at, expected_updated_at)
     # Effective payment pairing after the merge + SEC-4 ownership on a newly-set card.
     new_card_id = fields.get("credit_card_id", obligation.credit_card_id)
     new_method = fields.get("payment_method", obligation.payment_method)

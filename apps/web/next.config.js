@@ -3,35 +3,16 @@ import path from 'node:path';
 import { withSentryConfig } from '@sentry/nextjs/config';
 import createNextIntlPlugin from 'next-intl/plugin';
 
-// Content-Security-Policy value, served in report-only mode (SEC-10). Report-only collects
-// violation reports without blocking anything, so it cannot break the app. A real, enforced
-// CSP for Next.js requires a per-request script nonce injected via middleware so that
-// 'unsafe-inline' can be dropped from script-src; Next's inline bootstrap/runtime scripts
-// would otherwise be blocked. That nonce work — and flipping this to the enforcing
-// Content-Security-Policy header — is deferred to a follow-up.
-const contentSecurityPolicyReportOnly = [
-  "default-src 'self'",
-  "base-uri 'self'",
-  "object-src 'none'",
-  "frame-ancestors 'none'",
-  "form-action 'self'",
-  "img-src 'self' data: https:",
-  "font-src 'self' data:",
-  "style-src 'self' 'unsafe-inline'",
-  "script-src 'self'",
-  // Sentry error ingestion (INFRA-5) when NEXT_PUBLIC_SENTRY_DSN is set; harmless when it isn't.
-  "connect-src 'self' https://*.sentry.io",
-].join('; ');
-
-// HTTP security headers applied to every route (SEC-10).
+// HTTP security headers applied to every route (SEC-10). The Content-Security-Policy is not here: it
+// carries a code that changes on every request, so proxy.ts sets it.
 const securityHeaders = [
   // Force HTTPS for two years, including subdomains. Browsers ignore this over plain HTTP
   // (e.g. local dev), so sending it everywhere is safe.
   { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
   // Stop the browser from MIME-sniffing a response away from the declared content type.
   { key: 'X-Content-Type-Options', value: 'nosniff' },
-  // Disallow framing entirely (clickjacking protection). CSP frame-ancestors mirrors this
-  // once CSP is enforced.
+  // Disallow framing entirely (clickjacking protection). The CSP's frame-ancestors says the
+  // same to newer browsers.
   { key: 'X-Frame-Options', value: 'DENY' },
   // Send the full URL same-origin, only the origin cross-origin, and nothing on downgrade.
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
@@ -39,7 +20,6 @@ const securityHeaders = [
   // can't request them. Clipboard (used by the copy button) keeps its default same-origin
   // allowance since it isn't listed here.
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-  { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicyReportOnly },
 ];
 
 /** @type {import('next').NextConfig} */

@@ -1,6 +1,7 @@
 'use server';
 
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
+import { rateLimitedMessage } from '@/lib/i18n/api-errors-server';
 
 export async function upsertSnapshot(
   investmentId: number,
@@ -107,10 +108,16 @@ export async function fetchPriceForDate(
   };
 }
 
+// The outcome of a price refresh: how many prices were stored, or failed with a message worth showing (a
+// rate limit) or null for the toolbar's generic error.
+export type RefreshPricesResult =
+  | { ok: true; pricesStored: number }
+  | { ok: false; message: string | null };
+
 // Triggers on-demand price refresh for the caller's ticker-linked investments.
-export async function refreshPrices(): Promise<{ pricesStored: number }> {
+export async function refreshPrices(): Promise<RefreshPricesResult> {
   const res = await authenticatedFetch('/asset-prices/refresh', { method: 'POST' });
-  if (!res.ok) throw new Error('Failed to refresh prices');
+  if (!res.ok) return { ok: false, message: await rateLimitedMessage(res) };
   const raw = await res.json();
-  return { pricesStored: raw.prices_stored };
+  return { ok: true, pricesStored: raw.prices_stored };
 }

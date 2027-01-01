@@ -10,6 +10,7 @@ from app.models.payment_obligation import PaymentObligation
 from app.models.subscription import Subscription
 from app.models.user import User
 from app.services import installment_service, payment_obligation_service, subscription_service
+from tests.unit.plan_lock_stub import stub_plan_locks
 
 # SEC-4 for plans: subscription / installment / payment-obligation create + update must reject
 # a credit_card_id the user doesn't own (the FK bypasses RLS), exactly like expenses. The card
@@ -20,6 +21,11 @@ USER = User(id=1, email="user@test", password_hash="x", session_epoch=0)
 
 
 # --- Subscription ---
+
+
+@pytest.fixture(autouse=True)
+def _no_plan_locks(monkeypatch):
+    stub_plan_locks(monkeypatch)
 
 
 class TestCreateSubscriptionOwnership:

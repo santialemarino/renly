@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+from inspect import unwrap
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -15,6 +16,9 @@ from app.services.price_providers import PriceProviderInfo
 # (POST /asset-prices/refresh) must fetch prices only for the caller's own tickers, never the
 # whole DB. The system-wide refresh stays reserved for the scheduler. Everything below the
 # service is faked so the tests pin the scoping, not the persistence or the external providers.
+
+# The endpoint without its rate limit, which needs a real request (test_asset_price_refresh_limit.py).
+call_refresh = unwrap(refresh_prices)
 
 USER_1 = User(id=1, email="one@test", password_hash="x", session_epoch=0)
 
@@ -85,7 +89,7 @@ class TestRefreshEndpointScope:
     async def test_endpoint_refreshes_only_callers_tickers(self, wiring):
         session = AsyncMock()
 
-        result = await refresh_prices(current_user=USER_1, session=session)
+        result = await call_refresh(MagicMock(), MagicMock(), current_user=USER_1, session=session)
 
         # Only user 1's active, ticker-bearing investments are fetched and stored.
         assert set(wiring["fetched"]) == {"AAPL", "BTC"}
@@ -98,7 +102,7 @@ class TestRefreshEndpointScope:
 
     @pytest.mark.asyncio
     async def test_endpoint_scopes_the_query_to_the_caller(self, wiring):
-        await refresh_prices(current_user=USER_1, session=AsyncMock())
+        await call_refresh(MagicMock(), MagicMock(), current_user=USER_1, session=AsyncMock())
 
         # The user-scoped query runs with the caller's id; the system-wide query never runs.
         wiring["list_by_user"].assert_awaited_once()

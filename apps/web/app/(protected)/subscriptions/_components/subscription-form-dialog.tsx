@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
@@ -18,6 +19,7 @@ import {
 import { CurrencyCombobox } from '@/app/(protected)/_components/currency-combobox';
 import {
   createSubscription,
+  loadLatestSubscription,
   updateSubscription,
 } from '@/app/(protected)/subscriptions/subscription-actions';
 import {
@@ -26,6 +28,7 @@ import {
 } from '@/app/(protected)/subscriptions/subscription-form-schema';
 import { AccountField } from '@/components/account-field';
 import { DatePickerInput } from '@/components/date-picker-input';
+import { EditConflictNotice } from '@/components/edit-conflict-notice';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/form';
 import { FormCombobox } from '@/components/form-combobox';
 import { LocaleAmountInput } from '@/components/locale-amount-input';
@@ -61,6 +64,7 @@ export function SubscriptionFormDialog({
 }: SubscriptionFormDialogProps) {
   const t = useTranslations('subscriptions');
   const tCommon = useTranslations('common');
+  const router = useRouter();
 
   const schema = useMemo(
     () => buildSubscriptionFormSchema(tCommon('form.errors.required')),
@@ -85,7 +89,7 @@ export function SubscriptionFormDialog({
   const watchedCurrency = useWatch({ control: form.control, name: 'currency' });
   const watchedPaymentMethod = useWatch({ control: form.control, name: 'paymentMethod' });
 
-  const { submitWithLifecycle } = useEntityFormDialog({
+  const { submitWithLifecycle, current, editConflict } = useEntityFormDialog({
     open,
     onOpenChange,
     form,
@@ -101,11 +105,16 @@ export function SubscriptionFormDialog({
       defaultAccountId: s?.defaultAccountId ?? null,
     }),
     onSuccess,
+    loadLatest: (s) => loadLatestSubscription(s.id),
+    onEditConflict: () => router.refresh(),
   });
 
   async function onSubmit(values: SubscriptionFormValues) {
     await submitWithLifecycle(
-      () => (isEdit ? updateSubscription(subscription.id, values) : createSubscription(values)),
+      () =>
+        current
+          ? updateSubscription(current.id, values, current.updatedAt)
+          : createSubscription(values),
       t(isEdit ? 'form.updateSuccess' : 'form.createSuccess'),
       t('form.saveError'),
     );
@@ -263,6 +272,10 @@ export function SubscriptionFormDialog({
             </AnimatePresence>
           </form>
         </Form>
+
+        <AnimatePresence initial={false}>
+          {editConflict && <EditConflictNotice key="edit-conflict" conflict={editConflict} />}
+        </AnimatePresence>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

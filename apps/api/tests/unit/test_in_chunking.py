@@ -32,6 +32,7 @@ _APP = _API / "app"
 CHUNKED = {
     "account_reconciliation_repository.get_latest_dates_across_users",
     "account_repository.get_by_ids_across_users",
+    "account_repository.lock_against_deletion",
     "asset_price_repository.get_latest_by_tickers",
     "card_settlement_repository.sum_by_account_ids",
     "card_settlement_repository.sum_by_account_ids_dated",
@@ -45,9 +46,11 @@ CHUNKED = {
     "group_settlement_repository._sum_leg_dated",
     "income_repository.sum_by_account_ids",
     "income_repository.sum_by_account_ids_dated",
+    "installment_repository.lock_by_ids",
     "notification_repository.clear_digest_pending",
     "notification_repository.list_digest_pending",
     "notification_repository.preferences_by_user_ids",
+    "payment_obligation_repository.lock_by_ids",
     "pot_ownership_repository._sum_leg",
     "pot_ownership_repository._sum_leg_dated",
     "pot_repository.list_accounts_by_pots",
@@ -61,9 +64,11 @@ CHUNKED = {
     "snapshot_repository.get_ids_with_snapshot_on_date",
     "snapshot_repository.get_latest_by_investments",
     "snapshot_repository.list_by_investments",
+    "subscription_repository.lock_by_ids",
     "transfer_repository._sum_leg",
     "transfer_repository._sum_leg_dated",
     "user_repository.get_by_ids",
+    "user_repository.lock_against_deletion",
     "user_settings_repository.get_string_by_user_ids",
 }
 
