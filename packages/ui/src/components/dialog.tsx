@@ -54,11 +54,11 @@ function ignoreWhileClosing(event: React.SyntheticEvent<HTMLDivElement>) {
 
 /*
  * An Enter still held down from before the dialog opened belongs to the press that opened it, and would
- * answer the dialog before it is read. A text field keeps its repeats.
+ * answer the dialog, or send its form from a field, before it is read. A textarea keeps its repeats.
  */
 function ignoreHeldEnter(event: React.KeyboardEvent<HTMLDivElement>) {
   if (event.key !== 'Enter' || !event.repeat || !(event.target instanceof Element)) return;
-  if (event.currentTarget.contains(event.target) && event.target.closest('button, a'))
+  if (event.currentTarget.contains(event.target) && event.target.closest('button, a, input'))
     event.preventDefault();
 }
 

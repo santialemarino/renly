@@ -17,7 +17,8 @@ interface RowActionButtonBaseProps {
    * second string for one concept, reviewed half as often and translated not at all.
    */
   tooltip: string;
-  disabled?: boolean;
+  // Waiting on its own press, which refuses another and keeps the focus.
+  pending?: boolean;
   // destructive: muted icon turning red on hover (delete). muted: muted icon turning to
   // the foreground color on hover (archive). default: plain ghost (edit / unarchive).
   variant?: 'default' | 'destructive' | 'muted';
@@ -48,7 +49,7 @@ export function RowActionButton(props: RowActionButtonProps) {
   const {
     icon: Icon,
     tooltip,
-    disabled,
+    pending,
     variant = 'default',
     className,
     iconClassName,
@@ -64,7 +65,9 @@ export function RowActionButton(props: RowActionButtonProps) {
   const icon = <Icon className={cn('size-4', iconClassName)} />;
 
   return (
-    <Tooltip>
+    // Keyed by the action, so that one which takes another's place (confirm, then undo) is a new button and
+    // not the old one with the focus still on it.
+    <Tooltip key={tooltip}>
       <TooltipTrigger asChild>
         {props.href ? (
           <Button
@@ -84,7 +87,7 @@ export function RowActionButton(props: RowActionButtonProps) {
             size="icon"
             className={buttonClassName}
             onClick={props.onClick}
-            disabled={disabled}
+            pending={pending}
             aria-label={tooltip}
             data-testid={testId}
             tabIndex={tabIndex}

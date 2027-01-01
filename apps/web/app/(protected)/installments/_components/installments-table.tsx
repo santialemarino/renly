@@ -216,7 +216,7 @@ export function InstallmentsTable({
                             icon={ArchiveRestore}
                             tooltip={t('actions.unarchive')}
                             onClick={() => handleUnarchive(inst)}
-                            disabled={archivingId === inst.id}
+                            pending={archivingId === inst.id}
                           />
                           <RowActionButton
                             icon={Trash2}
@@ -237,7 +237,7 @@ export function InstallmentsTable({
                             tooltip={t('actions.archive')}
                             variant="muted"
                             onClick={() => handleArchive(inst)}
-                            disabled={archivingId === inst.id}
+                            pending={archivingId === inst.id}
                           />
                           <RowActionButton
                             icon={Trash2}

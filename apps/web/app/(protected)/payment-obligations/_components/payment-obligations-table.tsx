@@ -249,7 +249,7 @@ export function PaymentObligationsTable({
                             icon={ArchiveRestore}
                             tooltip={t('actions.unarchive')}
                             onClick={() => handleUnarchive(o)}
-                            disabled={archivingId === o.id}
+                            pending={archivingId === o.id}
                           />
                           <RowActionButton
                             icon={Trash2}
@@ -276,7 +276,7 @@ export function PaymentObligationsTable({
                             tooltip={t('actions.archive')}
                             variant="muted"
                             onClick={() => handleArchive(o)}
-                            disabled={archivingId === o.id}
+                            pending={archivingId === o.id}
                           />
                           <RowActionButton
                             icon={Trash2}

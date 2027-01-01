@@ -45,6 +45,7 @@ export function PushSection({ initialPreferences }: PushSectionProps) {
   const [denied, setDenied] = useState(false);
   const [busy, setBusy] = useState(false);
   const status = useRef<HTMLSpanElement>(null);
+  const control = useRef<HTMLButtonElement>(null);
 
   // Read on mount rather than during render: both answers come from browser APIs that do not exist on
   // the server, and `supported === null` is "not asked yet" rather than "no" — the distinction is what
@@ -63,13 +64,15 @@ export function PushSection({ initialPreferences }: PushSectionProps) {
   }, []);
 
   // The button just pressed is gone, and the one in its place undoes it. The focus goes to what changed,
-  // so a second Enter undoes nothing.
+  // so a second Enter undoes nothing. Someone who has moved on meanwhile stays where they are.
   function settle(next: NotificationPreferences, nextEndpoint: string | null) {
+    const here = document.activeElement;
+    const waiting = here === control.current || here === document.body;
     flushSync(() => {
       setPreferences(next);
       setEndpoint(nextEndpoint);
     });
-    status.current?.focus({ preventScroll: true });
+    if (waiting) status.current?.focus({ preventScroll: true });
   }
 
   async function handleEnable() {
@@ -158,13 +161,20 @@ export function PushSection({ initialPreferences }: PushSectionProps) {
           </div>
 
           {subscribedHere ? (
-            <Button key="disable" variant="outline" onClick={handleDisable} pending={busy}>
+            <Button
+              key="disable"
+              ref={control}
+              variant="outline"
+              onClick={handleDisable}
+              pending={busy}
+            >
               <BellOff />
               {busy ? t('push.disabling') : t('push.disable')}
             </Button>
           ) : (
             <Button
               key="enable"
+              ref={control}
               brand
               onClick={handleEnable}
               pending={busy}

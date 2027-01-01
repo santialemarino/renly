@@ -28,6 +28,7 @@ import type { GroupSettleSuggestion } from '@/lib/api/group-settlements';
 import { useEntityFormDialog } from '@/lib/hooks/use-entity-form-dialog';
 import { useFormatters } from '@/lib/i18n/formatters';
 import { todayInTimezone } from '@/lib/utils/dates';
+import { focusDialogTitle } from '@/lib/utils/focus-dialog-title';
 
 interface WriteOffDialogProps {
   open: boolean;
@@ -127,7 +128,8 @@ export function WriteOffDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      {/* It opens filled in with the whole debt, so the title has the focus: an Enter too many writes nothing off. */}
+      <DialogContent onOpenAutoFocus={focusDialogTitle}>
         <DialogHeader>
           <DialogTitle>{t('settlements.writeOff.title')}</DialogTitle>
         </DialogHeader>

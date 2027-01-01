@@ -174,7 +174,7 @@ export function SubscriptionsTable({
                             icon={ArchiveRestore}
                             tooltip={t('actions.unarchive')}
                             onClick={() => handleUnarchive(sub)}
-                            disabled={archivingId === sub.id}
+                            pending={archivingId === sub.id}
                           />
                           <RowActionButton
                             icon={Trash2}
@@ -195,7 +195,7 @@ export function SubscriptionsTable({
                             tooltip={t('actions.archive')}
                             variant="muted"
                             onClick={() => handleArchive(sub)}
-                            disabled={archivingId === sub.id}
+                            pending={archivingId === sub.id}
                           />
                           <RowActionButton
                             icon={Trash2}

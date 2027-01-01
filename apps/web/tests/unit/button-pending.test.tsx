@@ -220,6 +220,7 @@ describe('an Enter held down since before a dialog opened', () => {
         <DialogContent aria-describedby={undefined}>
           <DialogTitle>Delete it?</DialogTitle>
           <textarea aria-label="text" />
+          <input aria-label="amount" />
           <Button>Keep</Button>
         </DialogContent>
       </Dialog>,
@@ -228,5 +229,8 @@ describe('an Enter held down since before a dialog opened', () => {
     expect(fireEvent.keyDown(screen.getByText('Keep'), held)).toBe(false);
     expect(fireEvent.keyDown(screen.getByText('Keep'), { key: 'Enter' })).toBe(true);
     expect(fireEvent.keyDown(screen.getByLabelText('text'), held)).toBe(true);
+    // A field would send its form.
+    expect(fireEvent.keyDown(screen.getByLabelText('amount'), held)).toBe(false);
+    expect(fireEvent.keyDown(screen.getByLabelText('amount'), { key: 'Enter' })).toBe(true);
   });
 });

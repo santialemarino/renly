@@ -46,6 +46,7 @@ import type { Group } from '@/lib/api/groups';
 import type { SharedDollarRate } from '@/lib/constants/dollar-rates';
 import { useEntityFormDialog } from '@/lib/hooks/use-entity-form-dialog';
 import { todayInTimezone } from '@/lib/utils/dates';
+import { focusDialogTitle } from '@/lib/utils/focus-dialog-title';
 
 // Form-internal sentinel for "no account named", matching AccountField's: a combobox cannot bind to
 // a nullish value cleanly, so the choice round-trips through this and maps back to none on send.
@@ -302,7 +303,8 @@ export function SettlementFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onDialogOpenChange}>
-      <DialogContent>
+      {/* It opens filled in with the whole debt, so the title has the focus: an Enter too many records nothing. */}
+      <DialogContent onOpenAutoFocus={focusDialogTitle}>
         <DialogHeader>
           <DialogTitle>
             {plan ? t('settlements.plan.title') : t('settlements.form.title')}

@@ -100,7 +100,7 @@ function RowActions({
           icon={ArchiveRestore}
           tooltip={t('actions.unarchive')}
           onClick={handleUnarchive}
-          disabled={unarchiving}
+          pending={unarchiving}
         />
       </div>
     );

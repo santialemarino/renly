@@ -63,6 +63,43 @@ test.describe('a question nobody has read yet (signed in)', () => {
     await page.keyboard.press('Enter');
   }
 
+  for (const [name, payer] of [
+    ['Settle up', 'Ana'],
+    ['Write off', 'me'],
+  ] as const)
+    test(`${name} opens filled in, and records nothing until it is read`, async ({ page }) => {
+      const group = await seedGroup();
+      const recorded = async () =>
+        ((await (await api.get(`/groups/${group.id}/settlements`)).json()) as { total: number })
+          .total;
+      try {
+        await post(`/groups/${group.id}/expenses`, {
+          date: today(),
+          amount: '1000.00',
+          currency: 'ARS',
+          split_method: 'equal',
+          splits: group.members.map((member) => ({ member_id: member.id })),
+          payer_member_id: group.members.find((member) => member.is_self === (payer === 'me'))!.id,
+        });
+        await page.goto(`/shared/${group.id}`);
+        const opener = page.getByRole('button', { name }).first();
+        await waitForHydration(opener);
+        const dialog = page.getByRole('dialog');
+        await pressHard(page, opener, dialog);
+        await expect(dialog.getByRole('heading')).toBeFocused();
+        await page.waitForLoadState('networkidle');
+        await expect(dialog).toHaveAttribute('data-state', 'open');
+        expect(await recorded()).toBe(0);
+
+        await tabTo(page, dialog.locator('input[name="amount"]'));
+        await page.keyboard.press('Enter');
+        await expect(dialog).toHaveCount(0);
+        expect(await recorded()).toBe(1);
+      } finally {
+        await api.delete(`/groups/${group.id}`);
+      }
+    });
+
   test('a payment that spills over shows its plan and records nothing', async ({ page }) => {
     const group = await seedGroup();
     const settled = async () =>

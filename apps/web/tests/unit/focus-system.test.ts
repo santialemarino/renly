@@ -158,7 +158,7 @@ describe('the focus line is solid and thin', () => {
  */
 describe('a button waiting on its own press keeps the focus', () => {
   const buttons = APP.filter(([path]) => path.endsWith('.tsx')).flatMap(([path, source]) =>
-    openingTags(source, /<Button\b/g).map((tag) => [path, tag] as const),
+    openingTags(source, /<\w*Button\b/g).map((tag) => [path, tag] as const),
   );
 
   it('finds the buttons', () => {
@@ -169,7 +169,7 @@ describe('a button waiting on its own press keeps the focus', () => {
 
   // What a button is called while its own press runs, under the names the app gives it.
   const BUSY =
-    /(?<![-\w])disabled=\{[^}]*\b(?:isSubmitting|saving|loading|deleting|archiving|creating|confirming|updating|busy|pending|isPending)\b/;
+    /(?<![-\w])disabled=\{[^}]*\b(?:isSubmitting|saving|loading|deleting|archiving|archivingId|unarchiving|resetting|creating|confirming|updating|busy|pending|isPending)\b/;
   // Buttons that may turn `disabled` while they wait, by file and the word they wait on.
   const ELSEWHERE: Record<string, string> = {
     'quick-add-trigger.tsx': 'opens a form, which takes the focus',

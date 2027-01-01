@@ -483,7 +483,7 @@ export function CreditCardsTable({
                               icon={ArchiveRestore}
                               tooltip={t('actions.unarchive')}
                               onClick={() => handleUnarchive(card)}
-                              disabled={unarchiving === card.id}
+                              pending={unarchiving === card.id}
                             />
                           </div>
                         ) : (

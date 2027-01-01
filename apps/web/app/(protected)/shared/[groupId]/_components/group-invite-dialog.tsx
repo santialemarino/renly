@@ -27,6 +27,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { StyledHint } from '@/components/styled-hint';
 import type { GroupMember } from '@/lib/api/groups';
 import { useFormatters } from '@/lib/i18n/formatters';
+import { focusDialogTitle } from '@/lib/utils/focus-dialog-title';
 
 interface GroupInviteDialogProps {
   open: boolean;
@@ -110,7 +111,8 @@ export function GroupInviteDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      {/* It can be sent as it opens, so the title has the focus: an Enter too many makes no link. */}
+      <DialogContent onOpenAutoFocus={focusDialogTitle}>
         <DialogHeader>
           <DialogTitle>{resending ? t('invite.resendTitle') : t('invite.title')}</DialogTitle>
         </DialogHeader>
