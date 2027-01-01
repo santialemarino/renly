@@ -84,11 +84,11 @@ All schedule constants are defined at the top of `scheduler.py`. Both the schedu
 
 ### 5. API endpoints
 
-| Endpoint                        | Method | Description                                                                     |
-| ------------------------------- | ------ | ------------------------------------------------------------------------------- |
-| `/asset-prices/{ticker}/latest` | GET    | Latest stored price for a ticker                                                |
-| `/asset-prices/{ticker}`        | GET    | Price history with optional `start_date`/`end_date` query params                |
-| `/asset-prices/refresh`         | POST   | Triggers on-demand price fetch for the caller's ticker-linked investments (202) |
+| Endpoint                        | Method | Description                                                                                          |
+| ------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
+| `/asset-prices/{ticker}/latest` | GET    | Latest stored price for a ticker                                                                     |
+| `/asset-prices/{ticker}`        | GET    | Price history with optional `start_date`/`end_date` query params                                     |
+| `/asset-prices/refresh`         | POST   | Triggers on-demand price fetch for the caller's ticker-linked investments (202), 10 an hour per user |
 
 All endpoints require authentication.
 

@@ -22,7 +22,8 @@ test('every response enforces a policy with a nonce of its own, which the page s
     const policy = response.headers()['content-security-policy'];
     const scripts = policy.split('; ').find((directive) => directive.startsWith('script-src'));
     const nonce = scripts?.match(/'nonce-([^']+)'/)?.[1];
-    expect(scripts).toBe(`script-src 'self' 'nonce-${nonce}'`);
+    // A dev server adds 'unsafe-eval'; the unit test holds production to leaving it out.
+    expect(scripts?.replace(" 'unsafe-eval'", '')).toBe(`script-src 'self' 'nonce-${nonce}'`);
 
     const tags = (await response.text()).match(/<script\b[^>]*>/g) ?? [];
     expect(tags.length).toBeGreaterThan(0);
