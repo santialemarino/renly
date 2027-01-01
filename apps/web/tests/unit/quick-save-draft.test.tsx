@@ -355,9 +355,10 @@ describe('a note or a task', () => {
     tab.take('note');
     expect(may()).toEqual([null, 'note']);
     tab.take('task');
-    expect(may()).toEqual([null, null]);
+    // The note may never have arrived, so it could still be a second one.
+    expect(may()).toEqual(['task', null]);
     tab.pickDay(DAY);
-    expect(may()).toEqual([null, 'task']);
+    expect(may()).toEqual(['task', 'task']);
     tab.write('bread');
     expect(may()).toEqual([null, null]);
   });

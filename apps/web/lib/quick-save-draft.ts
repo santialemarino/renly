@@ -83,13 +83,14 @@ const sameWords = (sent: SaveAttempt[], body: string) =>
 /*
  * What these words may already be saved as, when saving them now as `kind` would add another: an attempt
  * nobody confirmed went out as the other kind, or as a task with another day. Null when there is none, or
- * when saving now only repeats an attempt.
+ * when saving now only repeats the latest attempt. Repeating an earlier one still warns: it may never have
+ * arrived, and a later one may have.
  */
 export function savedOtherwise(draft: Draft, kind: QuickSaveKind): QuickSaveKind | null {
   const content = contentOf(draft, kind);
   if (!content.body) return null;
-  const sent = sameWords(draft.sent, draft.body);
-  if (sent.some((attempt) => isSame(attempt, content))) return null;
+  const words = sameWords(draft.sent, draft.body);
+  const sent = words.slice(words.findIndex((attempt) => isSame(attempt, content)) + 1);
   if (sent.some((attempt) => attempt.kind === 'task')) return 'task';
   return kind === 'task' && sent.length > 0 ? 'note' : null;
 }

@@ -338,11 +338,14 @@ describe('a save nobody confirmed', () => {
     expect(warning()).toBe(BOX.maybeSaved.note);
     await click(submit());
     expect(await screen.findByRole('alert')).toHaveTextContent(messages.tasks.new.error);
-    // Trying the same again adds nothing, whichever it is.
+    // Trying the latest again adds nothing.
     await waitFor(() => expect(warning()).toBeNull());
     await click(submit());
+    // The note may never have arrived, and the task may have.
     await pick('Note');
+    expect(warning()).toBe(BOX.maybeSaved.task);
     await click(submit());
+    await waitFor(() => expect(warning()).toBeNull());
     const [note, task, taskAgain, noteAgain] = sent();
     expect(task).toMatchObject({ path: '/api/tasks' });
     expect(task!.clientId).not.toBe(note!.clientId);
