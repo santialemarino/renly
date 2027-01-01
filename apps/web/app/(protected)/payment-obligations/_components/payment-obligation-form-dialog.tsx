@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -19,6 +20,7 @@ import {
 import { CurrencyCombobox } from '@/app/(protected)/_components/currency-combobox';
 import {
   createPaymentObligation,
+  loadLatestPaymentObligation,
   updatePaymentObligation,
 } from '@/app/(protected)/payment-obligations/payment-obligation-actions';
 import {
@@ -27,6 +29,7 @@ import {
 } from '@/app/(protected)/payment-obligations/payment-obligation-form-schema';
 import { AccountField } from '@/components/account-field';
 import { DatePickerInput } from '@/components/date-picker-input';
+import { EditConflictNotice } from '@/components/edit-conflict-notice';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/form';
 import { FormCombobox } from '@/components/form-combobox';
 import { LocaleAmountInput } from '@/components/locale-amount-input';
@@ -69,6 +72,7 @@ export function PaymentObligationFormDialog({
   const locale = useLocale();
   const t = useTranslations('paymentObligations');
   const tCommon = useTranslations('common');
+  const router = useRouter();
 
   const schema = useMemo(
     () => buildPaymentObligationFormSchema(tCommon('form.errors.required')),
@@ -98,7 +102,7 @@ export function PaymentObligationFormDialog({
 
   const sortedExpenseCategories = sortExpenseCategoriesByLabel((key) => tCommon(key), locale);
 
-  const { submitWithLifecycle } = useEntityFormDialog({
+  const { submitWithLifecycle, current, editConflict } = useEntityFormDialog({
     open,
     onOpenChange,
     form,
@@ -119,12 +123,16 @@ export function PaymentObligationFormDialog({
       notes: o?.notes ?? '',
     }),
     onSuccess,
+    loadLatest: (o) => loadLatestPaymentObligation(o.id),
+    onEditConflict: () => router.refresh(),
   });
 
   async function onSubmit(values: PaymentObligationFormValues) {
     await submitWithLifecycle(
       () =>
-        isEdit ? updatePaymentObligation(obligation.id, values) : createPaymentObligation(values),
+        current
+          ? updatePaymentObligation(current.id, values, current.updatedAt)
+          : createPaymentObligation(values),
       t(isEdit ? 'form.updateSuccess' : 'form.createSuccess'),
       t('form.saveError'),
     );
@@ -345,6 +353,10 @@ export function PaymentObligationFormDialog({
             />
           </form>
         </Form>
+
+        <AnimatePresence initial={false}>
+          {editConflict && <EditConflictNotice key="edit-conflict" conflict={editConflict} />}
+        </AnimatePresence>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

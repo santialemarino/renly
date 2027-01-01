@@ -15,6 +15,7 @@ from app.services import (
     payment_obligation_service,
     subscription_service,
 )
+from tests.unit.plan_lock_stub import stub_plan_locks
 
 # Tests for the symmetric FK-transition model in expense_service.update_expense (Phase 3,
 # follow-up Items 10 + audit round 2). The service composes per-FK transition detection,
@@ -24,6 +25,11 @@ from app.services import (
 # in test_reverse_for_unlink.py and test_advance_for_manual_entry.py.
 
 USER = User(id=1, email="user@test", password_hash="x", session_epoch=0)
+
+
+@pytest.fixture(autouse=True)
+def _no_plan_locks(monkeypatch):
+    stub_plan_locks(monkeypatch)
 
 
 def _entry(

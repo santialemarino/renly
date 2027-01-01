@@ -1,4 +1,5 @@
 from datetime import date as date_type
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,13 +13,14 @@ from app.domain import (
     PaymentPairingError,
     ReverseResult,
     closest_installment_cuota,
+    ensure_not_edited_since,
     installment_link_advanced_cursor,
 )
 from app.models.installment import Installment
 from app.models.user import User
 from app.repositories import credit_card_repository, installment_repository
 from app.schemas.installment import InstallmentResponse
-from app.services import account_service, exchange_rate_service
+from app.services import account_service, exchange_rate_service, plan_lock_service
 from app.utils.metrics import RateLookup, convert_optional
 from app.utils.pagination import MAX_LIST_ROWS
 
@@ -161,13 +163,21 @@ async def create_installment(
 # Update an existing installment plan. Only provided fields are changed.
 # Once any installment has been charged (current_installment > 1), contractual fields are
 # locked and modifying them raises InstallmentLockedFieldError (mapped to 400).
+#
+# The row is locked first. `expected_updated_at` is the version the edit started from: when the plan has
+# changed since (another tab, a linked expense, the scheduler), EditConflictError (409) is raised and nothing is saved.
+# Without it only the fields sent are written, whatever changed around them.
 async def update_installment(
     session: AsyncSession,
     installment_id: int,
     user: User,
+    *,
+    expected_updated_at: datetime | None = None,
     **fields: object,
 ) -> Installment:
+    await plan_lock_service.lock_plans(session, user.id, installment_ids=[installment_id], account_ids=[fields.get("default_account_id")])
     installment = await get_installment(session, installment_id, user)
+    ensure_not_edited_since(installment.updated_at, expected_updated_at)
     if installment.current_installment > 1:
         violated = diff_locked_fields(installment, fields)
         if violated:

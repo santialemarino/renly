@@ -296,6 +296,18 @@ class CurrencyChangeBlockedError(DomainError):
         super().__init__(self.message)
 
 
+# An edit started from a version of the row that is no longer the stored one: another tab, another device,
+# Mark Paid or the scheduler changed it in between. Nothing is saved, because the edit carries every field
+# of the form and would put the older values back. The client reads the row again and edits that. Mapped to 409.
+class EditConflictError(DomainError):
+    code = "edit_conflict"
+    status_code = 409
+
+    def __init__(self) -> None:
+        self.message = "This was changed after you opened it, so your changes weren't saved."
+        super().__init__(self.message)
+
+
 # Email address has not been verified yet; login (or a gated action) is blocked. Mapped to 403 by the API.
 class EmailNotVerifiedError(DomainError):
     code = "email_not_verified"

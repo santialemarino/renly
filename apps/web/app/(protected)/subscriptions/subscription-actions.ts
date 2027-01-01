@@ -1,8 +1,14 @@
 'use server';
 
 import type { SubscriptionFormValues } from '@/app/(protected)/subscriptions/subscription-form-schema';
+import { getSubscription, type Subscription } from '@/lib/api/subscriptions';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
-import { isRefusal, localizedApiError } from '@/lib/i18n/api-errors-server';
+import {
+  editRefusal,
+  isRefusal,
+  localizedApiError,
+  type EditRefusal,
+} from '@/lib/i18n/api-errors-server';
 
 function toBody(values: SubscriptionFormValues) {
   const { billingCycle, nextBillingDate, paymentMethod, creditCardId, defaultAccountId, ...rest } =
@@ -20,7 +26,7 @@ function toBody(values: SubscriptionFormValues) {
   };
 }
 
-export type SaveSubscriptionResult = { ok: true } | { ok: false; conflictDetail: string };
+export type SaveSubscriptionResult = { ok: true } | EditRefusal;
 
 export async function createSubscription(
   values: SubscriptionFormValues,
@@ -37,20 +43,28 @@ export async function createSubscription(
   return { ok: true };
 }
 
+// `expectedUpdatedAt` is the `updatedAt` the form was filled from: an edit of an older version is refused
+// with `editConflict` instead of overwriting what changed since.
 export async function updateSubscription(
   id: number,
   values: SubscriptionFormValues,
+  expectedUpdatedAt: string,
 ): Promise<SaveSubscriptionResult> {
   const res = await authenticatedFetch(`/subscriptions/${id}`, {
     method: 'PUT',
-    body: toBody(values),
+    body: { ...toBody(values), expected_updated_at: expectedUpdatedAt },
   });
   if (!res.ok) {
-    const detail = isRefusal(res) ? await localizedApiError(res) : null;
-    if (detail) return { ok: false, conflictDetail: detail };
+    const refusal = await editRefusal(res);
+    if (refusal) return refusal;
     throw new Error('Failed to update subscription');
   }
   return { ok: true };
+}
+
+// The stored version, for an edit dialog whose own has gone out of date. Null when it no longer exists.
+export async function loadLatestSubscription(id: number): Promise<Subscription | null> {
+  return getSubscription(id);
 }
 
 export async function deleteSubscription(id: number): Promise<void> {

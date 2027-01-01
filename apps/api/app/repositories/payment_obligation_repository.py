@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlmodel import select
 
 from app.models.payment_obligation import PaymentObligation
-from app.repositories.utils import apply_listing_filters
+from app.repositories.utils import apply_listing_filters, chunked
 from app.utils.pagination import apply_limit, capped
 
 _SORT_COLUMNS = {
@@ -69,6 +69,24 @@ async def get_by_id(session: AsyncSession, obligation_id: int, user_id: int) -> 
     return result.scalar_one_or_none()
 
 
+# Locks payment obligations for the rest of the transaction, in id order so two callers locking overlapping sets
+# cannot deadlock against each other, and re-reads them into whatever copies the session already holds.
+# Called only through plan_lock_service, which keeps the order with every other row. `user_id` scopes the
+# lock to one owner; the scheduler, which works across users, leaves it out.
+#
+# FOR NO KEY UPDATE (`key_share=True`), the lock an UPDATE of the row takes anyway: an insert that merely
+# references the plan does not wait for it.
+async def lock_by_ids(session: AsyncSession, obligation_ids: list[int], *, user_id: int | None = None) -> list[PaymentObligation]:
+    locked: list[PaymentObligation] = []
+    for ids in chunked(obligation_ids):
+        stmt = select(PaymentObligation).where(PaymentObligation.id.in_(ids)).order_by(PaymentObligation.id)
+        if user_id is not None:
+            stmt = stmt.where(PaymentObligation.user_id == user_id)
+        result = await session.execute(stmt.with_for_update(key_share=True).execution_options(populate_existing=True))
+        locked.extend(result.scalars().all())
+    return locked
+
+
 # Insert a new payment obligation.
 async def create(session: AsyncSession, obligation: PaymentObligation) -> PaymentObligation:
     session.add(obligation)
@@ -118,6 +136,7 @@ class PaymentObligationRepository:
     list_by_user = staticmethod(list_by_user)
     list_active_due = staticmethod(list_active_due)
     get_by_id = staticmethod(get_by_id)
+    lock_by_ids = staticmethod(lock_by_ids)
     create = staticmethod(create)
     save = staticmethod(save)
     delete = staticmethod(delete)

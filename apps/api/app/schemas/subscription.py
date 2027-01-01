@@ -54,6 +54,13 @@ class SubscriptionUpdate(RequestBase):
     )
     is_active: bool | None = Field(default=None, description="Whether the subscription is active.")
     next_billing_date: date_type | None = Field(default=None, description="Date of next billing event.")
+    expected_updated_at: datetime | None = Field(
+        default=None,
+        description=(
+            "The `updated_at` the edit started from, sent back exactly as it was read. When the subscription has changed since, "
+            "nothing is saved and the answer is 409 `edit_conflict`. Omit it to save without the check."
+        ),
+    )
 
     # Entry currencies must be convertible — reject codes outside the supported registry (422).
     _validate_currency = field_validator("currency")(validate_supported_currency)

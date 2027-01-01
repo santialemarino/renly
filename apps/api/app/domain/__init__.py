@@ -18,6 +18,7 @@ from app.domain.cycle_advance import (
     installment_link_advanced_cursor,
     subscription_link_advanced_cursor,
 )
+from app.domain.edit_conflict import ensure_not_edited_since
 from app.domain.errors import (
     AccountCardExclusivityError,
     AccountCurrencyChangeBlockedByDefaultError,
@@ -34,6 +35,7 @@ from app.domain.errors import (
     CardReconciliationFuturePeriodError,
     CurrencyChangeBlockedError,
     DomainError,
+    EditConflictError,
     EmailNotVerifiedError,
     ExchangeRateUnavailableError,
     ExpenseCycleObligationGoneError,
@@ -211,6 +213,7 @@ __all__ = [
     "CycleAdvanceDecision",
     "DEFAULT_EMAIL_CADENCE",
     "DomainError",
+    "EditConflictError",
     "EmailCadence",
     "EmailNotVerifiedError",
     "ExchangeRateUnavailableError",
@@ -346,6 +349,7 @@ __all__ = [
     "combine_positions",
     "compute_shares",
     "ensure_account_pairing",
+    "ensure_not_edited_since",
     "ensure_not_reconciliation_owned",
     "ensure_payment_pairing",
     "ensure_private_funding",
