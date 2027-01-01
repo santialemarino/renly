@@ -1,8 +1,14 @@
 'use server';
 
 import type { PaymentObligationFormValues } from '@/app/(protected)/payment-obligations/payment-obligation-form-schema';
+import { getPaymentObligation, type PaymentObligation } from '@/lib/api/payment-obligations';
 import { authenticatedFetch } from '@/lib/authenticated-fetch';
-import { isRefusal, localizedApiError } from '@/lib/i18n/api-errors-server';
+import {
+  editRefusal,
+  isRefusal,
+  localizedApiError,
+  type EditRefusal,
+} from '@/lib/i18n/api-errors-server';
 
 function toBody(values: PaymentObligationFormValues) {
   const {
@@ -32,7 +38,7 @@ function toBody(values: PaymentObligationFormValues) {
   };
 }
 
-export type SavePaymentObligationResult = { ok: true } | { ok: false; conflictDetail: string };
+export type SavePaymentObligationResult = { ok: true } | EditRefusal;
 
 export async function createPaymentObligation(
   values: PaymentObligationFormValues,
@@ -49,20 +55,28 @@ export async function createPaymentObligation(
   return { ok: true };
 }
 
+// `expectedUpdatedAt` is the `updatedAt` the form was filled from: an edit of an older version is refused
+// with `editConflict` instead of overwriting what changed since.
 export async function updatePaymentObligation(
   id: number,
   values: PaymentObligationFormValues,
+  expectedUpdatedAt: string,
 ): Promise<SavePaymentObligationResult> {
   const res = await authenticatedFetch(`/payment-obligations/${id}`, {
     method: 'PUT',
-    body: toBody(values),
+    body: { ...toBody(values), expected_updated_at: expectedUpdatedAt },
   });
   if (!res.ok) {
-    const detail = isRefusal(res) ? await localizedApiError(res) : null;
-    if (detail) return { ok: false, conflictDetail: detail };
+    const refusal = await editRefusal(res);
+    if (refusal) return refusal;
     throw new Error('Failed to update payment obligation');
   }
   return { ok: true };
+}
+
+// The stored version, for an edit dialog whose own has gone out of date. Null when it no longer exists.
+export async function loadLatestPaymentObligation(id: number): Promise<PaymentObligation | null> {
+  return getPaymentObligation(id);
 }
 
 export async function deletePaymentObligation(id: number): Promise<void> {

@@ -112,3 +112,12 @@ export async function getPaymentObligations(
   const raw: PaymentObligationRaw[] = await res.json();
   return raw.map(mapObligation);
 }
+
+// One payment obligation, archived or not. Null when it no longer exists.
+export async function getPaymentObligation(id: number): Promise<PaymentObligation | null> {
+  const res = await authenticatedFetch(`/payment-obligations/${id}`, { method: 'GET' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('Failed to fetch payment obligation');
+  const raw: PaymentObligationRaw = await res.json();
+  return mapObligation(raw);
+}

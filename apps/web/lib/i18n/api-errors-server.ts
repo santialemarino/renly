@@ -50,6 +50,25 @@ export function isRefusal(res: Response): boolean {
   return REFUSAL_STATUSES.includes(res.status);
 }
 
+// What a refused edit answers. `editConflict` marks the one refusal the dialog can offer a way out of: the
+// record changed after the edit was opened, so it can load the newer version (`useEntityFormDialog`).
+export interface EditRefusal {
+  ok: false;
+  conflictDetail: string;
+  editConflict?: boolean;
+}
+
+// The refusal of an edit that said which version it started from, or null for a failure with no reason
+// worth showing, which the caller throws on.
+export async function editRefusal(res: Response): Promise<EditRefusal | null> {
+  if (!isRefusal(res)) return null;
+  const { code } = await parseApiError(res.clone());
+  const conflictDetail = await localizedApiError(res);
+  return conflictDetail
+    ? { ok: false, conflictDetail, editConflict: code === 'edit_conflict' }
+    : null;
+}
+
 // The localized "too many attempts, try again in N minutes" for a rate-limited (429) response, else
 // null. For an action whose other failures are a fixed status rather than a reason worth showing.
 export async function rateLimitedMessage(res: Response): Promise<string | null> {

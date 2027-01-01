@@ -72,6 +72,10 @@
       },
       "togglePassword": "Mostrar contraseña"
     },
+    "editConflict": {
+      "replaces": "Al cargar la última versión se reemplaza lo que escribiste.",
+      "load": "Cargar la última versión"
+    },
     "amountMismatch": {
       "obligation": {
         "title": "¿Actualizar monto esperado?",

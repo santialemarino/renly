@@ -116,3 +116,12 @@ export async function getInstallments(params: GetInstallmentsParams = {}): Promi
   const raw: InstallmentRaw[] = await res.json();
   return raw.map(mapInstallment);
 }
+
+// One installment, archived or not. Null when it no longer exists.
+export async function getInstallment(id: number): Promise<Installment | null> {
+  const res = await authenticatedFetch(`/installments/${id}`, { method: 'GET' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('Failed to fetch installment');
+  const raw: InstallmentRaw = await res.json();
+  return mapInstallment(raw);
+}

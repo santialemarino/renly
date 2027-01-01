@@ -72,6 +72,10 @@
       },
       "togglePassword": "Show password"
     },
+    "editConflict": {
+      "replaces": "Loading the latest version replaces what you typed.",
+      "load": "Load latest version"
+    },
     "amountMismatch": {
       "obligation": {
         "title": "Update expected amount?",
