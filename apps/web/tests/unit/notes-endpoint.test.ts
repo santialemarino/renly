@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POST } from '@/app/api/notes/route';
+import { POST as POST_TASK } from '@/app/api/tasks/route';
 
-/* Who may save through the note box's endpoint, and what it sends on. */
+/* Who may save through the quick save box's two endpoints, which are one underneath, and what each sends on. */
 
 const mocks = vi.hoisted(() => ({ session: vi.fn(), api: vi.fn() }));
 vi.mock('@/lib/auth', async () => ({
@@ -87,6 +88,37 @@ describe('POST /api/notes', () => {
     expect((await save({ ...NOTE, body: '\x01'.repeat(10_000) })).status).toBe(201);
     mocks.api.mockClear();
     expect((await save({ ...NOTE, body: '\x01'.repeat(10_200) })).status).toBe(413);
+    expect(mocks.api).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/tasks', () => {
+  const TASK = { ...NOTE, body: 'milk', day: '2027-01-04' };
+  const saveTask = (body: unknown) =>
+    POST_TASK(
+      new Request('http://localhost/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Host: 'renly.test' },
+        body: JSON.stringify(body),
+      }),
+    );
+
+  it.each(['2027-01-04', null])('sends the task on with its day, %s', async (day) => {
+    expect((await saveTask({ ...TASK, day })).status).toBe(201);
+    const [path, init] = mocks.api.mock.calls[0]!;
+    expect(path).toBe('/tasks');
+    expect(init.headers.Authorization).toBe('Bearer token');
+    expect(JSON.parse(init.body)).toEqual({ client_id: 'an-id', title: 'milk', due_on: day });
+  });
+
+  it('takes the longest task there can be, and nothing longer', async () => {
+    expect((await saveTask({ ...TASK, body: '\x01'.repeat(500) })).status).toBe(201);
+    expect((await saveTask({ ...TASK, body: '\x01'.repeat(700) })).status).toBe(413);
+  });
+
+  it('refuses it when somebody else is signed in', async () => {
+    mocks.session.mockResolvedValue({ user: { id: '8', accessToken: 'token' } });
+    expect((await saveTask(TASK)).status).toBe(401);
     expect(mocks.api).not.toHaveBeenCalled();
   });
 });

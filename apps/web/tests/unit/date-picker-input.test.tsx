@@ -66,8 +66,15 @@ vi.mock('@repo/ui/components', () => ({
     return open ? <div data-testid="calendar-popover">{children}</div> : null;
   },
   focusCalendarDay: () => {},
-  Calendar: ({ onSelect }: { onSelect: (date: Date | undefined) => void }) => (
+  Calendar: ({
+    defaultMonth,
+    onSelect,
+  }: {
+    defaultMonth: Date;
+    onSelect: (date: Date | undefined) => void;
+  }) => (
     <>
+      <p data-testid="month">{`${defaultMonth.getFullYear()}-${defaultMonth.getMonth() + 1}`}</p>
       <button type="button" onClick={() => onSelect(new Date(2026, 10, 5))}>
         5
       </button>
@@ -78,10 +85,10 @@ vi.mock('@repo/ui/components', () => ({
   ),
 }));
 
-function picker(onChange: (value: string) => void) {
+function picker(onChange: (value: string) => void, { value = '2026-11-01', minDate = '' } = {}) {
   return (
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-      <DatePickerInput value="2026-11-01" onChange={onChange} data-testid="date" />
+      <DatePickerInput value={value} minDate={minDate} onChange={onChange} data-testid="date" />
     </NextIntlClientProvider>
   );
 }
@@ -105,5 +112,20 @@ describe('DatePickerInput', () => {
     fireEvent.click(screen.getByRole('button', { name: 'selected day' }));
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.queryByTestId('calendar-popover')).not.toBeInTheDocument();
+  });
+
+  const now = new Date();
+  const thisMonth = `${now.getFullYear()}-${now.getMonth() + 1}`;
+  it.each([
+    ['its own day', '2026-11-01', '', '2026-11'],
+    ['its own day, after the first allowed', '2026-11-01', '2026-09-15', '2026-11'],
+    ['the first day allowed, when its own is before it', '2026-11-01', '2031-03-15', '2031-3'],
+    ['today with no day', '', '', thisMonth],
+    ['today with no day, after the first allowed', '', '2020-01-15', thisMonth],
+    ['the first day allowed with no day', '', '2099-03-15', '2099-3'],
+  ])('opens on the month of %s', (_, value, minDate, month) => {
+    render(picker(vi.fn(), { value, minDate }));
+    fireEvent.click(screen.getByTestId('date'));
+    expect(screen.getByTestId('month')).toHaveTextContent(month);
   });
 });
