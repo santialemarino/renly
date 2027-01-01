@@ -77,6 +77,18 @@ export async function deleteTransaction(
   if (!res.ok) throw new Error('Failed to delete transaction');
 }
 
+// The outcome of a price lookup: the price, or null when there is none to show, with a message worth
+// showing when the reason is a rate limit rather than a missing price.
+export type PriceLookupResult = {
+  price: {
+    price: number;
+    currency: string;
+    convertedPrice: number | null;
+    convertedCurrency: string | null;
+  } | null;
+  message: string | null;
+};
+
 // Fetches the price for a ticker on a specific date (get from DB or fetch from provider).
 // When convertTo is provided, the backend converts the price to the target currency — at the pot's
 // dollar rate when `investmentId` names an investment a pot holds, so the figure every owner's share is
@@ -87,24 +99,22 @@ export async function fetchPriceForDate(
   category: string,
   convertTo?: string,
   investmentId?: number,
-): Promise<{
-  price: number;
-  currency: string;
-  convertedPrice: number | null;
-  convertedCurrency: string | null;
-} | null> {
+): Promise<PriceLookupResult> {
   const qs = new URLSearchParams({ date, category });
   if (convertTo) qs.append('convert_to', convertTo);
   if (investmentId !== undefined) qs.append('investment_id', String(investmentId));
   const res = await authenticatedFetch(`/asset-prices/${ticker}/lookup?${qs}`, { method: 'GET' });
-  if (!res.ok) return null;
+  if (!res.ok) return { price: null, message: await rateLimitedMessage(res) };
   const raw = await res.json();
-  if (!raw) return null;
+  if (!raw) return { price: null, message: null };
   return {
-    price: Number(raw.price),
-    currency: raw.currency,
-    convertedPrice: raw.converted_price !== null ? Number(raw.converted_price) : null,
-    convertedCurrency: raw.converted_currency,
+    price: {
+      price: Number(raw.price),
+      currency: raw.currency,
+      convertedPrice: raw.converted_price !== null ? Number(raw.converted_price) : null,
+      convertedCurrency: raw.converted_currency,
+    },
+    message: null,
   };
 }
 
