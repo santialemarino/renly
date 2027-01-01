@@ -1256,8 +1256,11 @@ async def create_pot(
     pot = await pot_repository.create(admin_session, pot)
     await pot_repository.save_permission(admin_session, PotMemberPermission(pot_id=pot.id, member_id=member.id, can_view=True, can_write=True))
     await _audit(admin_session, pot, user, AuditAction.created)
+    # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
+    await admin_session.refresh(pot)
+    response = await get_pot(admin_session, pot.id, user)
     await admin_session.commit()
-    return await get_pot(admin_session, pot.id, user)
+    return response
 
 
 # Renames a pot, or changes how often it is expected to be re-valued or who may see it by default.
@@ -1291,9 +1294,11 @@ async def update_pot(
         pot.visibility = visibility
     await pot_repository.save(session, pot)
     await _audit(session, pot, user, AuditAction.updated)
-    await session.commit()
+    # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
     await session.refresh(pot)
-    return await get_pot(session, pot.id, user)
+    response = await get_pot(session, pot.id, user)
+    await session.commit()
+    return response
 
 
 # --- The dollar rate, changed by the owners' agreement ---
@@ -1382,6 +1387,7 @@ async def _rate_context(session: AsyncSession, pot: Pot) -> tuple[dict[int, Grou
 @dataclass(frozen=True)
 class _RateParty:
     pot: Pot
+    group: Group | None
     member: GroupMember
     members_by_id: dict[int, GroupMember]
     balances: dict[int, Decimal]
@@ -1410,18 +1416,21 @@ async def _require_rate_party(admin_session: AsyncSession, pot_id: int, user: Us
     if lock:
         await pot_repository.lock(admin_session, pot.id)
         members_by_id, balances = await _rate_context(admin_session, pot)
-    return _RateParty(pot=pot, member=member, members_by_id=members_by_id, balances=balances)
+    group = await group_repository.get_by_id(admin_session, pot.group_id)
+    return _RateParty(pot=pot, group=group, member=member, members_by_id=members_by_id, balances=balances)
 
 
 # What the rate surface answers: the pot's name and group, its rate, the pending proposal and what the
 # reader may do. Nothing else about the pot, because a hidden owner reads exactly this.
-async def _rate_response(admin_session: AsyncSession, party: _RateParty) -> PotDollarRateResponse:
-    group = await group_repository.get_by_id(admin_session, party.pot.group_id)
+#
+# Built from the party alone, so a write answers from what it read under the pot's lock: a change of rate
+# moves no units and no seats, and after its commit a waiting deletion can take the pot.
+def _rate_response(party: _RateParty) -> PotDollarRateResponse:
     return PotDollarRateResponse(
         pot_id=party.pot.id,
         name=party.pot.name,
         group_id=party.pot.group_id,
-        group_name=group.name if group is not None else "",
+        group_name=party.group.name if party.group is not None else "",
         dollar_rate=party.pot.dollar_rate,
         dollar_rate_proposal=_proposal_response(party.pot, party.balances, party.members_by_id, party.member.id),
         can_change_dollar_rate=_may_propose_rate(party.balances, party.members_by_id, party.member.id) and party.pot.dollar_rate_proposal is None,
@@ -1431,7 +1440,7 @@ async def _rate_response(admin_session: AsyncSession, party: _RateParty) -> PotD
 # Reads a pot's dollar rate and any pending change of it, for a member who may see the pot or owns part
 # of it.
 async def get_dollar_rate(admin_session: AsyncSession, pot_id: int, user: User) -> PotDollarRateResponse:
-    return await _rate_response(admin_session, await _require_rate_party(admin_session, pot_id, user, lock=False))
+    return _rate_response(await _require_rate_party(admin_session, pot_id, user, lock=False))
 
 
 # Proposes a new dollar rate, or sets it outright when there is nobody else to ask.
@@ -1464,14 +1473,13 @@ async def propose_dollar_rate(admin_session: AsyncSession, pot_id: int, user: Us
         await _audit(
             admin_session, pot, user, AuditAction.updated, variant=_RATE_PROPOSED, from_rate=pot.dollar_rate.value, to_rate=dollar_rate.value
         )
-        group = await group_repository.get_by_id(admin_session, pot.group_id)
         await admin_session.commit()
         await notification_service.dispatch(
             NotificationEvent.ownership_changed,
             _owner_user_ids(agreers - {member.id}, party.members_by_id),
-            notification_payload(pot, group, {"variant": "dollar_rate_proposed_to_you", "actor": member.display_name}),
+            notification_payload(pot, party.group, {"variant": "dollar_rate_proposed_to_you", "actor": member.display_name}),
         )
-    return await get_dollar_rate(admin_session, pot.id, user)
+    return _rate_response(party)
 
 
 # Gives the caller's agreement to the pending change, and applies it once every owner has.
@@ -1505,7 +1513,7 @@ async def agree_dollar_rate(admin_session: AsyncSession, pot_id: int, user: User
     else:
         await pot_repository.save(admin_session, pot)
         await admin_session.commit()
-    return await get_dollar_rate(admin_session, pot.id, user)
+    return _rate_response(party)
 
 
 # Withdraws the pending change. Nothing had changed, so nothing is undone; the owners who were asked to
@@ -1522,14 +1530,13 @@ async def withdraw_dollar_rate(admin_session: AsyncSession, pot_id: int, user: U
     _clear_rate_proposal(pot)
     await pot_repository.save(admin_session, pot)
     await _audit(admin_session, pot, user, AuditAction.updated, variant=_RATE_WITHDRAWN, from_rate=pot.dollar_rate.value, to_rate=proposed.value)
-    group = await group_repository.get_by_id(admin_session, pot.group_id)
     await admin_session.commit()
     await notification_service.dispatch(
         NotificationEvent.ownership_changed,
         _owner_user_ids(agreers - {member.id}, party.members_by_id),
-        notification_payload(pot, group, {"variant": "dollar_rate_withdrawn_to_you", "actor": member.display_name}),
+        notification_payload(pot, party.group, {"variant": "dollar_rate_withdrawn_to_you", "actor": member.display_name}),
     )
-    return await get_dollar_rate(admin_session, pot.id, user)
+    return _rate_response(party)
 
 
 # Keeps a pending proposal in step with a ledger write that just committed, on the writer's session.
@@ -1670,6 +1677,19 @@ async def delete_pot(session: AsyncSession, pot_id: int, user: User) -> None:
     await session.commit()
 
 
+# Commits a change of somebody's access and answers with the pot, read before the commit: once it releases
+# the locks, a waiting deletion can take the rows. An admin may have just taken away their OWN view; that
+# change stands, and the answer is the 404 anybody who cannot see the pot gets.
+async def _commit_access_change(session: AsyncSession, pot: Pot, user: User) -> PotResponse:
+    try:
+        response = await get_pot(session, pot.id, user)
+    except NotFoundError:
+        await session.commit()
+        raise
+    await session.commit()
+    return response
+
+
 # Grants or changes one member's access to a pot. Group admin only, per V4/V6 — and note that being
 # an admin is what lets you SET this, never what lets you read anything: an admin with can_view false
 # sees nothing of the pot, which is the whole content of "administration never grants visibility".
@@ -1712,8 +1732,7 @@ async def set_permission(
         # cannot see is not a state this product has a meaning for.
         PotMemberPermission(pot_id=pot.id, member_id=member.id, can_view=can_view or can_write, can_write=can_write),
     )
-    await session.commit()
-    return await get_pot(session, pot.id, user)
+    return await _commit_access_change(session, pot, user)
 
 
 # Removes a member's explicit permission row, dropping them back to the pot's visibility default.
@@ -1740,8 +1759,7 @@ async def clear_permission(session: AsyncSession, pot_id: int, member_id: int, u
         payload={"pot": pot.name, "member": member.display_name if member is not None else None},
     )
     await pot_repository.delete_permission(session, permission)
-    await session.commit()
-    return await get_pot(session, pot.id, user)
+    return await _commit_access_change(session, pot, user)
 
 
 # Moves holdings into a pot, or back out of it into the caller's private scope.
@@ -1817,8 +1835,10 @@ async def move_holdings(
         # and a count is a value no sentence interpolates, which is the other half of the rule this
         # payload follows: it holds exactly what the copy renders.
     )
+    # Read back before the commit: once it releases the locks, a waiting deletion can take the rows.
+    response = await get_pot(session, pot.id, user)
     await session.commit()
-    return await get_pot(session, pot.id, user)
+    return response
 
 
 # Resolves ONE private holding the caller may contribute, or raises the refusal it earns.
