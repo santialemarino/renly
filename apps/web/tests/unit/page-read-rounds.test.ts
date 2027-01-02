@@ -111,6 +111,7 @@ const LATER: Record<string, { rounds: number; reads?: Record<string, string> }> 
   },
   subscriptions: { rounds: 2, reads: { getSubscriptions: SETTINGS } },
   tasks: { rounds: 1 },
+  today: { rounds: 1 },
 };
 
 const WELCOME = 'the first-run checklist, read only while onboarding is not completed';

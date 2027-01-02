@@ -103,11 +103,15 @@ function mapTask(raw: TaskRaw): Task {
 export async function getTasks({
   done,
   page,
+  pageSize,
 }: {
   done: boolean;
   page: number;
+  // The API's own when left out.
+  pageSize?: number;
 }): Promise<Page<Task>> {
   const qs = new URLSearchParams({ done: String(done), page: String(page) });
+  if (pageSize) qs.set('page_size', String(pageSize));
   const res = await authenticatedFetch(`/tasks?${qs.toString()}`, { method: 'GET' });
   if (!res.ok) throw new Error('Failed to fetch tasks');
   const raw: PageRaw<TaskRaw> = await res.json();

@@ -46,6 +46,8 @@ interface InlineLinkBaseProps {
   // Optional leading icon (rotates on hover, like the nav items); the underline stays under the text only.
   icon?: LucideIcon;
   className?: string;
+  // The whole name, for a link whose words say too little out of their place. It has to hold those words.
+  ariaLabel?: string;
   // A composite widget's roving tab stop (a section header in the snapshots grid).
   tabIndex?: number;
   children: React.ReactNode;
@@ -77,7 +79,15 @@ type InlineLinkProps = InlineLinkBaseProps &
  * internal routes), otherwise a `<button>` for the action — the styling is identical.
  */
 export function InlineLink(props: InlineLinkProps) {
-  const { color = 'link', size = 'sm', icon: Icon, className, tabIndex, children } = props;
+  const {
+    color = 'link',
+    size = 'sm',
+    icon: Icon,
+    className,
+    ariaLabel,
+    tabIndex,
+    children,
+  } = props;
   const root = cn(
     'group/inline-link outline-none transition-colors duration-200 ease-out focus-visible:animate-focus-bump-subtle',
     // With an icon the root is a flex row (underline lives on the text span); without, the root is
@@ -106,6 +116,7 @@ export function InlineLink(props: InlineLinkProps) {
         target="_blank"
         rel="noopener noreferrer"
         className={root}
+        aria-label={ariaLabel}
         tabIndex={tabIndex}
       >
         {content}
@@ -118,7 +129,7 @@ export function InlineLink(props: InlineLinkProps) {
   // delegation; without one the link still works, degrading to a native jump.
   if ('href' in props && props.href !== undefined && props.href.startsWith('#')) {
     return (
-      <a href={props.href} className={root} tabIndex={tabIndex}>
+      <a href={props.href} className={root} aria-label={ariaLabel} tabIndex={tabIndex}>
         {content}
       </a>
     );
@@ -131,6 +142,7 @@ export function InlineLink(props: InlineLinkProps) {
         download={props.download}
         prefetch={props.download ? false : undefined}
         className={root}
+        aria-label={ariaLabel}
         tabIndex={tabIndex}
       >
         {content}
@@ -144,6 +156,7 @@ export function InlineLink(props: InlineLinkProps) {
       onClick={props.onClick}
       aria-expanded={props.expanded}
       className={root}
+      aria-label={ariaLabel}
       tabIndex={tabIndex}
     >
       {content}

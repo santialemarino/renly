@@ -81,15 +81,18 @@ describe('hasModule', () => {
 describe('Your day', () => {
   const day = MODULES.find(({ key }) => key === 'day')!;
 
-  it('opens on Notes and shows no money tools', () => {
-    expect(day.menu.home.href).toBe(ROUTES.notes);
+  it('opens on Today and shows no money tools', () => {
+    expect(day.menu.home.href).toBe(ROUTES.today);
     expect(day.hasMoneyTools).toBe(false);
   });
 
-  it.each([ROUTES.notes, ROUTES.tasks])('owns %s only for someone who has it', (path) => {
-    expect(moduleForPath(path, [MONEY, day])).toBe(day);
-    expect(moduleForPath(path, [MONEY])).toBeNull();
-  });
+  it.each([ROUTES.today, ROUTES.notes, ROUTES.tasks])(
+    'owns %s only for someone who has it',
+    (path) => {
+      expect(moduleForPath(path, [MONEY, day])).toBe(day);
+      expect(moduleForPath(path, [MONEY])).toBeNull();
+    },
+  );
 });
 
 describe('moduleForPath', () => {

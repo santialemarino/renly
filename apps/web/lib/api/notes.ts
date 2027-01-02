@@ -34,11 +34,15 @@ function mapNote(raw: NoteRaw): Note {
 export async function getNotes({
   done,
   page,
+  pageSize,
 }: {
   done: boolean;
   page: number;
+  // The API's own when left out.
+  pageSize?: number;
 }): Promise<Page<Note>> {
   const qs = new URLSearchParams({ done: String(done), page: String(page) });
+  if (pageSize) qs.set('page_size', String(pageSize));
   const res = await authenticatedFetch(`/notes?${qs.toString()}`, { method: 'GET' });
   if (!res.ok) throw new Error('Failed to fetch notes');
   const raw: PageRaw<NoteRaw> = await res.json();

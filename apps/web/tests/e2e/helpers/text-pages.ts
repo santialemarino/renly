@@ -26,6 +26,8 @@ export const TEXT_SWEEP_SKIPS: Record<string, string> = {
     'a 404 unless "Your day" is on, which only an admin can do. notes.auth.spec.ts makes the same check there, at every width and in both languages',
   '/tasks':
     'a 404 unless "Your day" is on, like /notes. tasks.auth.spec.ts makes the same check there, at every width and in both languages',
+  '/today':
+    'a 404 unless "Your day" is on, like /notes. today.auth.spec.ts makes the same check there, at every width and in both languages',
   '/shared/pots/[id]/buy-out':
     'a 404 unless the pot is priced and divided (buy-out also needs a second active seat). a11y-routes.auth.spec.ts seeds such a pot, but this sweep does not use that seed yet (U12b)',
   '/shared/pots/[id]/contribute':

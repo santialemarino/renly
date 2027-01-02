@@ -429,7 +429,8 @@
       "invitePeople": "Invitar personas",
       "help": "Ayuda",
       "sendFeedback": "Enviar comentarios",
-      "feedback": "Comentarios"
+      "feedback": "Comentarios",
+      "today": "Hoy"
     },
     "modules": {
       "switch": "Cambiar de módulo (ahora en {module})",
@@ -4865,5 +4866,34 @@
     "pot_dollar_rate_already_agreed": "Ya aceptaste este cambio de tipo de dólar.",
     "pot_dollar_rate_not_yours": "Solo quien propuso este cambio de tipo de dólar puede retirarlo.",
     "pot_seat_departed": "Esto le devolvería parte del fondo a alguien que dejó el grupo o eliminó su cuenta."
+  },
+  "today": {
+    "metadata": {
+      "title": "Hoy",
+      "description": "Las tareas de hoy y lo que guardaste"
+    },
+    "title": "Hoy",
+    "seeAll": "Ver todas",
+    "tasks": {
+      "title": "Tareas",
+      "seeAll": "Ver todas las tareas",
+      "done": "{count, plural, one {# hecha hoy} other {# hechas hoy}}",
+      "empty": {
+        "title": "No hay nada para hoy",
+        "description": "Acá aparecen las tareas que planeás para hoy."
+      },
+      "allDone": {
+        "title": "Terminaste todo lo de hoy",
+        "description": "No te queda nada pendiente para hoy."
+      }
+    },
+    "notes": {
+      "title": "Notas",
+      "seeAll": "Ver todas las notas",
+      "empty": {
+        "title": "Hoy no guardaste nada",
+        "description": "Acá aparecen las notas que escribís hoy."
+      }
+    }
   }
 }

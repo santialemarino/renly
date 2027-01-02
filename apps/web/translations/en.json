@@ -429,7 +429,8 @@
       "invitePeople": "Invite People",
       "help": "Help",
       "sendFeedback": "Send Feedback",
-      "feedback": "Feedback"
+      "feedback": "Feedback",
+      "today": "Today"
     },
     "modules": {
       "switch": "Switch module (now in {module})",
@@ -4865,5 +4866,34 @@
     "pot_dollar_rate_already_agreed": "You have already agreed to this change of dollar rate.",
     "pot_dollar_rate_not_yours": "Only the owner who proposed this change of dollar rate can withdraw it.",
     "pot_seat_departed": "This would give part of the pot back to someone who has left the group or deleted their account."
+  },
+  "today": {
+    "metadata": {
+      "title": "Today",
+      "description": "Today's tasks and what you saved"
+    },
+    "title": "Today",
+    "seeAll": "See all",
+    "tasks": {
+      "title": "Tasks",
+      "seeAll": "See all tasks",
+      "done": "{count, plural, one {# done today} other {# done today}}",
+      "empty": {
+        "title": "Nothing for today",
+        "description": "The tasks you plan for today show up here."
+      },
+      "allDone": {
+        "title": "All done for today",
+        "description": "You've finished everything you had for today."
+      }
+    },
+    "notes": {
+      "title": "Notes",
+      "seeAll": "See all notes",
+      "empty": {
+        "title": "Nothing saved today",
+        "description": "The notes you write today show up here."
+      }
+    }
   }
 }

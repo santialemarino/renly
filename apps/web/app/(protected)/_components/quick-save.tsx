@@ -46,8 +46,11 @@ import { isPageShortcut } from '@/lib/utils/keyboard';
 // Past this a save is given up on. The text stays, and trying it again can't store it twice.
 const SAVE_TIMEOUT_MS = 15_000;
 
-// The page that lists each kind.
-const PAGES = { note: ROUTES.notes, task: ROUTES.tasks } as const;
+// The pages that list each kind.
+const PAGES: Record<QuickSaveKind, readonly string[]> = {
+  note: [ROUTES.today, ROUTES.notes],
+  task: [ROUTES.today, ROUTES.tasks],
+};
 
 type SaveResult = 'saved' | 'signedOut' | 'failed';
 
@@ -316,7 +319,7 @@ function QuickSaveBox({ userId, timeZone, open, onOpenChange }: QuickSaveBoxProp
       toast.success(kind === 'task' ? tTask('success') : t('success'), { id: 'quick-save' });
     }
     onOpenChange(false);
-    if (window.location.pathname === PAGES[kind]) router.refresh();
+    if (PAGES[kind].includes(window.location.pathname)) router.refresh();
   }
 
   return (

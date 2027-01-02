@@ -145,6 +145,12 @@ const PRIMARY: Record<string, Record<string, string>> = {
     getSettings:
       'whether the page exists for this person, as on /notes, and the day it is for them',
   },
+  today: {
+    getNotes: LIST,
+    getSettings:
+      'whether the page exists for this person, as on /notes, and the day it is for them',
+    getTasks: LIST,
+  },
 };
 
 /*

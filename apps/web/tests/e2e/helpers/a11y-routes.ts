@@ -43,8 +43,9 @@ export const ADMIN_ROUTES: readonly string[] = PROTECTED_ROUTES.filter(
  * the two must not run at once.
  */
 export const DAY_ROUTE_SPECS: Readonly<Record<string, string>> = {
-  [ROUTES.notes]: 'notes.auth.spec.ts',
+  [ROUTES.today]: 'today.auth.spec.ts',
   [ROUTES.tasks]: 'tasks.auth.spec.ts',
+  [ROUTES.notes]: 'notes.auth.spec.ts',
 };
 
 export const DAY_ROUTES: readonly string[] = Object.keys(DAY_ROUTE_SPECS);
