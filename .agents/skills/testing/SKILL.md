@@ -113,6 +113,12 @@ pnpm test:e2e        # Playwright E2E
     edit moves one time, changes only the end, or starts the pattern again; and a restored series goes on. Which
     day comes next is `tests/unit/test_task_repeat.py`, against a day-by-day walk and hand-read dates: one list,
     `fixtures/task_repeat_days.json`, that the web's `task-repeat.cross-app.test.ts` reads too.
+  - `test_savings_goal_queries.py` — `LEDGER_TEST_DATABASE_URL`. Goals: what each CHECK of the three tables refuses,
+    what a savings goal needs of its goal when the transaction commits (a trigger, since no CHECK reads two tables), and
+    the backup round trip, which puts restored goals after the ones the account has.
+  - `test_savings_goals_api.py` — the two `RLS_TEST_*` vars. The savings goals endpoints over HTTP with real tokens:
+    every way a goal changes place leaves each group numbered from 0, also with many writes at once; a stale edit is
+    refused when it would undo something; a closed goal changes only once reopened; somebody else's goal is a 404.
   - `test_shared_flow_queries.py` — `LEDGER_TEST_DATABASE_URL` (the BYPASSRLS admin role, `renly_admin`). The three queries
     whose whole correctness lives in the SQL: the `/expenses` UNION (does it return the caller's
     SHARE or the whole expense, and is its page order total across two tables whose ids collide), the

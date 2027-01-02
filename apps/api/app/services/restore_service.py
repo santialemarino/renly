@@ -1,8 +1,8 @@
 # Restore-from-export: re-import a Renly JSON export (the inverse of GET /me/export). Additive and
 # non-destructive — it only inserts, never deletes or overwrites. Rows are inserted in spec order
 # (parents first); each child FK is remapped from the exported id to the freshly inserted id, and a row
-# whose required parent can't be resolved is skipped. It does NOT dedup (see restore_specs, and its two
-# exceptions, notes and tasks), so it is not idempotent — re-restoring adds everything again; it targets a
+# whose required parent can't be resolved is skipped. It does NOT dedup (see restore_specs, and its
+# exceptions: notes, tasks and goals), so it is not idempotent — re-restoring adds everything again; it targets a
 # fresh account. The confirm path re-runs the whole plan server-side — it never trusts client-supplied counts.
 
 import asyncio
@@ -22,7 +22,7 @@ from sqlmodel import SQLModel
 from app.domain import InvalidImportFileError
 from app.domain.restore_specs import RESTORE_SPECS, SKIPPED_ENTITIES, RestoreSpec
 from app.models.user import User
-from app.repositories import card_settlement_repository, restore_repository
+from app.repositories import card_settlement_repository, restore_repository, savings_goal_repository, user_repository
 from app.schemas.restore import RestoreEntityStat, RestorePreviewResponse, RestoreResultResponse
 
 logger = logging.getLogger(__name__)
@@ -98,10 +98,28 @@ def _build_model(model_cls: type[SQLModel], values: dict[str, Any]) -> SQLModel:
     return model_cls(**kwargs)
 
 
+# The old ids of the rows whose other half, one of `rows`, can be rebuilt (see RestoreSpec.other_half).
+async def _list_ids_with_half(spec: RestoreSpec, rows: list[Any], user: User) -> set[int]:
+    [link] = spec.fks
+    whole: set[int] = set()
+    for index, raw in enumerate(rows):
+        if index % _ROWS_PER_YIELD == 0:
+            await asyncio.sleep(0)
+        if not isinstance(raw, dict) or not isinstance(raw.get(link.field), int):
+            continue
+        try:
+            _build_model(spec.model, {**raw, "user_id": user.id})
+        except ValueError:
+            continue
+        whole.add(raw[link.field])
+    return whole
+
+
 # Runs the restore plan for one entity: remap FKs, build models, and (when apply) insert every valid
 # row. Mutates id_maps[spec.key] with old-id → new-id so later specs can remap their children. No dedup
-# beyond a spec's unique_field and open_series_field — a row whose required parent can't be resolved (or
-# whose data is invalid, or that those two say the user already has) is counted as unresolved.
+# beyond a spec's unique_field, open_series_field and only_when_none — a row whose required parent can't be resolved (or
+# whose data is invalid, or that those three say the user already has, or whose old id is not in with_half) is
+# counted as unresolved.
 async def _restore_entity(
     session: AsyncSession,
     user: User,
@@ -110,6 +128,7 @@ async def _restore_entity(
     id_maps: dict[str, dict[int, int]],
     placeholder: list[int],
     apply: bool,
+    with_half: set[int] | None = None,
 ) -> RestoreEntityStat:
     id_map: dict[int, int] = {}
     to_insert: list[SQLModel] = []
@@ -122,6 +141,10 @@ async def _restore_entity(
     if spec.open_series_field is not None and rows:
         open_series = await restore_repository.list_values_by_user(session, spec.model, spec.open_series_field, user.id, to_do_only=True)
 
+    if spec.only_when_none and rows and await restore_repository.exists_for_user(session, spec.model, user.id):
+        id_maps[spec.key] = id_map
+        return RestoreEntityStat(entity=spec.key, restore=0, skipped_unresolved=len(rows))
+
     for index, raw in enumerate(rows):
         if index % _ROWS_PER_YIELD == 0:
             await asyncio.sleep(0)
@@ -129,6 +152,9 @@ async def _restore_entity(
             skipped_unresolved += 1
             continue
         old_id = raw.get("id") if spec.has_id else None
+        if with_half is not None and not (isinstance(old_id, int) and old_id in with_half):
+            skipped_unresolved += 1
+            continue
         prepared = dict(raw)
         prepared.pop("id", None)
         # A co-owned row is dropped rather than restored. Nulling its pot would be worse than skipping
@@ -188,6 +214,10 @@ async def _restore_entity(
         if series is not None:
             open_series.add(series)
 
+        if with_half is not None:
+            # One half completes one row, even when the file repeats an id.
+            with_half.discard(old_id)
+
         restore_count += 1
         to_insert.append(model)
         insert_old_ids.append(old_id)
@@ -211,12 +241,17 @@ async def _run(session: AsyncSession, user: User, data: dict[str, Any], apply: b
     id_maps: dict[str, dict[int, int]] = {}
     placeholder = [-1]
     stats: list[RestoreEntityStat] = []
+    specs = {spec.key: spec for spec in RESTORE_SPECS}
+    rows = {key: data[key] if isinstance(data.get(key), list) else [] for key in specs}
     for spec in RESTORE_SPECS:
-        rows = data.get(spec.key)
-        rows = rows if isinstance(rows, list) else []
-        stats.append(await _restore_entity(session, user, spec, rows, id_maps, placeholder, apply))
+        half = spec.other_half
+        with_half = None if half is None else await _list_ids_with_half(specs[half], rows[half], user)
+        stats.append(await _restore_entity(session, user, spec, rows[spec.key], id_maps, placeholder, apply, with_half))
     if apply:
         await card_settlement_repository.clear_same_currency_account_amounts(session, user.id)
+        if id_maps["goals"]:
+            # In the file they have the places they had, which the account's own goals may be in now.
+            await savings_goal_repository.renumber(session, user.id, added_from_id=min(id_maps["goals"].values()))
     return stats
 
 
@@ -248,6 +283,8 @@ async def preview_restore(session: AsyncSession, user: User, filename: str, cont
 # infrastructure failure caught by the same net stays diagnosable.
 async def confirm_restore(session: AsyncSession, user: User, filename: str, content: bytes) -> RestoreResultResponse:
     data = _parse_export(filename, content)
+    # The goals take places among the ones the account has, as every other write of them does.
+    await user_repository.lock(session, user.id)
     try:
         stats = await _run(session, user, data, apply=True)
         await session.commit()

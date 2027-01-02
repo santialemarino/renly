@@ -109,12 +109,19 @@ _TWINS: tuple[Twin, ...] = (
     Twin("TransactionType", _TRANSACTION_FORM, "TRANSACTION_TYPES_OUTGOING", web_omits=frozenset({"buy", "deposit"})),
 )
 
+_NO_GOALS_SCREEN = "savings goals have no screen on the web yet"
+
 # Enums with no web transcription at all, and why none is needed.
 _SERVER_ONLY: dict[str, str] = {
     "Currency": "the web takes currency codes from the API's responses and settings; it never enumerates them",
     "EmailProvider": "server configuration",
     "Environment": "server configuration",
     "ExchangeRatePair": "the web names one pair by literal when it reads the rates the API returns",
+    "GoalClosedAs": _NO_GOALS_SCREEN,
+    "GoalGroup": _NO_GOALS_SCREEN,
+    "GoalGroupFill": _NO_GOALS_SCREEN,
+    "SavingsGoalKind": _NO_GOALS_SCREEN,
+    "SavingsGoalRule": _NO_GOALS_SCREEN,
     "UserPlan": "billing is not exposed to the web yet",
 }
 

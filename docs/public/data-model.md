@@ -253,6 +253,21 @@ Each time also keeps the day of the rule it stands for, and moving it changes on
 
 Like a note, each task carries an id unique among your tasks, so a save that is sent twice is stored once, and restoring a backup never repeats a task you still have. Tasks are private, belong to no group, and are part of your data export and restored from it.
 
+### Savings Goals
+
+A **goal** is something you want to reach. Only its name is needed: the day, the target, and what the target is in are optional. A target can be an amount of money, which has a currency, or any other number, which can have a unit in your own words ("km", "books"), never both.
+
+A **savings goal** is a goal you save for, so it always has a currency. It also keeps:
+
+- Its **group** -- Protected, Important, or When there's room -- and its place in it. Two goals never share a place.
+- Its **kind**: one that ends (a car), or one that stays (an emergency cushion) and so has no day.
+- Its **rule**, how much it asks for: a fixed amount, a percentage of the month's income or of what is left of it, what its day needs, or nothing. It asks every month, every so many months, or in months you choose, and it can start on a later day.
+- Whether it is **paused**, and when it was **closed**, as done or cancelled. A closed goal is kept and can be opened again.
+
+The three groups can be renamed and reordered, and each one fills its goals one after the other or evenly. Only what you changed is stored: a group you never touched keeps its usual name and place.
+
+Like a note, each goal carries an id unique among your goals, so a save that is sent twice is stored once, and restoring a backup never repeats a goal you still have. Goals are private, belong to no shared group, and are part of your data export and restored from it.
+
 ### Groups, Group Members and Group Invites
 
 A **group** is a set of people who share money — a household, a couple, a trip, a flat share. It is the one entity in Renly that more than one account can reach; every other table belongs to exactly one person. It holds the people and nothing about what they share, which keeps it reusable for anything a household needs to do together.
@@ -509,6 +524,9 @@ User
  |
  |-- has many --> Notes
  |                (free text they wrote down; on the list, or done)
+ |
+ |-- has many --> Goals
+ |                (something to reach; one they save for has a group, a place and a rule)
  |
  |-- has many --> Notifications
  |                (one row per thing they were told; carries its event, its payload, and read state)

@@ -60,6 +60,9 @@ _OWNER_MATCH_TABLES = (
     "push_subscriptions",
     "notes",
     "tasks",
+    "goals",
+    "savings_goals",
+    "goal_group_settings",
 )
 
 # The group tables, whose policy is the membership EXISTS-join through app_is_group_member() rather
@@ -69,6 +72,10 @@ _GROUP_TABLES = (
     "groups",
     "group_members",
     "group_invites",
+)
+
+_INSERT_SAVINGS_GOAL = (
+    "INSERT INTO savings_goals (goal_id, user_id, group_key, position, kind, rule) VALUES (:g, :u, 'important', :p, 'ending', 'none')"
 )
 
 
@@ -150,6 +157,21 @@ async def seeded():
             task = (
                 await s.execute(text("INSERT INTO tasks (user_id, client_id, title) VALUES (:u, gen_random_uuid(), 'task') RETURNING id"), {"u": uid})
             ).scalar_one()
+            goal = (
+                await s.execute(
+                    text("INSERT INTO goals (user_id, client_id, name, currency) VALUES (:u, gen_random_uuid(), 'goal', 'USD') RETURNING id"),
+                    {"u": uid},
+                )
+            ).scalar_one()
+            # A goal with nothing saved for it, which only the two rows below are missing.
+            bare_goal = (
+                await s.execute(
+                    text("INSERT INTO goals (user_id, client_id, name, currency) VALUES (:u, gen_random_uuid(), 'bare', 'USD') RETURNING id"),
+                    {"u": uid},
+                )
+            ).scalar_one()
+            await s.execute(text(_INSERT_SAVINGS_GOAL), {"g": goal, "u": uid, "p": 0})
+            await s.execute(text("INSERT INTO goal_group_settings (user_id, group_key, name, position) VALUES (:u, 'room', 'mine', 2)"), {"u": uid})
             notification = (
                 await s.execute(
                     text("INSERT INTO notifications (user_id, event, payload) VALUES (:u, 'member_joined', '{}'::jsonb) RETURNING id"),
@@ -187,6 +209,8 @@ async def seeded():
                 "user": uid,
                 "note": note,
                 "task": task,
+                "goal": goal,
+                "bare_goal": bare_goal,
                 "notification": notification,
                 "investment": inv,
                 "card": card,
@@ -321,6 +345,66 @@ class TestANoteOrTaskBelongsToItsOwnerAlone:
             set_session_user(s, a["user"])
             with pytest.raises(DBAPIError, match="row-level security"):
                 await s.execute(text(statement.format(table=table, column=column)), {"b": b["user"]})
+
+
+# The three tables of savings goals, verb by verb. A goal's other half is the one that could be hung on somebody
+# else's goal: its foreign key finds that goal past the policies.
+class TestAGoalBelongsToItsOwnerAlone:
+    @pytest.mark.parametrize("table", ["goals", "savings_goals", "goal_group_settings"])
+    @pytest.mark.parametrize("other", ["b", "nobody"])
+    @pytest.mark.asyncio
+    async def test_only_the_owners_rows_can_be_read_or_changed(self, seeded, table, other):
+        a, b = seeded["ids"]["a"], seeded["ids"]["b"]
+        change = {"goals": "name = 'evil'", "savings_goals": "paused_at = NOW()", "goal_group_settings": "name = 'evil'"}[table]
+        of_a = {"u": a["user"]}
+        async with seeded["sessionmaker"]() as s:
+            if other == "b":
+                set_session_user(s, b["user"])
+            assert (await s.execute(text(f"SELECT count(*) FROM {table} WHERE user_id = :u"), of_a)).scalar_one() == 0
+            assert (await s.execute(text(f"UPDATE {table} SET {change} WHERE user_id = :u"), of_a)).rowcount == 0
+            assert (await s.execute(text(f"DELETE FROM {table} WHERE user_id = :u"), of_a)).rowcount == 0
+            await s.rollback()
+        # The same statements reach them as their owner, so the rows were there to be reached.
+        async with seeded["sessionmaker"]() as s:
+            set_session_user(s, a["user"])
+            count = 2 if table == "goals" else 1
+            assert (await s.execute(text(f"SELECT user_id FROM {table}"))).scalars().all() == [a["user"]] * count
+            assert (await s.execute(text(f"UPDATE {table} SET {change} WHERE user_id = :u"), of_a)).rowcount == count
+            assert (await s.execute(text(f"DELETE FROM {table} WHERE user_id = :u"), of_a)).rowcount == count
+            await s.rollback()
+
+    @pytest.mark.parametrize(
+        "statement",
+        [
+            "INSERT INTO goals (user_id, client_id, name) VALUES (:b, gen_random_uuid(), 'evil')",
+            "INSERT INTO savings_goals (goal_id, user_id, group_key, position, kind, rule) VALUES (:goal, :b, 'room', 5, 'ending', 'none')",
+            "INSERT INTO goal_group_settings (user_id, group_key, position) VALUES (:b, 'important', 1)",
+            "UPDATE goals SET user_id = :b",
+            "UPDATE savings_goals SET user_id = :b",
+            "UPDATE goal_group_settings SET user_id = :b",
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_none_can_be_written_for_somebody_else(self, seeded, statement):
+        a, b = seeded["ids"]["a"], seeded["ids"]["b"]
+        values = {name: value for name, value in (("b", b["user"]), ("goal", b["bare_goal"])) if f":{name}" in statement}
+        async with seeded["sessionmaker"]() as s:
+            set_session_user(s, a["user"])
+            with pytest.raises(DBAPIError, match="row-level security"):
+                await s.execute(text(statement), values)
+
+    @pytest.mark.parametrize("how", ["insert", "update"])
+    @pytest.mark.asyncio
+    async def test_a_row_of_ones_own_cannot_hang_on_somebody_elses_goal(self, seeded, how):
+        a, b = seeded["ids"]["a"], seeded["ids"]["b"]
+        async with seeded["sessionmaker"]() as s:
+            set_session_user(s, a["user"])
+            if how == "insert":
+                await s.execute(text(_INSERT_SAVINGS_GOAL), {"g": b["bare_goal"], "u": a["user"], "p": 1})
+            else:
+                await s.execute(text("UPDATE savings_goals SET goal_id = :g"), {"g": b["bare_goal"]})
+            with pytest.raises(DBAPIError, match="does not fit its goal"):
+                await s.commit()
 
 
 # The per-transaction GUC must survive a mid-request COMMIT: services commit and then refresh/read,
