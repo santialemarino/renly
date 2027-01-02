@@ -4869,5 +4869,19 @@
     "pot_dollar_rate_already_agreed": "You have already agreed to this change of dollar rate.",
     "pot_dollar_rate_not_yours": "Only the owner who proposed this change of dollar rate can withdraw it.",
     "pot_seat_departed": "This would give part of the pot back to someone who has left the group or deleted their account."
+  },
+  "goals": {
+    "moreOptions": "More options",
+    "states": {
+      "on_track": "On track",
+      "behind": "Behind",
+      "reached": "Reached",
+      "paused": "Paused",
+      "no_target": "No target"
+    },
+    "progress": {
+      "label": "{name}: {percent}% saved",
+      "savedOf": "{saved} of {target} {currency}"
+    }
   }
 }

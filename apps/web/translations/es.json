@@ -4869,5 +4869,19 @@
     "pot_dollar_rate_already_agreed": "Ya aceptaste este cambio de tipo de dólar.",
     "pot_dollar_rate_not_yours": "Solo quien propuso este cambio de tipo de dólar puede retirarlo.",
     "pot_seat_departed": "Esto le devolvería parte del fondo a alguien que dejó el grupo o eliminó su cuenta."
+  },
+  "goals": {
+    "moreOptions": "Más opciones",
+    "states": {
+      "on_track": "En camino",
+      "behind": "Atrasada",
+      "reached": "Alcanzada",
+      "paused": "En pausa",
+      "no_target": "Sin monto final"
+    },
+    "progress": {
+      "label": "{name}: {percent}% ahorrado",
+      "savedOf": "{saved} de {target} {currency}"
+    }
   }
 }

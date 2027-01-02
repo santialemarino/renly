@@ -71,6 +71,10 @@ _TWINS: tuple[Twin, ...] = (
     # The picker's set: the system categories are written by a reconciliation, never chosen by a person.
     Twin("ExpenseCategory", _CATEGORIES, "EXPENSE_CATEGORIES", web_omits=frozenset(c.value for c in SYSTEM_EXPENSE_CATEGORIES)),
     Twin("FeedbackCategory", "lib/constants/feedback.ts", "FEEDBACK_CATEGORIES"),
+    Twin("GoalClosedAs", "lib/savings-goals.ts", "GoalClosedAs"),
+    Twin("GoalGroup", "lib/savings-goals.ts", "GOAL_GROUPS"),
+    Twin("GoalGroupFill", "lib/savings-goals.ts", "GoalGroupFill"),
+    Twin("GoalMovementSource", "lib/savings-goals.ts", "GoalMovementSource"),
     Twin("GroupKind", "lib/constants/groups.ts", "GROUP_KINDS"),
     Twin("GroupMemberRole", "lib/constants/groups.ts", "GROUP_ROLES"),
     Twin("GroupSettlementStatus", "lib/api/group-settlements.ts", "SettlementStatus"),
@@ -97,6 +101,9 @@ _TWINS: tuple[Twin, ...] = (
     Twin("PotSeriesInterval", "lib/api/snapshots.ts", "SnapshotGridInterval"),
     Twin("PotVisibility", _POTS, "POT_VISIBILITIES"),
     Twin("SampleEntity", "components/sample/sample-actions.ts", "SampleEntity"),
+    Twin("SavingsGoalKind", "lib/savings-goals.ts", "GOAL_KINDS"),
+    Twin("SavingsGoalRule", "lib/savings-goals.ts", "GOAL_RULES"),
+    Twin("SavingsGoalState", "lib/savings-goals.ts", "GoalState"),
     Twin("SignupMode", "lib/auth-api.ts", "SignupMode"),
     Twin("SplitMethod", "lib/constants/shared-expenses.ts", "SPLIT_METHODS"),
     # The methods that carry a per-member figure; an equal split has none to enter.
@@ -109,25 +116,16 @@ _TWINS: tuple[Twin, ...] = (
     Twin("TransactionType", _TRANSACTION_FORM, "TRANSACTION_TYPES_OUTGOING", web_omits=frozenset({"buy", "deposit"})),
 )
 
-_NO_GOALS_SCREEN = "savings goals have no screen on the web yet"
-
 # Enums with no web transcription at all, and why none is needed.
 _SERVER_ONLY: dict[str, str] = {
     "Currency": "the web takes currency codes from the API's responses and settings; it never enumerates them",
     "EmailProvider": "server configuration",
     "Environment": "server configuration",
     "ExchangeRatePair": "the web names one pair by literal when it reads the rates the API returns",
-    "GoalClosedAs": _NO_GOALS_SCREEN,
-    "GoalGroup": _NO_GOALS_SCREEN,
-    "GoalGroupFill": _NO_GOALS_SCREEN,
-    "GoalMovementSource": _NO_GOALS_SCREEN,
-    "SavingsGoalKind": _NO_GOALS_SCREEN,
-    "SavingsGoalRule": _NO_GOALS_SCREEN,
-    "SavingsGoalState": _NO_GOALS_SCREEN,
     "UserPlan": "billing is not exposed to the web yet",
 }
 
-_TWIN_COUNT = 40
+_TWIN_COUNT = 47
 
 
 # Every `StrEnum` class defined under `app/`, by name — found by parsing the source, then imported.
