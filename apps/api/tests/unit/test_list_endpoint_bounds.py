@@ -63,6 +63,7 @@ PAGINATED = {
     ("GET", "/notes"),
     ("GET", "/notifications"),
     ("GET", "/pots/{pot_id}/ownership"),
+    ("GET", "/savings-goals/{goal_id}/movements"),
     ("GET", "/tasks"),
     ("GET", "/transfers"),
 }
@@ -110,6 +111,7 @@ BOUNDED = {
         "its own call site."
     ),
     ("GET", "/metrics/investments/summary"): "One row per investment category, an enumerated constant.",
+    ("GET", "/savings-goals/free-money"): "One row per currency the user has money in, of the few the app supports.",
     ("GET", "/savings-goals/groups"): "One row per goal group, an enumerated constant.",
 }
 

@@ -1,13 +1,19 @@
 from fastapi import APIRouter, Query, status
 
 from app.deps.auth import CurrentUser
+from app.deps.currency import DisplayCurrency
 from app.deps.db import SessionDep
+from app.deps.pagination import PageQuery
 from app.models.savings_goal import GoalGroup
 from app.schemas.savings_goal import (
+    FreeMoneyListResponse,
     GoalGroupFillUpdate,
     GoalGroupListResponse,
     GoalGroupOrder,
     GoalGroupRename,
+    GoalMovementCreate,
+    GoalMovementListResponse,
+    GoalMovementResult,
     SavingsGoalClose,
     SavingsGoalCreate,
     SavingsGoalListResponse,
@@ -15,7 +21,7 @@ from app.schemas.savings_goal import (
     SavingsGoalResponse,
     SavingsGoalUpdate,
 )
-from app.services import savings_goal_service
+from app.services import free_money_service, savings_goal_service
 
 router = APIRouter(prefix="/savings-goals", tags=["savings-goals"])
 
@@ -45,6 +51,15 @@ async def rename_goal_group(group: GoalGroup, body: GoalGroupRename, current_use
 @router.put("/groups/{group}/fill", response_model=GoalGroupListResponse)
 async def set_goal_group_fill(group: GoalGroup, body: GoalGroupFillUpdate, current_user: CurrentUser, session: SessionDep) -> GoalGroupListResponse:
     return await savings_goal_service.set_group_fill(session, current_user, group, body.fill)
+
+
+# --- Free money ---
+
+
+# Lists the money the user has that no goal has, one row per currency, with what each is made of.
+@router.get("/free-money", response_model=FreeMoneyListResponse)
+async def list_free_money(current_user: CurrentUser, session: SessionDep, currency: DisplayCurrency) -> FreeMoneyListResponse:
+    return await free_money_service.list_free_money(session, current_user, currency=currency)
 
 
 # --- Goals ---
@@ -107,13 +122,35 @@ async def resume_savings_goal(goal_id: int, current_user: CurrentUser, session: 
     return await savings_goal_service.resume_goal(session, goal_id, current_user)
 
 
-# Closes a goal as done or cancelled. Idempotent. Returns 404 if not found or not owned.
+# Closes a goal as done or cancelled, and what it had saved is free again. Idempotent. Returns 404 if not found or not owned.
 @router.post("/{goal_id}/close", response_model=SavingsGoalResponse)
 async def close_savings_goal(goal_id: int, body: SavingsGoalClose, current_user: CurrentUser, session: SessionDep) -> SavingsGoalResponse:
     return await savings_goal_service.close_goal(session, goal_id, current_user, closed_as=body.closed_as)
 
 
-# Opens a closed goal again, at the end of its group. Idempotent. Returns 404 if not found or not owned.
+# Opens a closed goal again, with nothing saved, at the end of its group. Idempotent. Returns 404 if not found or not owned.
 @router.post("/{goal_id}/reopen", response_model=SavingsGoalResponse)
 async def reopen_savings_goal(goal_id: int, current_user: CurrentUser, session: SessionDep) -> SavingsGoalResponse:
     return await savings_goal_service.reopen_goal(session, goal_id, current_user)
+
+
+# --- Movements ---
+
+
+# Lists a goal's movements, newest first, one page at a time. Returns 404 if the goal is not found or not owned.
+@router.get("/{goal_id}/movements", response_model=GoalMovementListResponse)
+async def list_goal_movements(goal_id: int, current_user: CurrentUser, session: SessionDep, page_query: PageQuery) -> GoalMovementListResponse:
+    return await savings_goal_service.list_movements(session, goal_id, current_user, page=page_query.page, page_size=page_query.page_size)
+
+
+# Sets money aside for a goal, more than what is free too. Repeating a client_id returns the movement already
+# saved. Returns 404 if the goal is not found or not owned, 409 if it is closed, and 400 for a day to come.
+@router.post("/{goal_id}/set-aside", response_model=GoalMovementResult, status_code=status.HTTP_201_CREATED)
+async def set_aside_for_goal(goal_id: int, body: GoalMovementCreate, current_user: CurrentUser, session: SessionDep) -> GoalMovementResult:
+    return await savings_goal_service.set_aside(session, goal_id, current_user, client_id=body.client_id, amount=body.amount, moved_on=body.moved_on)
+
+
+# Takes money out of a goal. The same answers as setting it aside, and 400 for more than the goal has.
+@router.post("/{goal_id}/take-out", response_model=GoalMovementResult, status_code=status.HTTP_201_CREATED)
+async def take_out_of_goal(goal_id: int, body: GoalMovementCreate, current_user: CurrentUser, session: SessionDep) -> GoalMovementResult:
+    return await savings_goal_service.take_out(session, goal_id, current_user, client_id=body.client_id, amount=body.amount, moved_on=body.moved_on)
