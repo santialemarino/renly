@@ -463,7 +463,7 @@ class TestEveryUpdateTheCodeIssuesIsGrantedToTheRequestRole:
         # as fully granted and pass. Pinned to the tables that are per-column today and their grants.
         whole, per_column = await _update_grants(admin)
         restricted = sorted(table for table, granted in whole.items() if not granted)
-        assert restricted == ["account_reconciliations", "pot_ownership_events", "shared_audit_log"]
+        assert restricted == ["account_reconciliations", "goal_movements", "pot_ownership_events", "shared_audit_log"]
         assert per_column.get("account_reconciliations") == {
             "adjustment_expense_id",
             "adjustment_income_id",
@@ -473,7 +473,7 @@ class TestEveryUpdateTheCodeIssuesIsGrantedToTheRequestRole:
             "user_id",
         }
         assert per_column.get("pot_ownership_events") == {"confirmed_at"}
-        assert "shared_audit_log" not in per_column
+        assert not {"goal_movements", "shared_audit_log"} & set(per_column)
 
     @pytest.mark.asyncio
     async def test_the_comparison_refuses_a_write_outside_the_grant(self, admin):

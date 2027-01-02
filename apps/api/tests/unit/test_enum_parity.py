@@ -120,8 +120,10 @@ _SERVER_ONLY: dict[str, str] = {
     "GoalClosedAs": _NO_GOALS_SCREEN,
     "GoalGroup": _NO_GOALS_SCREEN,
     "GoalGroupFill": _NO_GOALS_SCREEN,
+    "GoalMovementSource": _NO_GOALS_SCREEN,
     "SavingsGoalKind": _NO_GOALS_SCREEN,
     "SavingsGoalRule": _NO_GOALS_SCREEN,
+    "SavingsGoalState": _NO_GOALS_SCREEN,
     "UserPlan": "billing is not exposed to the web yet",
 }
 

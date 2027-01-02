@@ -16,6 +16,7 @@ from app.repositories.expense_repository import expense_repository
 from app.repositories.export_repository import export_repository
 from app.repositories.feedback_repository import feedback_repository
 from app.repositories.goal_group_repository import goal_group_repository
+from app.repositories.goal_movement_repository import goal_movement_repository
 from app.repositories.group_invite_repository import group_invite_repository
 from app.repositories.group_money_settings_repository import group_money_settings_repository
 from app.repositories.group_repository import group_repository
@@ -62,6 +63,7 @@ __all__ = [
     "export_repository",
     "feedback_repository",
     "goal_group_repository",
+    "goal_movement_repository",
     "group_invite_repository",
     "group_money_settings_repository",
     "group_repository",

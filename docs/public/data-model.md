@@ -263,6 +263,7 @@ A **savings goal** is a goal you save for, so it always has a currency. It also 
 - Its **kind**: one that ends (a car), or one that stays (an emergency cushion) and so has no day.
 - Its **rule**, how much it asks for: a fixed amount, a percentage of the month's income or of what is left of it, what its day needs, or nothing. It asks every month, every so many months, or in months you choose, and it can start on a later day.
 - Whether it is **paused**, and when it was **closed**, as done or cancelled. A closed goal is kept and can be opened again.
+- Its **movements**: each amount set aside for it or taken out, with its day. What it has saved is their sum, never stored apart, and never below 0. Setting money aside moves nothing between accounts. Closing a goal takes out all it has.
 
 The three groups can be renamed and reordered, and each one fills its goals one after the other or evenly. Only what you changed is stored: a group you never touched keeps its usual name and place.
 
@@ -526,7 +527,7 @@ User
  |                (free text they wrote down; on the list, or done)
  |
  |-- has many --> Goals
- |                (something to reach; one they save for has a group, a place and a rule)
+ |                (something to reach; one they save for has a group, a place, a rule and movements)
  |
  |-- has many --> Notifications
  |                (one row per thing they were told; carries its event, its payload, and read state)

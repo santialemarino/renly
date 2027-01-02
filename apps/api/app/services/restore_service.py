@@ -30,6 +30,8 @@ logger = logging.getLogger(__name__)
 # Rows planned between two yields to the event loop, so a large file does not hold up other requests.
 _ROWS_PER_YIELD = 500
 
+ZERO = Decimal(0)
+
 # What a file the database would refuse is answered with.
 _UNRESTORABLE_MESSAGE = "The export could not be restored; it may be incomplete or from an incompatible version."
 
@@ -113,6 +115,31 @@ async def _list_ids_with_half(spec: RestoreSpec, rows: list[Any], user: User) ->
             continue
         whole.add(raw[link.field])
     return whole
+
+
+# The old ids among `parents` whose movements, all of `rows`, can't add up to what they have (see
+# RestoreSpec.movements).
+async def _list_ids_with_bad_movements(spec: RestoreSpec, rows: list[Any], parents: list[Any], user: User) -> set[int]:
+    [link] = spec.fks
+    bad: set[int] = set()
+    sums: dict[int, Decimal] = {}
+    for index, raw in enumerate(rows):
+        if index % _ROWS_PER_YIELD == 0:
+            await asyncio.sleep(0)
+        if not isinstance(raw, dict) or not isinstance(raw.get(link.field), int):
+            continue
+        parent_id = raw[link.field]
+        try:
+            amount = _build_model(spec.model, {**raw, "user_id": user.id}).amount
+        except ValueError:
+            bad.add(parent_id)
+            continue
+        if not amount.is_finite():
+            bad.add(parent_id)
+            continue
+        sums[parent_id] = sums.get(parent_id, ZERO) + amount
+    closed = {raw["id"] for raw in parents if isinstance(raw, dict) and isinstance(raw.get("id"), int) and raw.get("closed_at") is not None}
+    return bad | {parent_id for parent_id, total in sums.items() if total < ZERO or (total != ZERO and parent_id in closed)}
 
 
 # Runs the restore plan for one entity: remap FKs, build models, and (when apply) insert every valid
@@ -246,6 +273,8 @@ async def _run(session: AsyncSession, user: User, data: dict[str, Any], apply: b
     for spec in RESTORE_SPECS:
         half = spec.other_half
         with_half = None if half is None else await _list_ids_with_half(specs[half], rows[half], user)
+        if with_half is not None and spec.movements is not None:
+            with_half -= await _list_ids_with_bad_movements(specs[spec.movements], rows[spec.movements], rows[spec.key], user)
         stats.append(await _restore_entity(session, user, spec, rows[spec.key], id_maps, placeholder, apply, with_half))
     if apply:
         await card_settlement_repository.clear_same_currency_account_amounts(session, user.id)

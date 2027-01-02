@@ -1,4 +1,4 @@
-# What a savings goal is set to, and the three groups goals are in. No database in here.
+# What a savings goal is set to, the three groups goals are in, and the money no goal has. No database in here.
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -23,6 +23,21 @@ class SavingsGoalPlan:
     every_months: int | None
     months: list[int] | None
     starts_on: date_type | None
+
+
+# The money a person has in one currency that no goal has, with what it is made of. `card_debt`, `owed_to_groups`
+# and `set_aside` are amounts that lower it. Below 0 means more was spent than what no goal had.
+@dataclass(frozen=True)
+class FreeMoney:
+    currency: str
+    cash: Decimal
+    card_debt: Decimal
+    owed_to_groups: Decimal
+    set_aside: Decimal
+
+    @property
+    def free(self) -> Decimal:
+        return self.cash - self.card_debt - self.owed_to_groups - self.set_aside
 
 
 # One group as its person has it. `name` is None for the translated one.

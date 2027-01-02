@@ -789,9 +789,33 @@ async def get_member_shares(session: AsyncSession, seats: list[PotSeat], *, as_o
     return [_member_share(seat, *valued[seat.pot.id], as_of_date=as_of_date) for seat in seats]
 
 
+# What each seat's share of the cash in its pots comes to, per ACCOUNT currency: every active account of every
+# pot, its balance at the date split as the pot's units are. A pot nobody has divided yet gives nothing.
+#
+# Not a part of get_member_shares, whose figure is in the pot's base currency and is unknown as soon as one
+# investment has no value: an account's balance and who owns how much of it are known without either, and
+# nothing is converted here. A fixed number of queries however many pots there are.
+async def get_member_cash(session: AsyncSession, seats: list[PotSeat], *, as_of_date: date_type) -> dict[str, Decimal]:
+    accounts_by_pot = await pot_repository.list_accounts_by_pots(session, [seat.pot.id for seat in seats])
+    accounts = [account for held in accounts_by_pot.values() for account in held]
+    balances = await account_service.compute_account_balances_at(session, accounts, as_of_date=as_of_date)
+    cash: dict[str, Decimal] = {}
+    for seat in seats:
+        units = _units_at(seat, as_of_date)
+        for account in accounts_by_pot.get(seat.pot.id, []):
+            mine = share_values(units, balances[account.id]).get(seat.member_id, ZERO)
+            cash[account.currency] = cash.get(account.currency, ZERO) + mine
+    return cash
+
+
+# The pot's units each member holds on a date.
+def _units_at(seat: PotSeat, as_of_date: date_type) -> dict[int, Decimal]:
+    return replay_units(_as_entries([e for e in seat.events if e.date <= as_of_date]))
+
+
 # One seat's share from a valuation already made, so the single and the batch read split it one way.
 def _member_share(seat: PotSeat, nav: Decimal | None, weights: dict[str, Decimal], held: _Holdings, *, as_of_date: date_type) -> PotShare:
-    balances = replay_units(_as_entries([e for e in seat.events if e.date <= as_of_date]))
+    balances = _units_at(seat, as_of_date)
     value = None if nav is None or total_units(balances) <= 0 else share_values(balances, nav).get(seat.member_id, ZERO)
     return PotShare(nav=nav, value=value, weights=weights, holds_anything=held.holds_anything)
 

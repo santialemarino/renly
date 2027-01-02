@@ -187,6 +187,18 @@ async def get_shared_worth(
     )
 
 
+# What the caller owes each of their groups, per currency. A group that owes THEM in the same currency doesn't
+# lower it: one group's money can't pay another's debt. Same positions as the payable line above, unconverted.
+def owed_to_groups(context: SharedContext) -> dict[str, Decimal]:
+    owed: dict[str, Decimal] = {}
+    if not context.positions:
+        return owed
+    for (_group_id, currency), mine in _my_buckets(context.positions[-1][1], context.seat_ids).items():
+        if mine < ZERO:
+            owed[currency] = owed.get(currency, ZERO) - mine
+    return owed
+
+
 # The shared half at the END of each of the given months, one figure per month, ascending.
 #
 # The evolution chart needs this and the headline needs get_shared_worth, and the two must agree at the

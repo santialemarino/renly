@@ -12,13 +12,22 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.models.goal import Goal, GoalClosedAs
-from app.models.savings_goal import GoalGroup, GoalGroupFill, GoalGroupSettings, SavingsGoal, SavingsGoalKind, SavingsGoalRule
+from app.models.savings_goal import (
+    GoalGroup,
+    GoalGroupFill,
+    GoalGroupSettings,
+    GoalMovement,
+    GoalMovementSource,
+    SavingsGoal,
+    SavingsGoalKind,
+    SavingsGoalRule,
+)
 from app.models.user import User
-from app.repositories import export_repository, savings_goal_repository
+from app.repositories import export_repository, goal_movement_repository, savings_goal_repository
 from app.services import restore_service
 
-# What only a real Postgres can answer about goals: what each of the three tables accepts and refuses, what a
-# savings goal needs of its goal when the transaction commits, and that a backup restores all three.
+# What only a real Postgres can answer about goals: what each of the four tables accepts and refuses, what a
+# savings goal needs of its goal when the transaction commits, and that a backup restores all four.
 #
 # Admin role (renly_admin, BYPASSRLS): who may see a goal is test_rls_isolation.py's question.
 
@@ -306,6 +315,67 @@ class TestTheGroupSettings:
             await session.commit()
 
 
+# A movement of a goal's money.
+async def _moved(session: AsyncSession, goal: Goal, by, **fields) -> GoalMovement:
+    values = {"goal_id": goal.id, "user_id": goal.user_id, "client_id": uuid4(), "moved_on": _DAY, "source": GoalMovementSource.by_hand}
+    movement = GoalMovement(**{**values, "amount": Decimal(by), **fields})
+    session.add(movement)
+    await session.flush()
+    return movement
+
+
+_FOR_JULY = {"source": GoalMovementSource.monthly, "for_month": date(2026, 7, 1)}
+
+
+class TestAMovement:
+    @pytest.mark.parametrize(
+        ("fields", "constraint"),
+        [
+            ({"amount": Decimal(0)}, "goal_movements_amount_not_zero"),
+            ({"source": GoalMovementSource.closing}, "goal_movements_closing_takes_out"),
+            ({"source": GoalMovementSource.monthly}, "goal_movements_month_of_monthly"),
+            ({"for_month": date(2026, 7, 1)}, "goal_movements_month_of_monthly"),
+            ({**_FOR_JULY, "for_month": date(2026, 7, 2)}, "goal_movements_month_first_day"),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_is_refused_with_one_thing_wrong(self, users, fields, constraint):
+        session = users["session"]
+        goal = await _goal(session, users["a"], **_MONEY)
+        await _save_for(session, goal)
+        with pytest.raises(IntegrityError, match=f'"{constraint}"'):
+            await _moved(session, goal, 5, **fields)
+
+    @pytest.mark.parametrize(("again", "constraint"), [("client_id", "goal_movements_client_id_once"), ("for_month", "goal_movements_once_a_month")])
+    @pytest.mark.asyncio
+    async def test_an_id_and_a_month_are_used_once_per_goal(self, users, again, constraint):
+        session = users["session"]
+        goals = [await _goal(session, users["a"], **_MONEY) for _ in range(2)]
+        for position, goal in enumerate(goals):
+            await _save_for(session, goal, position)
+        same = {"client_id": uuid4()} if again == "client_id" else _FOR_JULY
+        for goal in goals:
+            await _moved(session, goal, 5, **same)
+        # Any number with no month.
+        await _moved(session, goals[0], 5)
+        await _moved(session, goals[0], 5)
+        with pytest.raises(IntegrityError, match=f'"{constraint}"'):
+            await _moved(session, goals[0], 5, **same)
+
+    @pytest.mark.asyncio
+    async def test_needs_a_savings_goal_of_the_same_person(self, users):
+        session, a, b = users["session"], users["a"], users["b"]
+        goal, bare = await _goal(session, a, **_MONEY), await _goal(session, a, **_MONEY)
+        await _save_for(session, goal)
+        await session.commit()
+        for target, owner in ((goal, b), (bare, a)):
+            with pytest.raises(IntegrityError, match='"goal_movements_goal_owner_fkey"'):
+                await _moved(session, target, 5, user_id=owner)
+            await session.rollback()
+            for one in (goal, bare):
+                await session.refresh(one)
+
+
 def _user(user_id: int) -> User:
     return User(id=user_id, email="t@test.local", password_hash="x", session_epoch=0)
 
@@ -429,6 +499,84 @@ class TestABackupRestores:
         assert _stats(await restore_service.confirm_restore(session, _user(b), "renly-export.json", content)) == [(1, 1), (1, 1), (0, 0)]
         assert await _places(session, b) == [("whole", 0), ("damaged", 1)]
 
+    # What a goal had, its history, and what it had when it was closed.
+    @pytest.mark.asyncio
+    async def test_with_the_money_every_goal_had(self, users):
+        session, a, b = users["session"], users["a"], users["b"]
+        for position, name in enumerate(("open", "closed", "empty")):
+            closed = {"closed_at": _WHEN, "closed_as": GoalClosedAs.done} if name == "closed" else {}
+            goal = await _goal(session, a, name, **_MONEY, **closed)
+            await _save_for(session, goal, position)
+            if name == "open":
+                for amount, fields in ((100, _FOR_JULY), ("-30.25", {"source": GoalMovementSource.shortfall}), (7, {"moved_on": date(2026, 1, 1)})):
+                    await _moved(session, goal, amount, **fields)
+            if name == "closed":
+                await _moved(session, goal, 50, created_at=datetime(2026, 6, 1))
+                await _moved(session, goal, -50, source=GoalMovementSource.closing, created_at=_WHEN)
+        await session.commit()
+        content = await _export_file(session, a)
+
+        preview = await restore_service.preview_restore(session, _user(b), "renly-export.json", content)
+        result = await restore_service.confirm_restore(session, _user(b), "renly-export.json", content)
+
+        rows = text(
+            "SELECT g.name, to_jsonb(m) - 'id' - 'user_id' - 'goal_id' FROM goal_movements m JOIN goals g ON g.id = m.goal_id "
+            "WHERE m.user_id = :u AND g.user_id = :u ORDER BY m.id"
+        )
+        original, restored = [[tuple(row) for row in (await session.execute(rows, {"u": user})).all()] for user in (a, b)]
+        assert len(original) == 5 and restored == original
+        for answer in (preview, result):
+            assert {stat.entity: (stat.restore, stat.skipped_unresolved) for stat in answer.entities}["goal_movements"] == (5, 0)
+        saved = await goal_movement_repository.sum_by_goal(session, b)
+        assert sorted(saved.values()) == [0, Decimal("76.75")]
+        assert list((await goal_movement_repository.sum_closing_by_goal(session, b)).values()) == [50]
+
+        # Over the same account nothing is added: the goals it has keep the money they have.
+        again = await restore_service.confirm_restore(session, _user(b), "renly-export.json", content)
+        assert {stat.entity: (stat.restore, stat.skipped_unresolved) for stat in again.entities}["goal_movements"] == (0, 5)
+        assert await goal_movement_repository.sum_by_goal(session, b) == saved
+
+    # A goal whose money cannot be told waits for a whole backup, and the others come back.
+    @pytest.mark.parametrize(
+        "damage",
+        [
+            pytest.param(lambda goal, rows: rows[0].update(amount="x"), id="an amount that is none"),
+            pytest.param(lambda goal, rows: rows[0].update(amount="NaN"), id="an amount that is not a number"),
+            pytest.param(lambda goal, rows: rows[1].update(source="other"), id="an unknown source"),
+            pytest.param(lambda goal, rows: rows[1].pop("moved_on"), id="no day"),
+            pytest.param(lambda goal, rows: rows.pop(0), id="less than nothing"),
+            pytest.param(lambda goal, rows: goal.update(closed_at="2026-07-01T00:00:00", closed_as="done"), id="money left in a closed one"),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_a_goal_whose_movements_are_damaged_waits_for_a_whole_backup(self, users, damage):
+        session, a, b = users["session"], users["a"], users["b"]
+        for position, name in enumerate(("damaged", "whole")):
+            goal = await _goal(session, a, name, **_MONEY)
+            await _save_for(session, goal, position)
+            await _moved(session, goal, 100)
+            await _moved(session, goal, -40)
+        await session.commit()
+        content = await _export_file(session, a)
+        file = json.loads(content)
+        [goal] = [row for row in file["goals"] if row["name"] == "damaged"]
+        of_it = sorted((row for row in file["goal_movements"] if row["goal_id"] == goal["id"]), key=lambda row: row["id"])
+        others = [row for row in file["goal_movements"] if row["goal_id"] != goal["id"]]
+        damage(goal, of_it)
+        file["goal_movements"] = others + of_it
+        damaged = json.dumps(file).encode()
+
+        preview = await restore_service.preview_restore(session, _user(b), "renly-export.json", damaged)
+        result = await restore_service.confirm_restore(session, _user(b), "renly-export.json", damaged)
+
+        for answer in (preview, result):
+            stats = {stat.entity: (stat.restore, stat.skipped_unresolved) for stat in answer.entities}
+            assert [stats[name] for name in ("goals", "savings_goals", "goal_movements")] == [(1, 1), (1, 1), (2, len(of_it))]
+        assert list((await goal_movement_repository.sum_by_goal(session, b)).values()) == [60]
+        await restore_service.confirm_restore(session, _user(b), "renly-export.json", content)
+        assert await _places(session, b) == [("whole", 0), ("damaged", 1)]
+        assert list((await goal_movement_repository.sum_by_goal(session, b)).values()) == [60, 60]
+
     @pytest.mark.asyncio
     async def test_two_goals_with_one_id_do_not_share_the_other_half(self, users):
         session, a, b = users["session"], users["a"], users["b"]
@@ -446,14 +594,16 @@ class TestABackupRestores:
 @pytest.mark.asyncio
 async def test_deleting_the_person_deletes_all_of_it(users):
     session, a = users["session"], users["a"]
-    await _save_for(session, await _goal(session, a, **_MONEY))
+    goal = await _goal(session, a, **_MONEY)
+    await _save_for(session, goal)
+    await _moved(session, goal, 5)
     session.add(GoalGroupSettings(user_id=a, group_key=GoalGroup.protected, position=0))
     await session.commit()
     count = text(
         "SELECT (SELECT count(*) FROM goals WHERE user_id = :u), (SELECT count(*) FROM savings_goals WHERE user_id = :u), "
-        "(SELECT count(*) FROM goal_group_settings WHERE user_id = :u)"
+        "(SELECT count(*) FROM goal_group_settings WHERE user_id = :u), (SELECT count(*) FROM goal_movements WHERE user_id = :u)"
     )
-    assert tuple((await session.execute(count, {"u": a})).one()) == (1, 1, 1)
+    assert tuple((await session.execute(count, {"u": a})).one()) == (1, 1, 1, 1)
     await session.execute(text("DELETE FROM users WHERE id = :u"), {"u": a})
     await session.commit()
-    assert tuple((await session.execute(count, {"u": a})).one()) == (0, 0, 0)
+    assert tuple((await session.execute(count, {"u": a})).one()) == (0, 0, 0, 0)

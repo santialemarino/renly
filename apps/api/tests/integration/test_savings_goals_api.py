@@ -1,6 +1,7 @@
 import asyncio
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from uuid import uuid4
 
 import httpx
@@ -13,14 +14,15 @@ from sqlalchemy.orm import sessionmaker
 from app.db import get_admin_session, get_auth_session, get_session, set_session_user
 from app.domain import SavingsGoalPlan
 from app.main import create_app
-from app.models.savings_goal import GoalGroup, SavingsGoalKind, SavingsGoalRule
+from app.models.savings_goal import GoalGroup, GoalMovementSource, SavingsGoalKind, SavingsGoalRule
 from app.models.user import User
 from app.rate_limit import limiter
-from app.repositories import savings_goal_repository, user_repository
+from app.repositories import goal_movement_repository, savings_goal_repository, user_repository
 from app.services import api_key_service, auth_service
 
 # The savings goals endpoints over HTTP, with real tokens and the request role's row policies: a retried save,
-# every way a goal changes place, writes that meet, stale edits, closed goals, and somebody else's goal.
+# every way a goal changes place, writes that meet, stale edits, closed goals, the money in one, and somebody
+# else's goal.
 #
 # It needs a real Postgres because the answers are the database's: the lock that puts one person's writes in
 # a row, the numbering of the places, and the checks made when a transaction commits.
@@ -152,7 +154,9 @@ class TestASaveIsStoredOnce:
         goal = await _saved(api, "  Trip  ", client_id=client_id)
         of_the_server = {name: goal[name] for name in ("id", "created_at", "updated_at")}
         closed_or_paused = {"paused_at": None, "closed_at": None, "closed_as": None}
-        assert goal == {**_DEFAULTS, **closed_or_paused, **of_the_server, "client_id": str(client_id), "name": "Trip", "position": 0}
+        progress = dict.fromkeys(("gives", "needed", "times_left", "ways_out"))
+        money = {"saved": "0", "saved_at_close": None, "progress": {**progress, "state": "no_target", "date_passed": False, "skipped_currencies": []}}
+        assert goal == {**_DEFAULTS, **closed_or_paused, **of_the_server, **money, "client_id": str(client_id), "name": "Trip", "position": 0}
         assert await _ok(api, "GET", f"/{goal['id']}") == goal
         assert (await _ok(api, "GET"))["items"] == [goal]
 
@@ -488,6 +492,210 @@ class TestTheGroups:
         assert await self._stored(api) == []
 
 
+# A body that moves money. Returns: the one that repeats it, too.
+def _amount(amount, *, client_id=None, **fields) -> dict:
+    return {"client_id": str(client_id or uuid4()), "amount": str(amount), **fields}
+
+
+# Sets money aside for a goal, or takes it out. Returns: the answer.
+async def _move(api, goal: dict, amount, *, how: str = "set-aside", **fields) -> dict:
+    return await _ok(api, "POST", f"/{goal['id']}/{how}", status=201, json=_amount(amount, **fields))
+
+
+# What a goal has now, and the signed amount and source of each of its movements, newest first.
+async def _money(api, goal: dict, user: str = "a") -> tuple[float, list[tuple[float, str]]]:
+    page = await _ok(api, "GET", f"/{goal['id']}/movements", user=user)
+    assert page["total"] == len(page["items"])
+    now = await _ok(api, "GET", f"/{goal['id']}", user=user)
+    return float(now["saved"]), [(float(one["amount"]), one["source"]) for one in page["items"]]
+
+
+class TestMoneySetAside:
+    @pytest.mark.asyncio
+    async def test_goes_in_and_out_and_every_answer_says_what_is_left(self, api):
+        goal, other = await _saved(api, target="500"), await _saved(api, "other")
+        await _move(api, other, "40")
+        first = await _move(api, goal, "100.50")
+        client_id = uuid4()
+        second = await _move(api, goal, "30", how="take-out", client_id=client_id, moved_on="2026-07-01")
+        assert first["goal"]["saved"] == "100.50"
+        expected = {"client_id": str(client_id), "amount": "-30.00", "moved_on": "2026-07-01", "for_month": None, "source": "by_hand"}
+        assert {name: second["movement"][name] for name in expected} == expected
+        assert second["goal"] == await _ok(api, "GET", f"/{goal['id']}")
+        assert (second["goal"]["saved"], second["goal"]["updated_at"]) == ("70.50", goal["updated_at"])
+        free = {"currency": "USD", "cash": "0", "card_debt": "0", "owed_to_groups": "0", "set_aside": "110.50", "free": "-110.50"}
+        assert second["free_money"] == free
+        assert await _ok(api, "GET", "/free-money") == {"items": [free], "currency": None, "converted_free": None, "skipped_currencies": []}
+        assert (await _ok(api, "GET", "/free-money", params={"currency": "usd"}))["converted_free"] == "-110.50"
+        assert [item["saved"] for item in (await _ok(api, "GET"))["items"]] == ["70.50", "40.00"]
+        assert (await _ok(api, "GET", "/free-money", user="b"))["items"] == []
+
+    @pytest.mark.asyncio
+    async def test_a_retry_is_stored_once_whatever_happened_since(self, api):
+        goal, other = await _saved(api), await _saved(api, "other")
+        bodies = {"set-aside": _amount(100), "take-out": _amount(60)}
+        firsts = {how: await _ok(api, "POST", f"/{goal['id']}/{how}", status=201, json=body) for how, body in bodies.items()}
+        # Now there is less than what it took out, and then the goal is closed.
+        for _ in range(2):
+            for how, body in bodies.items():
+                again = await _ok(api, "POST", f"/{goal['id']}/{how}", status=201, json=body)
+                assert again["movement"] == firsts[how]["movement"]
+                assert again["goal"] == await _ok(api, "GET", f"/{goal['id']}")
+            await _ok(api, "POST", f"/{goal['id']}/close", json={"closed_as": "done"})
+        assert await _money(api, goal) == (0, [(-40, "closing"), (-60, "by_hand"), (100, "by_hand")])
+        # An id is one goal's: another has its own movement under it.
+        await _ok(api, "POST", f"/{other['id']}/set-aside", status=201, json=bodies["set-aside"])
+        assert (await _money(api, other))[0] == 100
+
+    @pytest.mark.asyncio
+    async def test_no_more_comes_out_than_there_is(self, api):
+        goal = await _saved(api)
+        await _move(api, goal, "50.25")
+        refused = await _call(api, "POST", f"/{goal['id']}/take-out", json=_amount("50.26"))
+        assert refused.status_code == 400
+        assert {**refused.json(), "detail": ""} == {"detail": "", "code": "savings_goal_not_enough_saved", "saved": "50.25", "currency": "USD"}
+        assert (await _move(api, goal, "50.25", how="take-out"))["goal"]["saved"] == "0.00"
+
+    # The first is held open until the second is seen waiting for it. Each fits alone and the two don't.
+    @pytest.mark.asyncio
+    async def test_two_that_meet_cannot_both_take_the_same_money(self, api):
+        goal, user_id = await _saved(api), api["ids"]["a"]
+        await _move(api, goal, "100")
+        async with api["app"]() as first:
+            set_session_user(first, user_id)
+            await user_repository.lock(first, user_id)
+            values = {"client_id": uuid4(), "amount": Decimal(-70), "moved_on": date(2026, 7, 1), "source": GoalMovementSource.by_hand}
+            await goal_movement_repository.create(first, goal["id"], user_id, **values, created_at=datetime(2026, 7, 1))
+            second = asyncio.create_task(_call(api, "POST", f"/{goal['id']}/take-out", json=_amount("70")))
+            try:
+                await _wait_until_blocked(api, first)
+                await first.commit()
+                refused = await asyncio.wait_for(second, 10)
+            finally:
+                second.cancel()
+        assert (refused.status_code, refused.json()["saved"]) == (400, "30.00")
+        assert (await _money(api, goal))[0] == 30
+
+    @pytest.mark.asyncio
+    async def test_many_at_once_never_leave_less_than_nothing(self, api):
+        goal = await _saved(api)
+        await _move(api, goal, "100")
+        same = _amount("5")
+        bodies = [_amount("30") for _ in range(6)] + [same] * 4
+        answers = await asyncio.gather(*(_call(api, "POST", f"/{goal['id']}/take-out", json=body) for body in bodies))
+        codes = [response.status_code for response in answers]
+        assert codes[:6].count(201) == 3 and set(codes) == {201, 400}
+        # The repeated one fits whatever order they came in, and counts once.
+        assert codes[6:] == [201] * 4
+        assert await _money(api, goal) == (5, await self._taken(api, goal))
+
+    @staticmethod
+    async def _taken(api, goal: dict) -> list[tuple[float, str]]:
+        movements = (await _money(api, goal))[1]
+        assert sorted(movements) == [(-30, "by_hand")] * 3 + [(-5, "by_hand"), (100, "by_hand")]
+        return movements
+
+    @pytest.mark.asyncio
+    async def test_the_day_is_today_or_earlier_where_the_person_is(self, api):
+        async with api["admin"]() as s:
+            statement = text("INSERT INTO user_settings (user_id, settings) VALUES (:u, CAST(:s AS jsonb))")
+            await s.execute(statement, {"u": api["ids"]["a"], "s": '{"timezone": "Pacific/Kiritimati"}'})
+            await s.commit()
+        goal = await _saved(api)
+        before = (datetime.now(UTC) + timedelta(hours=14)).date()
+        moved_on = date.fromisoformat((await _move(api, goal, "10"))["movement"]["moved_on"])
+        after = (datetime.now(UTC) + timedelta(hours=14)).date()
+        assert before <= moved_on <= after
+        await _move(api, goal, "10", moved_on=before.isoformat())
+        for how in ("set-aside", "take-out"):
+            body = _amount("1", moved_on=(after + timedelta(days=1)).isoformat())
+            refused = await _call(api, "POST", f"/{goal['id']}/{how}", json=body)
+            assert (refused.status_code, refused.json()["code"]) == (400, "savings_goal_movement_future_date")
+        assert (await _money(api, goal))[0] == 20
+
+    @pytest.mark.parametrize(
+        "changes", [{"amount": "0"}, {"amount": "-5"}, {"amount": "1.001"}, {"amount": "NaN"}, {"client_id": "x"}, {"moved_on": 0}, {"amount": None}]
+    )
+    @pytest.mark.asyncio
+    async def test_what_is_no_amount_is_a_validation_error(self, api, changes):
+        goal = await _saved(api)
+        for how in ("set-aside", "take-out"):
+            refused = await _call(api, "POST", f"/{goal['id']}/{how}", json={**_amount("5"), **changes})
+            assert (refused.status_code, refused.json()["code"]) == (422, "validation_error")
+        assert await _money(api, goal) == (0, [])
+
+    @pytest.mark.asyncio
+    async def test_a_paused_goal_takes_it_and_a_closed_one_does_not(self, api):
+        goal = await _saved(api)
+        await _ok(api, "POST", f"/{goal['id']}/pause")
+        await _move(api, goal, "20")
+        assert (await _move(api, goal, "5", how="take-out"))["goal"]["progress"]["state"] == "paused"
+        await _ok(api, "POST", f"/{goal['id']}/close", json={"closed_as": "done"})
+        for how in ("set-aside", "take-out"):
+            refused = await _call(api, "POST", f"/{goal['id']}/{how}", json=_amount("1"))
+            assert (refused.status_code, refused.json()["code"]) == (409, "savings_goal_closed")
+
+    @pytest.mark.asyncio
+    async def test_closing_frees_it_all_and_the_goal_says_what_it_had(self, api):
+        goal, empty = await _saved(api), await _saved(api, "empty")
+        await _move(api, goal, "80")
+        for outcome in ("done", "cancelled"):
+            closed = await _ok(api, "POST", f"/{goal['id']}/close", json={"closed_as": outcome})
+            assert (closed["saved"], closed["saved_at_close"], closed["progress"]) == ("0.00", "80.00", None)
+        assert await _money(api, goal) == (0, [(-80, "closing"), (80, "by_hand")])
+        assert (await _ok(api, "GET", "/free-money"))["items"] == []
+        assert (await _ok(api, "POST", f"/{empty['id']}/close", json={"closed_as": "done"}))["saved_at_close"] == "0"
+        assert await _money(api, empty) == (0, [])
+        listed = (await _ok(api, "GET", params={"closed": True}))["items"]
+        assert [(one["name"], one["saved_at_close"]) for one in listed] == [("empty", "0"), ("goal", "80.00")]
+        reopened = await _ok(api, "POST", f"/{goal['id']}/reopen")
+        assert (reopened["saved"], reopened["saved_at_close"], reopened["progress"]["state"]) == ("0.00", None, "no_target")
+        # Closed again with nothing in it: what it had the first time is not what it had now. Then with some.
+        assert (await _ok(api, "POST", f"/{goal['id']}/close", json={"closed_as": "done"}))["saved_at_close"] == "0"
+        await _ok(api, "POST", f"/{goal['id']}/reopen")
+        await _move(api, goal, "15")
+        assert (await _ok(api, "POST", f"/{goal['id']}/close", json={"closed_as": "done"}))["saved_at_close"] == "15.00"
+
+    # Its movements are amounts in the currency it has, also when they add up to nothing.
+    @pytest.mark.asyncio
+    async def test_the_currency_stays_once_it_has_had_any(self, api):
+        goal = await _saved(api)
+        goal = await _ok(api, "PUT", f"/{goal['id']}", json=_edit(goal, currency="EUR"))
+        for how in ("set-aside", "take-out"):
+            await _move(api, goal, "10", how=how)
+            refused = await _call(api, "PUT", f"/{goal['id']}", json=_edit(goal, currency="USD", name="changed"))
+            assert (refused.status_code, refused.json()["code"]) == (409, "savings_goal_currency_locked")
+        assert (await _ok(api, "PUT", f"/{goal['id']}", json=_edit(goal, name="changed")))["currency"] == "EUR"
+
+    @pytest.mark.asyncio
+    async def test_the_list_is_paged_newest_first_and_goes_with_the_goal(self, api):
+        goal = await _saved(api)
+        days = ["2026-07-02", "2026-07-03", "2026-07-02", "2026-07-01"]
+        for amount, day in enumerate(days, start=1):
+            await _move(api, goal, amount, moved_on=day)
+        pages = [await _ok(api, "GET", f"/{goal['id']}/movements", params={"page": page, "page_size": 3}) for page in (1, 2)]
+        assert [[float(one["amount"]) for one in page["items"]] for page in pages] == [[2, 3, 1], [4]]
+        assert [(page["total"], page["page"], page["page_size"]) for page in pages] == [(4, 1, 3), (4, 2, 3)]
+        assert (await _call(api, "DELETE", f"/{goal['id']}")).status_code == 204
+        assert (await _call(api, "GET", f"/{goal['id']}/movements")).status_code == 404
+        assert (await _ok(api, "GET", "/free-money"))["items"] == []
+        async with api["admin"]() as s:
+            left = text("SELECT count(*) FROM goal_movements WHERE user_id = :u")
+            assert (await s.execute(left, {"u": api["ids"]["a"]})).scalar_one() == 0
+
+    # How a goal is going, as the API says it. The arithmetic is test_goal_progress.py's.
+    @pytest.mark.asyncio
+    async def test_a_goal_that_is_behind_comes_with_its_ways_out(self, api):
+        today = datetime.now(UTC).date()
+        goal = await _saved(api, target="1000", due_on=(today - timedelta(days=40)).isoformat(), **_FIXED)
+        progress = (await _move(api, goal, "900"))["goal"]["progress"]
+        month_end = (today.replace(day=1) + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        ways = {"each_time": None, "due_on": month_end.isoformat(), "target": "900.00"}
+        said = {"state": "behind", "gives": "200.00", "needed": None, "times_left": 0, "date_passed": True, "skipped_currencies": []}
+        assert progress == {**said, "ways_out": ways}
+        assert (await _move(api, goal, "100"))["goal"]["progress"]["state"] == "reached"
+
+
 _ON_ONE_GOAL = [
     ("GET", ""),
     ("PUT", ""),
@@ -497,9 +705,12 @@ _ON_ONE_GOAL = [
     ("POST", "/resume"),
     ("POST", "/close"),
     ("POST", "/reopen"),
+    ("GET", "/movements"),
+    ("POST", "/set-aside"),
+    ("POST", "/take-out"),
 ]
 # Every body at once: each request reads the fields it knows.
-_ANY_BODY = {"name": "evil", **_DEFAULTS, "group": "room", "position": 0, "closed_as": "done"}
+_ANY_BODY = {"name": "evil", **_DEFAULTS, "group": "room", "position": 0, "closed_as": "done", "client_id": str(uuid4()), "amount": "5"}
 
 
 class TestSomebodyElses:
@@ -507,10 +718,30 @@ class TestSomebodyElses:
     @pytest.mark.asyncio
     async def test_theirs_and_a_missing_one_are_the_same_404(self, api, method, suffix):
         theirs = await _saved(api, "theirs", user="b")
+        await _ok(api, "POST", f"/{theirs['id']}/set-aside", status=201, user="b", json=_amount("10"))
+        theirs = await _ok(api, "GET", f"/{theirs['id']}", user="b")
         answers = [await _call(api, method, f"/{goal_id}{suffix}", json=_ANY_BODY) for goal_id in (theirs["id"], _MISSING_ID)]
         assert [(r.status_code, r.json()) for r in answers] == [(404, {"detail": "Savings goal not found", "code": "not_found"})] * 2
         assert await _ok(api, "GET", f"/{theirs['id']}", user="b") == theirs
         assert (await _ok(api, "GET"))["items"] == []
+        assert await _money(api, theirs, "b") == (10, [(10, "by_hand")])
+
+    # Read past the policies, every sum and list still has only the owner's.
+    @pytest.mark.asyncio
+    async def test_each_read_of_the_money_names_the_owner_itself(self, api):
+        a, theirs = api["ids"]["a"], await _saved(api, "theirs", user="b")
+        await _ok(api, "POST", f"/{theirs['id']}/set-aside", status=201, user="b", json=_amount("10"))
+        await _ok(api, "POST", f"/{theirs['id']}/close", user="b", json={"closed_as": "done"})
+        async with api["admin"]() as s:
+            for user_id, has in ((api["ids"]["b"], True), (a, False)):
+                reads = [
+                    (await goal_movement_repository.list_by_goal(s, theirs["id"], user_id, page=1, page_size=5))[1],
+                    await goal_movement_repository.exists_for_goal(s, theirs["id"], user_id),
+                    await goal_movement_repository.sum_by_goal(s, user_id, goal_id=theirs["id"]),
+                    await goal_movement_repository.sum_by_currency(s, user_id),
+                    await goal_movement_repository.sum_closing_by_goal(s, user_id),
+                ]
+                assert [bool(read) for read in reads] == [has] * 5
 
     # The privileged role skips the row policies, so only the statement's own owner predicate is left.
     @pytest.mark.asyncio
@@ -547,6 +778,7 @@ class TestWhoMayCall:
         [
             ("GET", ""),
             ("POST", ""),
+            ("GET", "/free-money"),
             ("GET", "/groups"),
             ("PUT", "/groups/order"),
             ("PUT", "/groups/room/name"),

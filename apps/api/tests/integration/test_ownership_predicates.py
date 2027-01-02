@@ -51,6 +51,7 @@ from app.repositories import (
     collection_repository,
     credit_card_repository,
     expense_repository,
+    goal_movement_repository,
     income_repository,
     installment_repository,
     investment_repository,
@@ -147,6 +148,14 @@ async def _seed_savings_goal(s: AsyncSession, user_id: int) -> int:
         "INSERT INTO savings_goals (goal_id, user_id, group_key, position, kind, rule) VALUES (:g, :u, 'room', 0, 'ending', 'none') RETURNING goal_id"
     )
     return await _insert(s, statement, g=goal_id, u=user_id)
+
+
+async def _seed_goal_movement(s: AsyncSession, user_id: int) -> int:
+    goal_id = await _seed_savings_goal(s, user_id)
+    statement = (
+        "INSERT INTO goal_movements (goal_id, user_id, client_id, amount, moved_on, source) VALUES (:g, :u, :c, 5, :d, 'by_hand') RETURNING goal_id"
+    )
+    return await _insert(s, statement, g=goal_id, u=user_id, c=_GOAL_CLIENT_ID, d=_DATE)
 
 
 async def _seed_task(s: AsyncSession, user_id: int) -> int:
@@ -268,6 +277,11 @@ _CASES = (
             d=_DATE,
         ),
         lambda s, row, user: payment_obligation_repository.get_by_id(s, row, user),
+    ),
+    _Case(
+        "goal_movement_repository.get_by_client_id",
+        _seed_goal_movement,
+        lambda s, row, user: goal_movement_repository.get_by_client_id(s, _GOAL_CLIENT_ID, row, user),
     ),
     _Case(
         "savings_goal_repository.get_by_client_id",
