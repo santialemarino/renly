@@ -22,6 +22,10 @@
 #   - A `savings_goals` row is the other half of its goal, so the two come back together or not at all
 #     (`other_half` below). Restored goals go after the ones the account has: restore_service numbers their
 #     places again at the end.
+#   - What a goal has saved is the sum of its `goal_movements`, so they come back whole or not at all: one left
+#     out would bring the goal back with money it never had. A goal with one that cannot be read, or whose sum
+#     is not one a goal can have, is skipped with all of them (`movements` below). A goal the account already
+#     has keeps its own, because the file's has no goal to go to.
 #   - `goal_group_settings` holds at most one row per group, and their places only make sense together. It
 #     is restored into an account that never changed its groups (`only_when_none` below); otherwise the
 #     account's own choices stay.
@@ -65,7 +69,7 @@ from app.models.investment import Investment
 from app.models.investment_collection import InvestmentCollection, InvestmentCollectionMember
 from app.models.note import Note
 from app.models.payment_obligation import PaymentObligation
-from app.models.savings_goal import GoalGroupSettings, SavingsGoal
+from app.models.savings_goal import GoalGroupSettings, GoalMovement, SavingsGoal
 from app.models.snapshot import InvestmentSnapshot
 from app.models.subscription import Subscription
 from app.models.task import Task
@@ -184,6 +188,10 @@ class RestoreSpec:
     # ever list it, and its unique_field would keep a later, whole backup from bringing it back. The tables
     # allow one alone, so a feature that saves goals with no savings has to take this off theirs.
     other_half: str | None = None
+    # The export key of the entity whose signed amounts add up to what each row has, pointing back at it by its
+    # only foreign key. A row with one that cannot be read, or that add up to less than 0, or to anything but 0
+    # once it has a `closed_at`, is skipped, for the reason a missing other half is.
+    movements: str | None = None
 
 
 # Restore order matters: parents precede children so FK remaps resolve. Independent entities first —
@@ -281,7 +289,8 @@ RESTORE_SPECS: tuple[RestoreSpec, ...] = (
         open_series_field="repeat_series",
         later_columns=(LaterColumn("repeat_on", source="due_on", when="repeat_unit"),),
     ),
-    RestoreSpec("goals", Goal, unique_field="client_id", other_half="savings_goals"),
+    RestoreSpec("goals", Goal, unique_field="client_id", other_half="savings_goals", movements="goal_movements"),
     RestoreSpec("savings_goals", SavingsGoal, fks=(FkRef("goal_id", "goals", True),), has_id=False),
+    RestoreSpec("goal_movements", GoalMovement, fks=(FkRef("goal_id", "goals", True),)),
     RestoreSpec("goal_group_settings", GoalGroupSettings, has_id=False, only_when_none=True),
 )

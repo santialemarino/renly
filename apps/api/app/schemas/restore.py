@@ -10,7 +10,7 @@ class RestoreEntityStat(BaseModel):
     skipped_unresolved: int = Field(
         description=(
             "Rows skipped: a required parent was not resolved, the row was invalid, the account already has it "
-            "(notes, tasks, goals and the settings of the goal groups only), or a goal came without the rest of it."
+            "(notes, tasks, goals and the settings of the goal groups only), or a goal came without the rest of it, or with the wrong movements."
         )
     )
 

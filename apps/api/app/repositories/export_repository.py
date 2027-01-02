@@ -25,7 +25,7 @@ from app.models.note import Note
 from app.models.notification import Notification, NotificationPreference
 from app.models.payment_obligation import PaymentObligation
 from app.models.pot import Pot, PotMemberPermission, PotOwnershipEvent
-from app.models.savings_goal import GoalGroupSettings, SavingsGoal
+from app.models.savings_goal import GoalGroupSettings, GoalMovement, SavingsGoal
 from app.models.shared_audit import SharedAuditEntry
 from app.models.shared_expense import SharedExpense, SharedExpenseSplit
 from app.models.shared_income import SharedIncome, SharedIncomeSplit
@@ -68,6 +68,7 @@ _USER_ID_MODELS = {
     "tasks": Task,
     "goals": Goal,
     "savings_goals": SavingsGoal,
+    "goal_movements": GoalMovement,
     "goal_group_settings": GoalGroupSettings,
     # The notification layer, minus push_subscriptions — which is deliberately excluded rather than
     # forgotten (see test_account_lifecycle's exclusion list). Those rows hold the encryption secrets a
