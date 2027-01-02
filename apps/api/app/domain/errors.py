@@ -1365,6 +1365,42 @@ class SavingsGoalClosedError(DomainError):
         super().__init__(self.message)
 
 
+# A savings goal's movements are amounts in its currency, so the currency stays once it has any. Mapped to 409.
+class SavingsGoalCurrencyLockedError(DomainError):
+    code = "savings_goal_currency_locked"
+    status_code = 409
+
+    def __init__(self) -> None:
+        self.message = "The currency cannot be changed because money has been set aside for this goal."
+        super().__init__(self.message)
+
+
+# Money is set aside or taken out today or on an earlier day. Mapped to 400.
+class SavingsGoalMovementFutureDateError(DomainError):
+    code = "savings_goal_movement_future_date"
+    status_code = 400
+
+    def __init__(self) -> None:
+        self.message = "The day cannot be in the future."
+        super().__init__(self.message)
+
+
+# More would be taken out of a savings goal than it has. Mapped to 400.
+class SavingsGoalNotEnoughSavedError(DomainError):
+    code = "savings_goal_not_enough_saved"
+    status_code = 400
+
+    def __init__(self, saved: Decimal, currency: str) -> None:
+        self.saved = saved
+        self.currency = currency
+        self.message = f"This goal has {saved} {currency} saved, so no more than that can be taken out."
+        super().__init__(self.message)
+
+    @property
+    def extra(self) -> dict:
+        return {"saved": str(self.saved), "currency": self.currency}
+
+
 # A shared expense is dated before the account funding it existed. Same reason a transfer or a
 # settlement cannot be: the balance sums are bounded below by the account's opening_date, so the
 # expense would reduce a balance the account never had. Mapped to 400 by the API.

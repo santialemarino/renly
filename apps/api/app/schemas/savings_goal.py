@@ -7,10 +7,11 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.domain import SavingsGoalPlan
+from app.domain import SavingsGoalPlan, SavingsGoalState
 from app.models.goal import GOAL_NAME_MAX_LENGTH, GoalClosedAs
-from app.models.savings_goal import GOAL_GROUP_NAME_MAX_LENGTH, GoalGroup, GoalGroupFill, SavingsGoalKind, SavingsGoalRule
+from app.models.savings_goal import GOAL_GROUP_NAME_MAX_LENGTH, GoalGroup, GoalGroupFill, GoalMovementSource, SavingsGoalKind, SavingsGoalRule
 from app.schemas.base import DateText, RequestBase, refuse_nul, validate_supported_currency
+from app.schemas.pagination import PaginatedResponse
 
 _PERCENT_RULES = {SavingsGoalRule.income_percent, SavingsGoalRule.left_percent}
 
@@ -136,6 +137,40 @@ class SavingsGoalClose(RequestBase):
     closed_as: GoalClosedAs = Field(description="done or cancelled.")
 
 
+# Body for POST /savings-goals/{id}/set-aside and /take-out. Repeating a client_id on a goal stores nothing new.
+class GoalMovementCreate(RequestBase):
+    client_id: UUID = Field(description="Id the client gives the movement before saving it, so a retried save is stored once.")
+    amount: Decimal = Field(gt=0, max_digits=18, decimal_places=2, description="How much, above 0, in the goal's currency.")
+    moved_on: DateText | None = Field(default=None, description="The day, today or earlier; null or left out for today.")
+
+
+# Three ways a goal that is behind can still be reached. Each one is enough alone.
+class WaysOutResponse(BaseModel):
+    each_time: Decimal | None = Field(description="Set this much aside each time; null when it asks no more times before its day.")
+    due_on: date_type | None = Field(description="Move its day to this one, with the rule as it is; null when the rule would never get there.")
+    target: Decimal | None = Field(description="Lower the target to this, never below what is saved; null when it would have nothing.")
+
+    model_config = {"from_attributes": True}
+
+
+# How an open goal is going, worked out when it is read.
+class GoalProgressResponse(BaseModel):
+    state: SavingsGoalState = Field(description="on_track, behind, reached, paused or no_target.")
+    gives: Decimal | None = Field(
+        description=(
+            "What its rule gives each time. Of a percentage, from the average of the last 3 full months; by_date gives "
+            "what is needed. Null with no rule, and for by_date when nothing can be needed."
+        )
+    )
+    needed: Decimal | None = Field(
+        description="What it takes each time to reach the target by its day, rounded up to a whole unit; null without a target, a day or a time left."
+    )
+    times_left: int | None = Field(description="How many times it still asks up to its day, this month included; null without a day.")
+    date_passed: bool = Field(description="True when it is behind because its day has passed.")
+    ways_out: WaysOutResponse | None = Field(description="Three ways it can still be reached; null unless it is behind.")
+    skipped_currencies: list[str] = Field(description="Currencies left out of `gives` because they have no rate; empty for most goals.")
+
+
 # Response for GET one, POST, both PUTs on a goal, pause, resume, close and reopen, and each item of the list.
 class SavingsGoalResponse(BaseModel):
     id: int = Field(description="Goal id.")
@@ -160,9 +195,12 @@ class SavingsGoalResponse(BaseModel):
     updated_at: datetime = Field(
         description=(
             "When anything PUT /savings-goals/{id} replaces last changed, or it was closed or reopened. "
-            "A new place in the same group and a pause leave it."
+            "A new place in the same group, a pause, and money set aside or taken out leave it."
         )
     )
+    saved: Decimal = Field(description="What it has set aside now; 0 once closed.")
+    saved_at_close: Decimal | None = Field(description="What it had when it was closed, which is free again; null while it is open.")
+    progress: GoalProgressResponse | None = Field(description="How it is going; null once it is closed.")
 
 
 # Response for GET /savings-goals.
@@ -170,6 +208,51 @@ class SavingsGoalListResponse(BaseModel):
     items: list[SavingsGoalResponse] = Field(
         description="The open goals, by group in the person's order and then by place, or the closed ones, last closed first."
     )
+
+
+# One movement of a goal's money.
+class GoalMovementResponse(BaseModel):
+    id: int = Field(description="Movement id.")
+    client_id: UUID = Field(description="Id the client gave it; the server's own for a closing.")
+    amount: Decimal = Field(description="Above 0 when set aside, below 0 when taken out, in the goal's currency.")
+    moved_on: date_type = Field(description="The day.")
+    for_month: date_type | None = Field(description="First day of the month the monthly list set it aside for; null from elsewhere.")
+    source: GoalMovementSource = Field(description="by_hand, monthly, shortfall or closing.")
+    created_at: datetime = Field(description="When it was saved.")
+
+    model_config = {"from_attributes": True}
+
+
+# Response for GET /savings-goals/{id}/movements.
+class GoalMovementListResponse(PaginatedResponse):
+    items: list[GoalMovementResponse] = Field(description="The movements on this page, newest first.")
+
+
+# A person's free money in one currency, and what it is made of.
+class FreeMoneyResponse(BaseModel):
+    currency: str = Field(description="Currency (ISO 4217).")
+    cash: Decimal = Field(description="Their own active accounts, and their share of the cash in the pots they can see.")
+    card_debt: Decimal = Field(description="What they owe on each card, credit on another not counted.")
+    owed_to_groups: Decimal = Field(description="What they owe each group, what another owes them not counted.")
+    set_aside: Decimal = Field(description="What their savings goals have.")
+    free: Decimal = Field(description="Cash less the other three. Below 0 when more was spent than what no goal had.")
+
+    model_config = {"from_attributes": True}
+
+
+# Response for GET /savings-goals/free-money.
+class FreeMoneyListResponse(BaseModel):
+    items: list[FreeMoneyResponse] = Field(description="One per currency they have an active account or any amount in, by code.")
+    currency: str | None = Field(description="The display currency asked for; null for none.")
+    converted_free: Decimal | None = Field(description="All of it in the display currency at today's rates, only to show; null for none.")
+    skipped_currencies: list[str] = Field(description="Currencies left out of converted_free because they have no rate.")
+
+
+# Response for POST /savings-goals/{id}/set-aside and /take-out.
+class GoalMovementResult(BaseModel):
+    movement: GoalMovementResponse = Field(description="The movement, or the one already saved under that client_id.")
+    goal: SavingsGoalResponse = Field(description="The goal after it.")
+    free_money: FreeMoneyResponse = Field(description="Free money in the goal's currency after it. Below 0 is allowed, and worth a warning.")
 
 
 # Body for PUT /savings-goals/groups/order.

@@ -110,6 +110,9 @@ from app.domain.errors import (
     ReconciliationOwnedEntryError,
     ReconciliationPeriodMismatchError,
     SavingsGoalClosedError,
+    SavingsGoalCurrencyLockedError,
+    SavingsGoalMovementFutureDateError,
+    SavingsGoalNotEnoughSavedError,
     SettlementAccountAmountRequiredError,
     SettlementAccountAmountWithoutAccountError,
     SettlementAmountsMustMatchError,
@@ -140,6 +143,7 @@ from app.domain.errors import (
     TransferCrossScopeError,
     TransferSameAccountError,
 )
+from app.domain.goal_progress import SavingsGoalState, progress_of, share_of
 from app.domain.list_scope import (
     SCOPE_PRIVATE,
     SCOPE_SHARED,
@@ -176,7 +180,7 @@ from app.domain.pot_monitoring import (
     series_interval,
 )
 from app.domain.reconciliation import ensure_not_reconciliation_owned, reconciliation_refusal
-from app.domain.savings_goal import GoalGroupState, SavingsGoalPlan, goal_groups_of
+from app.domain.savings_goal import FreeMoney, GoalGroupState, SavingsGoalPlan, goal_groups_of
 from app.domain.shared_flow import (
     SettleTransfer,
     SplitEntry,
@@ -222,6 +226,7 @@ __all__ = [
     "ExpenseCycleObligationGoneError",
     "ExpenseCycleObligationNotRecurringError",
     "ExpenseCyclesOutOfRangeError",
+    "FreeMoney",
     "GoalGroupState",
     "GroupAdminRequiredError",
     "GroupBalanceOutstandingError",
@@ -306,7 +311,11 @@ __all__ = [
     "SCOPE_SHARED",
     "SUPPORTED_CURRENCIES",
     "SavingsGoalClosedError",
+    "SavingsGoalCurrencyLockedError",
+    "SavingsGoalMovementFutureDateError",
+    "SavingsGoalNotEnoughSavedError",
     "SavingsGoalPlan",
+    "SavingsGoalState",
     "SectionTotal",
     "SettleTransfer",
     "SettlementAccountAmountRequiredError",
@@ -375,12 +384,14 @@ __all__ = [
     "period_ends",
     "period_grid",
     "plan_waterfall",
+    "progress_of",
     "quantize",
     "reconciliation_refusal",
     "repeat_choice_of",
     "replay_units",
     "same_pattern",
     "series_interval",
+    "share_of",
     "share_values",
     "spread_remainder",
     "subscription_link_advanced_cursor",
