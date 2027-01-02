@@ -1355,6 +1355,16 @@ class ReconciliationPeriodMismatchError(DomainError):
         super().__init__(self.message)
 
 
+# A closed savings goal keeps its place and its settings until it is open again. Mapped to 409.
+class SavingsGoalClosedError(DomainError):
+    code = "savings_goal_closed"
+    status_code = 409
+
+    def __init__(self) -> None:
+        self.message = "This goal is closed. Reopen it first to change it."
+        super().__init__(self.message)
+
+
 # A shared expense is dated before the account funding it existed. Same reason a transfer or a
 # settlement cannot be: the balance sums are bounded below by the account's opening_date, so the
 # expense would reduce a balance the account never had. Mapped to 400 by the API.

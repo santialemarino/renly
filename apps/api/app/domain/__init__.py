@@ -109,6 +109,7 @@ from app.domain.errors import (
     PushNotConfiguredError,
     ReconciliationOwnedEntryError,
     ReconciliationPeriodMismatchError,
+    SavingsGoalClosedError,
     SettlementAccountAmountRequiredError,
     SettlementAccountAmountWithoutAccountError,
     SettlementAmountsMustMatchError,
@@ -175,6 +176,7 @@ from app.domain.pot_monitoring import (
     series_interval,
 )
 from app.domain.reconciliation import ensure_not_reconciliation_owned, reconciliation_refusal
+from app.domain.savings_goal import GoalGroupState, SavingsGoalPlan, goal_groups_of
 from app.domain.shared_flow import (
     SettleTransfer,
     SplitEntry,
@@ -220,6 +222,7 @@ __all__ = [
     "ExpenseCycleObligationGoneError",
     "ExpenseCycleObligationNotRecurringError",
     "ExpenseCyclesOutOfRangeError",
+    "GoalGroupState",
     "GroupAdminRequiredError",
     "GroupBalanceOutstandingError",
     "GroupDollarRateAlreadyAgreedError",
@@ -302,6 +305,8 @@ __all__ = [
     "SCOPE_PRIVATE",
     "SCOPE_SHARED",
     "SUPPORTED_CURRENCIES",
+    "SavingsGoalClosedError",
+    "SavingsGoalPlan",
     "SectionTotal",
     "SettleTransfer",
     "SettlementAccountAmountRequiredError",
@@ -356,6 +361,7 @@ __all__ = [
     "ensure_same_scope",
     "expense_positions",
     "get_ars_pair",
+    "goal_groups_of",
     "income_positions",
     "installment_link_advanced_cursor",
     "is_enabled_by_default",

@@ -58,6 +58,7 @@ from app.repositories import (
     notification_repository,
     payment_obligation_repository,
     refresh_token_repository,
+    savings_goal_repository,
     subscription_repository,
     task_repository,
     transfer_repository,
@@ -133,6 +134,19 @@ async def _seed_note(s: AsyncSession, user_id: int) -> int:
 
 _TASK_CLIENT_ID = UUID("00000000-0000-4000-8000-000000000002")
 _TASK_SERIES = UUID("00000000-0000-4000-8000-0000000000a5")
+
+
+_GOAL_CLIENT_ID = UUID("00000000-0000-4000-8000-000000000003")
+
+
+async def _seed_savings_goal(s: AsyncSession, user_id: int) -> int:
+    goal_id = await _insert(
+        s, "INSERT INTO goals (user_id, client_id, name, currency) VALUES (:u, :c, 'own', 'USD') RETURNING id", u=user_id, c=_GOAL_CLIENT_ID
+    )
+    statement = (
+        "INSERT INTO savings_goals (goal_id, user_id, group_key, position, kind, rule) VALUES (:g, :u, 'room', 0, 'ending', 'none') RETURNING goal_id"
+    )
+    return await _insert(s, statement, g=goal_id, u=user_id)
 
 
 async def _seed_task(s: AsyncSession, user_id: int) -> int:
@@ -254,6 +268,16 @@ _CASES = (
             d=_DATE,
         ),
         lambda s, row, user: payment_obligation_repository.get_by_id(s, row, user),
+    ),
+    _Case(
+        "savings_goal_repository.get_by_client_id",
+        _seed_savings_goal,
+        lambda s, row, user: savings_goal_repository.get_by_client_id(s, _GOAL_CLIENT_ID, user),
+    ),
+    _Case(
+        "savings_goal_repository.get_by_id",
+        _seed_savings_goal,
+        lambda s, row, user: savings_goal_repository.get_by_id(s, row, user),
     ),
     _Case(
         "subscription_repository.get_by_id",
