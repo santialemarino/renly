@@ -108,6 +108,8 @@ class _World:
             while not task.done():
                 if (await s.execute(blocked)).scalar_one():
                     return True
+                # A transaction keeps the sessions it first saw, and the one that will wait may not be open yet.
+                await s.rollback()
                 await asyncio.sleep(0.01)
         return False
 
