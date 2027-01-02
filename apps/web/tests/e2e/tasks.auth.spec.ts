@@ -29,8 +29,8 @@ import { TEXT_SWEEP_WIDTHS } from './helpers/text-pages';
  * write that fails loses nothing; and the page holds the longest text at the narrowest
  * width, in both languages. Someone without the module gets the not-found page.
  *
- * Only an admin can turn the module on, so it runs as the admin account and puts its modules back
- * afterwards, in order: the module is one setting of one account. The account's own tasks are left alone,
+ * It runs as the admin account, so the ordinary one the other specs share keeps the module off, and puts its
+ * modules back afterwards, in order: the module is one setting of one account. The account's own tasks are left alone,
  * so each test looks only at the ones it made.
  */
 

@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { toast } from 'sonner';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { EnabledModulesContext } from '@/app/(protected)/_components/enabled-modules';
 import { ModulesSection } from '@/app/(protected)/account/_components/modules-section';
@@ -29,6 +30,7 @@ vi.mock('@repo/ui/components', async (importOriginal) => ({
     />
   ),
 }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('@/app/(protected)/account/account-actions', () => ({ saveModulesAction: vi.fn() }));
 
@@ -43,6 +45,7 @@ function show(modules: string[] | null) {
   return screen.queryByTestId('module-switch-day');
 }
 
+beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
 describe('the Modules section', () => {
@@ -60,11 +63,12 @@ describe('the Modules section', () => {
   it.each([
     ['on', ['money'], ['money', 'day']],
     ['off', ['money', 'day'], ['money']],
-  ])('turns it %s, and can be used again', async (_, before, after) => {
+  ])('turns it %s and stays there', async (_, before, after) => {
     vi.mocked(saveModulesAction).mockResolvedValue(after);
     const toggle = show(before)!;
     toggle.click();
     await vi.waitFor(() => expect(saveModulesAction).toHaveBeenCalledWith(after));
-    expect(toggle).toBeEnabled();
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalled());
+    expect((toggle as HTMLInputElement).checked).toBe(after.includes('day'));
   });
 });

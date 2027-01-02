@@ -29,8 +29,8 @@ import { TEXT_SWEEP_WIDTHS } from './helpers/text-pages';
  * is acted on from here as on its own page. Side by side on a computer, its two halves start level, and on a
  * phone one is under the other. Someone without the module gets the not-found page.
  *
- * Only an admin can turn the module on, so it runs as the admin account and puts its modules back
- * afterwards, in order: the module is one setting of one account. The account's own tasks and notes are left
+ * It runs as the admin account, so the ordinary one the other specs share keeps the module off, and puts its
+ * modules back afterwards, in order: the module is one setting of one account. The account's own tasks and notes are left
  * alone, so each test looks only at the ones it made.
  */
 

@@ -37,8 +37,8 @@ export const ADMIN_ROUTES: readonly string[] = PROTECTED_ROUTES.filter(
 );
 
 /*
- * The pages of a module that is off by default and only an admin may turn on. Anyone else gets the
- * not-found page, so each is scanned by its own spec, as the admin account with the module on. They are
+ * The pages of a module that is off by default. Without it they are the not-found page, and the harness
+ * account never has it on, so each is scanned by its own spec, as the admin account with the module on. They are
  * scanned there rather than in the admin sweep because `notes.auth.spec.ts` also turns the module off, and
  * the two must not run at once.
  */

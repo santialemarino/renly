@@ -26,12 +26,12 @@ import { TEXT_SWEEP_WIDTHS } from './helpers/text-pages';
 /*
  * The Notes page and the module it belongs to, "Your day".
  *
- * Someone without the module sees today's app: no switcher, no link, the not-found page on /notes and no
- * switch to turn it on. Someone with it reads, edits, finishes, puts back and deletes notes; a write that
+ * Someone without the module sees today's app: no switcher, no link, the not-found page on /notes, and
+ * only the switch that turns it on. Someone with it reads, edits, finishes, puts back and deletes notes; a write that
  * fails loses nothing; and the page holds the longest text at the narrowest width.
  *
- * Only an admin can turn the module on, so the second half runs as the admin account and puts its modules
- * back afterwards. All of it is in this file, in order, because the module is one setting of one account:
+ * The second half runs as the admin account, so the ordinary one the other specs share keeps the module off,
+ * and puts its modules back afterwards. All of it is in this file, in order, because the module is one setting of one account:
  * a spec that needs it on must not run beside the one that turns it off.
  */
 

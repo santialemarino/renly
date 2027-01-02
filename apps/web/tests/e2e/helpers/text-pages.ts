@@ -23,7 +23,7 @@ export const TEXT_SWEEP_SKIPS: Record<string, string> = {
   '/admin/feedback':
     'admin-only, like /admin: needs the admin session, which this sweep does not load yet (U12b)',
   '/notes':
-    'a 404 unless "Your day" is on, which only an admin can do. notes.auth.spec.ts makes the same check there, at every width and in both languages',
+    'a 404 unless "Your day" is on, which the harness account never has. notes.auth.spec.ts makes the same check there, at every width and in both languages',
   '/tasks':
     'a 404 unless "Your day" is on, like /notes. tasks.auth.spec.ts makes the same check there, at every width and in both languages',
   '/today':

@@ -343,7 +343,7 @@ both locales. The pieces:
   `openForScan` refusing the not-found page. The coverage test fails if an admin page is missing from
   `ADMIN_ROUTES` or lands in the harness sweep.
 - **The "Your day" pages: each scanned in its own spec** (`today.auth.spec.ts`, `tasks.auth.spec.ts`,
-  `notes.auth.spec.ts`). They are a 404 until an admin turns the module on, and the Notes one also turns it off, so nothing that runs
+  `notes.auth.spec.ts`). They are a 404 until the account turns the module on, and the Notes one also turns it off, so nothing that runs
   beside them may need the module on. `DAY_ROUTE_SPECS` lists them, and the coverage test holds the list to
   the module's menu.
 - **Open states — `a11y-overlays.auth.spec.ts`.** A page scan cannot see an overlay (unmounted until
