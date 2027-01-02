@@ -135,6 +135,10 @@ test.describe('with Your day', () => {
     await waitForHydration(tasks(page).getByTestId('task-new'));
   }
 
+  // The cookie notice stays over the bottom of the window, where the fold can end up.
+  const withoutCookieNotice = (page: Page) =>
+    page.addInitScript(() => localStorage.setItem('cookie-consent-dismissed', 'true'));
+
   const inLocale = (page: Page, locale: string) =>
     page
       .context()
@@ -213,6 +217,7 @@ test.describe('with Your day', () => {
   });
 
   test('a task is added for today, ticked into the done ones and put back', async ({ page }) => {
+    await withoutCookieNotice(page);
     await openToday(page);
     await tasks(page).getByTestId('task-new').click();
     const title = page.getByTestId('task-title');
@@ -298,6 +303,7 @@ test.describe('with Your day', () => {
       await seedTask(`unbroken ${'x'.repeat(420)}`, dayFromToday(0));
       await seedNote(`words ${'some words to read '.repeat(100)}`);
       await seedNote(`unbroken ${'x'.repeat(2_000)}`);
+      await withoutCookieNotice(page);
       await inLocale(page, locale);
       await openToday(page);
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
