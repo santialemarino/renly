@@ -11,7 +11,7 @@ interface RevealProps {
   children: ReactNode;
 }
 
-// A part of a form that opens and closes in height, as in the task form and the quick save box. Its parent is
+// A part of a form that opens and closes in height. Its parent is
 // a column with a `gap-y-5`, which the negative margin takes back so that closed it leaves no gap.
 export function Reveal({ show, children }: RevealProps) {
   return (

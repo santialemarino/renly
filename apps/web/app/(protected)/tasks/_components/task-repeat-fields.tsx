@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { useFormContext, useWatch } from 'react-hook-form';
 
 import { RepeatSummary } from '@/app/(protected)/tasks/_components/repeat-summary';
-import { Reveal } from '@/app/(protected)/tasks/_components/reveal';
 import { useRepeatWords } from '@/app/(protected)/tasks/_components/use-repeat-words';
 import { WeekdayToggles } from '@/app/(protected)/tasks/_components/weekday-toggles';
 import type { TaskFormInput } from '@/app/(protected)/tasks/tasks-form-schema';
@@ -13,6 +12,7 @@ import { DatePickerInput } from '@/components/date-picker-input';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/form';
 import { FormCombobox } from '@/components/form-combobox';
 import { IntegerInput } from '@/components/integer-input';
+import { Reveal } from '@/components/reveal';
 import { InfoHint } from '@/components/styled-hint';
 import type { TaskRepeat } from '@/lib/api/tasks';
 import { TASK_REPEAT_FROM, TASK_REPEAT_MONTH_BY, TASK_REPEAT_UNITS } from '@/lib/constants/tasks';

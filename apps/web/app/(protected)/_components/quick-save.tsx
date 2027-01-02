@@ -22,10 +22,10 @@ import {
   type QuickSaveFormValues,
 } from '@/app/(protected)/_components/quick-save-form-schema';
 import { NoteBodyField } from '@/app/(protected)/notes/_components/note-body-field';
-import { Reveal } from '@/app/(protected)/tasks/_components/reveal';
 import { TaskDayField } from '@/app/(protected)/tasks/_components/task-day-field';
 import { Form } from '@/components/form';
 import { PillToggleGroup } from '@/components/pill-toggle-group';
+import { Reveal } from '@/components/reveal';
 import { WarningHint } from '@/components/styled-hint';
 import { ROUTES } from '@/config/routes';
 import { NOTE_BODY_MAX, TASK_TITLE_MAX } from '@/lib/constants/api-constants';

@@ -2,8 +2,8 @@
 
 import { Repeat } from 'lucide-react';
 
-import { Reveal } from '@/app/(protected)/tasks/_components/reveal';
 import { useRepeatWords } from '@/app/(protected)/tasks/_components/use-repeat-words';
+import { Reveal } from '@/components/reveal';
 import type { TaskRepeat } from '@/lib/api/tasks';
 import { nextRepeatDay, placeOnceSaved, readDraft, type RepeatDraft } from '@/lib/task-repeat';
 
