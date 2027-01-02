@@ -76,9 +76,13 @@ class TestAGoal:
         with pytest.raises(ValidationError, match="Field required"):
             SavingsGoalUpdate(**body)
 
-    def test_a_place_is_never_below_the_first(self):
-        with pytest.raises(ValidationError, match="greater than or equal to 0"):
-            SavingsGoalMove(group="room", position=-1)
+    @pytest.mark.parametrize(
+        ("position", "why"), [(-1, "greater than or equal to 0"), (2**31, "less than or equal to"), (2**63, "less than or equal to")]
+    )
+    def test_a_place_no_goal_can_have_is_refused(self, position, why):
+        with pytest.raises(ValidationError, match=why):
+            SavingsGoalMove(group="room", position=position)
+        assert SavingsGoalMove(group="room", position=2**31 - 1).position == 2**31 - 1
 
 
 class TestTheGroups:

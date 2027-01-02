@@ -14,6 +14,9 @@ from app.schemas.base import DateText, RequestBase, refuse_nul, validate_support
 
 _PERCENT_RULES = {SavingsGoalRule.income_percent, SavingsGoalRule.left_percent}
 
+# The highest place the column holds.
+_POSITION_MAX = 2**31 - 1
+
 
 # What both bodies that save a goal hold. Each rule takes the values it needs and no other, which is what the
 # database refuses too.
@@ -125,7 +128,7 @@ class SavingsGoalUpdate(_SavingsGoalBody):
 # Body for PUT /savings-goals/{id}/place.
 class SavingsGoalMove(RequestBase):
     group: GoalGroup = Field(description="The group to put it in: its own, or another.")
-    position: int = Field(ge=0, description="Its place among that group's open goals, from 0. One past the last means the end.")
+    position: int = Field(ge=0, le=_POSITION_MAX, description="Its place among that group's open goals, from 0. One past the last means the end.")
 
 
 # Body for POST /savings-goals/{id}/close.
