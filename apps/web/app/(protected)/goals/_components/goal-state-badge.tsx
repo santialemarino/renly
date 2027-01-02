@@ -1,5 +1,3 @@
-'use client';
-
 import { Check, Pause } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
