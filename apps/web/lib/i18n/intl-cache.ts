@@ -9,7 +9,7 @@
  *
  * The keyspace is naturally bounded — a handful of supported locales × a fixed set of option
  * shapes used across the formatters. The number/list caches stay tiny (~a dozen entries); the
- * date cache also keys on `timeZone` (only for `formatTimestampDate`), whose values are validated
+ * date cache also keys on `timeZone` (only for `formatTimestampDate` and `dayInTimezone`), whose values are validated
  * IANA zone names, so it is bounded by the finite IANA set — never user-unbounded. A plain `Map`
  * therefore never grows without bound, and the instances are stateless, so no eviction is needed.
  */

@@ -5,6 +5,7 @@ import { Check, Pencil, Trash2, Undo2 } from 'lucide-react';
 import { animate, useReducedMotion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
+import { Button } from '@repo/ui/components';
 import { InlineLink } from '@/components/inline-link';
 import { RowActionButton } from '@/components/row-action-button';
 import type { Note } from '@/lib/api/notes';
@@ -67,41 +68,50 @@ export function NoteCard({ note, onMove, onEdit, onDelete }: NoteCardProps) {
       tabIndex={-1}
       data-note-id={note.id}
       data-testid="note"
-      className="flex flex-col sm:flex-row sm:items-start p-4 gap-x-4 gap-y-2 bg-card border border-border rounded-xl outline-none focus-visible:focus-line scroll-mt-20 md:scroll-mt-4"
+      className="@container p-4 bg-card border border-border rounded-xl outline-none focus-visible:focus-line scroll-mt-20 md:scroll-mt-4"
     >
-      <div className="flex flex-col flex-1 min-w-0 items-start gap-y-1.5">
-        <div ref={textRef} className="w-full">
-          <p className="whitespace-pre-wrap wrap-anywhere text-paragraph-sm">
-            {expanded ? note.body : (preview ?? note.body)}
-          </p>
+      <div className="flex flex-col @lg:flex-row @lg:items-start gap-x-4 gap-y-2">
+        <div className="flex flex-col flex-1 min-w-0 items-start gap-y-1.5">
+          <div ref={textRef} className="w-full">
+            <p className="whitespace-pre-wrap wrap-anywhere text-paragraph-sm">
+              {expanded ? note.body : (preview ?? note.body)}
+            </p>
+          </div>
+          {preview !== null && (
+            <InlineLink onClick={handleToggle} expanded={expanded} color="muted">
+              {expanded ? t('showLess') : t('showAll')}
+            </InlineLink>
+          )}
         </div>
-        {preview !== null && (
-          <InlineLink onClick={handleToggle} expanded={expanded} color="muted">
-            {expanded ? t('showLess') : t('showAll')}
-          </InlineLink>
-        )}
-      </div>
-      <div className="flex shrink-0 self-end sm:self-start -mb-1.5 -mr-1.5 sm:mb-0 sm:-mt-1.5 gap-x-1">
-        <RowActionButton
-          key={isDone ? 'put-back' : 'done'}
-          icon={isDone ? Undo2 : Check}
-          tooltip={isDone ? t('actions.putBack') : t('actions.done')}
-          onClick={onMove}
-          testId={isDone ? 'note-put-back' : 'note-done'}
-        />
-        <RowActionButton
-          icon={Pencil}
-          tooltip={t('actions.edit')}
-          onClick={onEdit}
-          testId="note-edit"
-        />
-        <RowActionButton
-          icon={Trash2}
-          tooltip={t('actions.delete')}
-          variant="destructive"
-          onClick={onDelete}
-          testId="note-delete"
-        />
+        {/* Its own width decides: a row below the text where it is narrow, beside the text where it is wide. */}
+        <div className="flex flex-wrap shrink-0 items-center justify-between -mb-1.5 -ml-2.5 -mr-1.5 @lg:ml-0 @lg:-mt-1.5 gap-x-1">
+          <Button
+            key={isDone ? 'put-back' : 'done'}
+            variant="ghost"
+            size="sm"
+            onClick={onMove}
+            data-testid={isDone ? 'note-put-back' : 'note-done'}
+            className="h-8 text-muted-foreground"
+          >
+            {isDone ? <Undo2 /> : <Check />}
+            {isDone ? t('actions.putBack') : t('actions.done')}
+          </Button>
+          <div className="flex gap-x-1">
+            <RowActionButton
+              icon={Pencil}
+              tooltip={t('actions.edit')}
+              onClick={onEdit}
+              testId="note-edit"
+            />
+            <RowActionButton
+              icon={Trash2}
+              tooltip={t('actions.delete')}
+              variant="destructive"
+              onClick={onDelete}
+              testId="note-delete"
+            />
+          </div>
+        </div>
       </div>
     </div>
   );

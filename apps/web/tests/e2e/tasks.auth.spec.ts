@@ -102,7 +102,7 @@ test.describe('with Your day', () => {
   test.use({ storageState: ADMIN_AUTH_STATE_PATH });
 
   let api: APIRequestContext;
-  let before: { modules: string[]; timezone: string | null };
+  let before: { modules: string[]; timezone: string | null; timezone_mode: string | null };
   // What every task a test makes starts with, so they can all be removed after it.
   let marker = '';
 
@@ -186,8 +186,14 @@ test.describe('with Your day', () => {
   test.beforeAll(async () => {
     api = await apiFor(ADMIN_AUTH_STATE_PATH);
     const settings = (await (await api.get('/settings')).json()) as typeof before;
-    before = { modules: settings.modules, timezone: settings.timezone };
-    const data = { modules: ['money', 'day'], timezone: TIME_ZONE };
+    before = {
+      modules: settings.modules,
+      timezone: settings.timezone,
+      timezone_mode: settings.timezone_mode,
+    };
+    // Pinned, or the first page read would put the browser's zone over it, which is on another day for
+    // some hours of every day.
+    const data = { modules: ['money', 'day'], timezone: TIME_ZONE, timezone_mode: 'manual' };
     expect((await api.put('/settings', { data })).ok()).toBe(true);
   });
 

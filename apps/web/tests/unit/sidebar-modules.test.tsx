@@ -128,27 +128,29 @@ describe('Your day', () => {
   const { day, money } = en.sidebar.modules.names;
 
   it('leaves no trace for someone without it, not even on its own address', () => {
-    nav.path = ROUTES.notes;
+    nav.path = ROUTES.today;
     render(sidebar(['money'], 'day'));
     expect(screen.queryByTestId('module-switcher')).toBeNull();
     expect(screen.queryByText(day)).toBeNull();
+    expect(screen.queryByText(en.sidebar.nav.today)).toBeNull();
     expect(screen.queryByText(en.sidebar.nav.notes)).toBeNull();
+    expect(menuHrefs()).not.toContain(ROUTES.today);
     expect(menuHrefs()).not.toContain(ROUTES.notes);
     expect(menuHrefs()).not.toContain(ROUTES.tasks);
     expect(menuHrefs()[0]).toBe(ROUTES.dashboard);
     expect(screen.getByTestId('quick-add')).toBeInTheDocument();
   });
 
-  it('is in the switcher for someone with it, and opens on Notes without the money tools', () => {
+  it('is in the switcher for someone with it, and opens on Today without the money tools', () => {
     nav.path = ROUTES.notes;
     render(sidebar(['money', 'day']));
     expect(screen.getByTestId('module-switcher')).toHaveTextContent(day);
     const links = within(screen.getByTestId('module-list')).getAllByRole('link');
     expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
       [money, ROUTES.dashboard],
-      [day, ROUTES.notes],
+      [day, ROUTES.today],
     ]);
-    expect(menuHrefs().slice(0, 2)).toEqual([ROUTES.notes, ROUTES.tasks]);
+    expect(menuHrefs().slice(0, 3)).toEqual([ROUTES.today, ROUTES.tasks, ROUTES.notes]);
     expect(menuHrefs()).not.toContain(ROUTES.expenses);
     expect(screen.queryByTestId('quick-add')).toBeNull();
     expect(screen.queryByTestId('currency')).toBeNull();

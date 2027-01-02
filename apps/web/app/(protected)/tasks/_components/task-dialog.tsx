@@ -30,6 +30,8 @@ interface TaskDialogProps {
   // The task to edit, or null for a new one.
   task: Task | null;
   today: string;
+  // The day a new task starts on; none when left out. Another one while it is open clears what was typed.
+  startDay?: string | null;
   // `clientId` is the same for the same values sent again, so a new task is never stored twice.
   save: (values: TaskFormValues, clientId: string) => Promise<TaskWriteResult>;
   // Composed over the dialog's own way of giving the focus back.
@@ -56,6 +58,7 @@ export function TaskDialog({
   onOpenChange,
   task,
   today,
+  startDay = null,
   save,
   onCloseAutoFocus,
 }: TaskDialogProps) {
@@ -91,10 +94,10 @@ export function TaskDialog({
     attempt.current = null;
     form.reset({
       title: shown?.title ?? '',
-      day: shown?.dueOn ?? null,
+      day: shown ? shown.dueOn : startDay,
       repeat: draftOf(shown?.repeat ?? null),
     });
-  }, [open, shown, form]);
+  }, [open, shown, startDay, form]);
 
   function close() {
     if (!inFlight.current) unsaved.current = false;

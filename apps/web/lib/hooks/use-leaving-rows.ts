@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+import { usePageWrites, type PageWrites } from '@/lib/hooks/use-page-writes';
 
 interface LeavingRowsOptions<Row> {
   // The server's list for the tab shown, in the order the rows are on screen. The same array until the list
@@ -10,6 +11,8 @@ interface LeavingRowsOptions<Row> {
   tab: string;
   // Finds a row's element inside the section. The element has to take focus from script.
   rowSelector: (id: number) => string;
+  // The page's own, when it has more than one list: reading it again then waits for the writes of them all.
+  writes?: PageWrites;
 }
 
 /*
@@ -18,11 +21,9 @@ interface LeavingRowsOptions<Row> {
  * - `leave` takes a row off, writes, and brings the row back if the write fails. It answers null, and
  *   writes nothing, for a row already on its way out (the second click of a double click).
  * - `write` is for a change that keeps its row on screen, or takes it off later with `takeOff`.
- * - `refresh` reads the page again once something has changed and no write is under way, so several
- *   rows dealt with in a row don't get in each other's way. The caller runs it after every write, its
- *   message shown.
+ * - `refresh` reads the page again. The caller runs it after every write, its message shown.
  *
- * A write that throws counts as 'failed'.
+ * The last two are those of `usePageWrites`.
  *
  * Focus inside a row that leaves goes to the row beside it, or to the section (which needs `sectionRef` and
  * a tabindex of -1) after the last one. The same when a fresh list no longer holds the row. If a dialog
@@ -33,17 +34,15 @@ export function useLeavingRows<Row extends { id: number }>({
   rows,
   tab,
   rowSelector,
+  writes,
 }: LeavingRowsOptions<Row>) {
-  const router = useRouter();
-  const [, startTransition] = useTransition();
+  const ownWrites = usePageWrites();
+  const { write, refresh } = writes ?? ownWrites;
   const sectionRef = useRef<HTMLElement>(null);
 
   // The rows taken off this tab that the server's list still holds.
   const [left, setLeft] = useState<{ tab: string; ids: number[] }>({ tab, ids: [] });
   const [shownRows, setShownRows] = useState(rows);
-
-  // Writes under way, and whether one has gone through since the page was last read.
-  const writes = useRef({ pending: 0, changed: false });
 
   const leftIds = left.tab === tab ? left.ids : [];
   // A new read of the list: what it no longer holds needs no hiding any more.
@@ -155,14 +154,6 @@ export function useLeavingRows<Row extends { id: number }>({
     setLeft((current) => ({ ...current, ids: current.ids.filter((leftId) => leftId !== id) }));
   }
 
-  async function write<Result>(send: () => Promise<Result>): Promise<Result | 'failed'> {
-    writes.current.pending += 1;
-    const result = await send().catch(() => 'failed' as const);
-    writes.current.pending -= 1;
-    if (result !== 'failed') writes.current.changed = true;
-    return result;
-  }
-
   async function leave<Result>(
     id: number,
     send: () => Promise<Result>,
@@ -172,12 +163,6 @@ export function useLeavingRows<Row extends { id: number }>({
     const result = await write(send);
     if (result === 'failed') bringBack(id);
     return result;
-  }
-
-  function refresh() {
-    if (writes.current.pending > 0 || !writes.current.changed) return;
-    writes.current.changed = false;
-    startTransition(() => router.refresh());
   }
 
   return { sectionRef, visible, leave, takeOff, write, refresh, returnFocus };

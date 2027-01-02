@@ -220,18 +220,25 @@ function question(mode: 'new' | 'edit') {
   return heading?.closest<HTMLElement>('[role="dialog"]') ?? null;
 }
 
-function Harness({ task }: { task: Task | null }) {
+function Harness({ task, startDay }: { task: Task | null; startDay?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
       <button type="button" data-testid="open" onClick={() => setOpen(true)} />
-      <TaskDialog open={open} onOpenChange={setOpen} task={task} today={TODAY} save={save} />
+      <TaskDialog
+        open={open}
+        onOpenChange={setOpen}
+        task={task}
+        today={TODAY}
+        startDay={startDay}
+        save={save}
+      />
     </NextIntlClientProvider>
   );
 }
 
-async function openDialog(task: Task | null = null) {
-  const view = render(<Harness task={task} />);
+async function openDialog(task: Task | null = null, startDay?: string) {
+  const view = render(<Harness task={task} startDay={startDay} />);
   await click(screen.getByTestId('open'));
   return view;
 }
@@ -248,6 +255,14 @@ describe('a new task', () => {
     expect(title()).toHaveFocus();
     expect(title()).toHaveValue('');
     expect(picked()).toEqual([COPY.form.day.none]);
+  });
+
+  it('starts on the day it is given, which is nothing to discard', async () => {
+    await openDialog(null, TODAY);
+    expect(picked()).toEqual([COPY.form.day.today]);
+    await click(screen.getByTestId('task-cancel'));
+    expect(question('new')).toBeNull();
+    expect(isOpen()).toBe(false);
   });
 
   it('takes a quick day or any other, and shows which', async () => {

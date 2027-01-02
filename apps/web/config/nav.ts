@@ -2,6 +2,7 @@ import {
   ArrowDownUp,
   BarChart3,
   Bell,
+  CalendarCheck,
   CalendarClock,
   CircleDollarSign,
   ClipboardList,
@@ -124,10 +125,13 @@ export const MONEY_MENU: NavMenu = {
   ],
 };
 
-/** The menu of "Your day". Notes is its home until the module has a page of its own to open on. */
+/** The menu of "Your day", which opens on Today. */
 export const DAY_MENU: NavMenu = {
-  home: { key: 'notes', href: ROUTES.notes, icon: StickyNote },
-  links: [{ key: 'tasks', href: ROUTES.tasks, icon: ListTodo }],
+  home: { key: 'today', href: ROUTES.today, icon: CalendarCheck },
+  links: [
+    { key: 'tasks', href: ROUTES.tasks, icon: ListTodo },
+    { key: 'notes', href: ROUTES.notes, icon: StickyNote },
+  ],
   groups: [],
 };
 
@@ -168,8 +172,9 @@ export const ADMIN_GROUP = [
 export const SIDEBAR_NAV_KEYS: string[] = [
   'quickAdd',
   'dashboard',
-  'notes',
+  'today',
   'tasks',
+  'notes',
   'help',
   'sendFeedback',
   ...FINANCES_GROUP.map((item) => item.key),

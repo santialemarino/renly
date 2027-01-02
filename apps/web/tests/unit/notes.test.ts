@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { buildNoteFormSchema } from '@/app/(protected)/notes/notes-form-schema';
 import type { Note } from '@/lib/api/notes';
 import { NOTE_BODY_MAX } from '@/lib/constants/api-constants';
-import { createFormatters } from '@/lib/i18n/create-formatters';
 import {
   groupNotesByDay,
   noteFirstLine,
@@ -47,28 +46,38 @@ describe('groupNotesByDay', () => {
     note(2, '2026-12-28T03:00:00Z'),
     note(1, '2026-12-28T02:59:59Z'),
   ];
-  const shape = (timeZone: string, locale = 'en') =>
-    groupNotesByDay(rows, 'list', createFormatters(locale, timeZone).timestampDate).map(
-      ({ label, notes }) => [label, notes.map(({ id }) => id)],
-    );
-
-  it("puts each note under the reader's day, not UTC's", () => {
-    expect(shape('America/Argentina/Buenos_Aires')).toEqual([
-      ['Dec 28, 2026', [3, 2]],
-      ['Dec 27, 2026', [1]],
+  const ZONE = 'America/Argentina/Buenos_Aires';
+  const shape = (today: string, timeZone: string) =>
+    groupNotesByDay(rows, 'list', today, timeZone).map(({ key, name, notes }) => [
+      key,
+      name,
+      notes.map(({ id }) => id),
     ]);
-    expect(shape('UTC')).toEqual([['Dec 28, 2026', [3, 2, 1]]]);
+
+  it("puts each note under the reader's day, not UTC's, and names today and yesterday", () => {
+    expect(shape('2026-12-28', ZONE)).toEqual([
+      ['2026-12-28', 'today', [3, 2]],
+      ['2026-12-27', 'yesterday', [1]],
+    ]);
+    expect(shape('2026-12-28', 'UTC')).toEqual([['2026-12-28', 'today', [3, 2, 1]]]);
+  });
+
+  it('goes by the day it is now, and names no older day', () => {
+    expect(shape('2026-12-29', ZONE)).toEqual([
+      ['2026-12-28', 'yesterday', [3, 2]],
+      ['2026-12-27', null, [1]],
+    ]);
   });
 
   it('goes by the day it was done on the Done tab only', () => {
     const done = [note(1, '2026-12-01T12:00:00Z', '2026-12-20T12:00:00Z')];
-    const day = createFormatters('en', 'UTC').timestampDate;
-    expect(groupNotesByDay(done, 'done', day)[0]?.label).toBe('Dec 20, 2026');
-    expect(groupNotesByDay(done, 'list', day)[0]?.label).toBe('Dec 1, 2026');
+    const day = (tab: 'list' | 'done') => groupNotesByDay(done, tab, '2026-12-21', 'UTC')[0];
+    expect(day('done')).toMatchObject({ key: '2026-12-20', name: 'yesterday' });
+    expect(day('list')).toMatchObject({ key: '2026-12-01', name: null });
   });
 
   it('has no days without notes', () => {
-    expect(groupNotesByDay([], 'list', String)).toEqual([]);
+    expect(groupNotesByDay([], 'list', '2026-12-28')).toEqual([]);
   });
 });
 

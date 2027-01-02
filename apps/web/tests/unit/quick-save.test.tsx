@@ -317,6 +317,8 @@ describe('as a note or a task', () => {
     ['Note', '/tasks', 0],
     ['Task', '/tasks', 1],
     ['Task', '/notes', 0],
+    ['Note', '/today', 1],
+    ['Task', '/today', 1],
   ])('a %s saved on %s reads that page again %i times', async (kind, path, times) => {
     window.history.replaceState(null, '', path);
     await openBox();

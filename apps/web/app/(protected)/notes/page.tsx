@@ -8,6 +8,7 @@ import { getSettings } from '@/lib/api/settings';
 import { resolvePageParam } from '@/lib/list-scope';
 import { hasModule } from '@/lib/modules';
 import { notesPath, resolveNotesTab } from '@/lib/notes';
+import { todayInTimezone } from '@/lib/utils/dates';
 import { generatePageMetadata } from '@/lib/utils/page-metadata';
 import { totalPages } from '@/lib/utils/pagination';
 import { startRead } from '@/lib/utils/start-read';
@@ -38,6 +39,8 @@ export default async function NotesPage({ searchParams }: NotesPageProps) {
     redirect(notesPath(tab, totalPages(notes.total, notes.pageSize)));
   }
 
+  const timeZone = settings.timezone ?? undefined;
+
   return (
     <div className="flex flex-col flex-1 items-start p-8 gap-y-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} />
@@ -47,6 +50,8 @@ export default async function NotesPage({ searchParams }: NotesPageProps) {
         pageSize={notes.pageSize}
         tab={tab}
         page={page}
+        today={todayInTimezone(timeZone)}
+        timeZone={timeZone}
       />
     </div>
   );

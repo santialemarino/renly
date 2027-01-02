@@ -19,12 +19,8 @@ import {
 import { testMarker } from './helpers/factories';
 import { tabTo } from './helpers/focus';
 import { waitForHydration } from './helpers/hydration';
-import type { Clipping } from './helpers/overflow';
-import {
-  CLIPPED_MARK_ATTRIBUTE,
-  findClippedText,
-  isAllowedTruncation,
-} from './helpers/text-clipping';
+import { wordsRunOut } from './helpers/note-text';
+import { findClippedText, isAllowedTruncation } from './helpers/text-clipping';
 import { TEXT_SWEEP_WIDTHS } from './helpers/text-pages';
 
 /*
@@ -44,6 +40,7 @@ const ACCOUNT = '/account';
 const DASHBOARD = '/dashboard';
 const NOTES = '/notes';
 const TASKS = '/tasks';
+const TODAY = '/today';
 // A Money page that never starts the welcome tour, as the dashboard may: its dialog holds the shortcut back.
 const MONEY_PAGE = '/snapshots';
 const DONE = '/notes?tab=done';
@@ -134,23 +131,6 @@ test.describe('with Your day', () => {
   const card = (page: Page, text: string): Locator =>
     page.getByTestId('note').filter({ hasText: text });
   const errorToast = (page: Page) => page.locator('[data-sonner-toast][data-type="error"]');
-  /*
-   * Whether a note's text really leaves its box. The clipping sweep measures every character, and in text
-   * that keeps its spaces the one at the end of a line hangs past the edge: invisible, and nothing is cut.
-   */
-  async function wordsRunOut(page: Page, clipping: Clipping): Promise<boolean> {
-    return page.locator(`[${CLIPPED_MARK_ATTRIBUTE}="${clipping.index}"]`).evaluate((element) => {
-      const text = element.firstChild;
-      if (!(text instanceof Text)) return true;
-      const edge = element.getBoundingClientRect().right;
-      return [...text.data.matchAll(/\S+/g)].some(({ 0: word, index }) => {
-        const range = document.createRange();
-        range.setStart(text, index);
-        range.setEnd(text, index + word.length);
-        return [...range.getClientRects()].some(({ right }) => right > edge + 1);
-      });
-    });
-  }
   const pill = (page: Page, index: 0 | 1) =>
     page.locator('main [role="group"]').getByRole('radio').nth(index);
 
@@ -228,8 +208,8 @@ test.describe('with Your day', () => {
       await waitForHydration(toggle);
       await toggle.click();
       await switcher.click();
-      await page.locator(`[data-slot="popover-content"] a[href="${NOTES}"]`).click();
-      await expect(page).toHaveURL(NOTES);
+      await page.locator(`[data-slot="popover-content"] a[href="${TODAY}"]`).click();
+      await expect(page).toHaveURL(TODAY);
 
       // The note outlived the switch, and the money tools stay behind.
       await expect(card(page, text)).toBeVisible();
