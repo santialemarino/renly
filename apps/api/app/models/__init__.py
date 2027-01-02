@@ -12,6 +12,7 @@ from app.models.credit_card import CreditCard
 from app.models.exchange_rate import DollarRate, ExchangeRate, ExchangeRatePair
 from app.models.expense_entry import ExpenseCategory, ExpenseEntry
 from app.models.feedback import Feedback, FeedbackCategory
+from app.models.goal import Goal, GoalClosedAs
 from app.models.group import Group, GroupKind, GroupMember, GroupMemberRole
 from app.models.group_invite import GroupInvite
 from app.models.group_money_settings import GroupMoneySettings, SplitMethod
@@ -27,6 +28,7 @@ from app.models.payment_obligation import PaymentObligation
 from app.models.pot import OwnershipEventType, Pot, PotMemberPermission, PotOwnershipEvent, PotVisibility
 from app.models.push_subscription import PushSubscription
 from app.models.refresh_token import RefreshToken
+from app.models.savings_goal import GoalGroup, GoalGroupFill, GoalGroupSettings, SavingsGoal, SavingsGoalKind, SavingsGoalRule
 from app.models.shared_audit import AuditAction, AuditEntityType, SharedAuditEntry
 from app.models.shared_expense import SharedExpense, SharedExpenseSplit
 from app.models.shared_income import IncomeDestination, SharedIncome, SharedIncomeSplit
@@ -60,6 +62,11 @@ __all__ = [
     "ExpenseEntry",
     "Feedback",
     "FeedbackCategory",
+    "Goal",
+    "GoalClosedAs",
+    "GoalGroup",
+    "GoalGroupFill",
+    "GoalGroupSettings",
     "Group",
     "GroupInvite",
     "GroupKind",
@@ -92,6 +99,9 @@ __all__ = [
     "PotVisibility",
     "PushSubscription",
     "RefreshToken",
+    "SavingsGoal",
+    "SavingsGoalKind",
+    "SavingsGoalRule",
     "SharedAuditEntry",
     "SharedExpense",
     "SharedExpenseSplit",
