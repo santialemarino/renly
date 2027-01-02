@@ -3309,6 +3309,10 @@
         "description": "Cuando termines con una nota, marcala como hecha y pasa acá."
       }
     },
+    "days": {
+      "today": "Hoy",
+      "yesterday": "Ayer"
+    },
     "showAll": "Ver todo",
     "showLess": "Ver menos",
     "actions": {

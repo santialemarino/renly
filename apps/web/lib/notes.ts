@@ -1,5 +1,6 @@
 import { ROUTES } from '@/config/routes';
 import type { Note } from '@/lib/api/notes';
+import { addDays, dayInTimezone } from '@/lib/utils/dates';
 
 /*
  * The notes page's rules: which tab and page the URL asks for, how the notes fall into days, and where
@@ -36,27 +37,37 @@ export function notesPath(tab: NotesTab, page = 1): string {
   return query ? `${ROUTES.notes}?${query}` : ROUTES.notes;
 }
 
+// The days named by a word. Any other is named by its date.
+type NamedDay = 'today' | 'yesterday';
+
 export interface NoteDay {
-  // The day as it is shown, which is also what tells two days apart.
-  label: string;
+  // The day (YYYY-MM-DD), which tells two apart.
+  key: string;
+  name: NamedDay | null;
   notes: Note[];
 }
 
+function dayName(day: string, today: string): NamedDay | null {
+  if (day === today) return 'today';
+  return day === addDays(today, -1) ? 'yesterday' : null;
+}
+
 /*
- * The notes under the day they were written, or done on the Done tab. `dayLabel` is the app's own
- * timestamp formatter, so the day is the reader's. The rows arrive ordered by that same moment, so a day
- * is always contiguous.
+ * The notes under the day they were written, or done on the Done tab, as the reader's timezone tells it.
+ * The rows arrive ordered by that same moment, so a day is always contiguous.
  */
 export function groupNotesByDay(
   notes: readonly Note[],
   tab: NotesTab,
-  dayLabel: (iso: string) => string,
+  today: string,
+  timeZone?: string,
 ): NoteDay[] {
   return notes.reduce<NoteDay[]>((days, note) => {
-    const label = dayLabel((tab === 'done' && note.doneAt) || note.createdAt);
+    const moment = (tab === 'done' && note.doneAt) || note.createdAt;
+    const key = dayInTimezone(new Date(moment), timeZone);
     const last = days.at(-1);
-    if (last?.label === label) last.notes.push(note);
-    else days.push({ label, notes: [note] });
+    if (last?.key === key) last.notes.push(note);
+    else days.push({ key, name: dayName(key, today), notes: [note] });
     return days;
   }, []);
 }

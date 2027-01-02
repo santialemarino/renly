@@ -26,8 +26,15 @@ import type { Note } from '@/lib/api/notes';
 import { DIALOG_EXIT_MS, LIST_COLLAPSE } from '@/lib/constants/animations';
 import { useLeavingRows } from '@/lib/hooks/use-leaving-rows';
 import { useSearchParamsNavigation } from '@/lib/hooks/use-search-params-navigation';
+import { useToday } from '@/lib/hooks/use-today';
 import { useFormatters } from '@/lib/i18n/formatters';
-import { groupNotesByDay, noteFirstLine, NOTES_TABS, type NotesTab } from '@/lib/notes';
+import {
+  groupNotesByDay,
+  noteFirstLine,
+  NOTES_TABS,
+  type NoteDay,
+  type NotesTab,
+} from '@/lib/notes';
 import { totalPages } from '@/lib/utils/pagination';
 
 interface NotesSectionProps {
@@ -36,6 +43,9 @@ interface NotesSectionProps {
   pageSize: number;
   tab: NotesTab;
   page: number;
+  // The person's today as the server had it, and the timezone it is told in.
+  today: string;
+  timeZone?: string;
 }
 
 /*
@@ -43,9 +53,18 @@ interface NotesSectionProps {
  *
  * "Done" and "Put back" take the note off the screen on the click and write behind it (`useLeavingRows`).
  */
-export function NotesSection({ notes, total, pageSize, tab, page }: NotesSectionProps) {
+export function NotesSection({
+  notes,
+  total,
+  pageSize,
+  tab,
+  page,
+  today: serverToday,
+  timeZone,
+}: NotesSectionProps) {
   const fmt = useFormatters();
   const t = useTranslations('notes');
+  const today = useToday(serverToday, timeZone);
   const { navigate, isPending: isNavigating } = useSearchParamsNavigation(ROUTES.notes);
   const { sectionRef, visible, leave, takeOff, write, refresh, returnFocus } = useLeavingRows({
     rows: notes,
@@ -59,7 +78,11 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
   const [isDeleting, setIsDeleting] = useState(false);
 
   const visibleTotal = total - (notes.length - visible.length);
-  const days = groupNotesByDay(visible, tab, fmt.timestampDate);
+  const days = groupNotesByDay(visible, tab, today, timeZone);
+
+  function dayTitle({ key, name }: NoteDay) {
+    return name ? t(`days.${name}`) : fmt.date(key);
+  }
 
   async function handleMove(note: Note) {
     const [send, copy] =
@@ -140,11 +163,11 @@ export function NotesSection({ notes, total, pageSize, tab, page }: NotesSection
               <div key={`${tab}-${page}`}>
                 <AnimatePresence initial={false}>
                   {days.map((day) => (
-                    <motion.div key={day.label} {...LIST_COLLAPSE}>
+                    <motion.div key={day.key} {...LIST_COLLAPSE}>
                       <h3 className="pb-2 text-paragraph-sm-medium text-muted-foreground">
-                        {day.label}
+                        {dayTitle(day)}
                       </h3>
-                      <ul aria-label={day.label} className="pb-4">
+                      <ul aria-label={dayTitle(day)} className="pb-4">
                         <AnimatePresence initial={false}>
                           {day.notes.map((note) => (
                             <motion.li key={note.id} {...LIST_COLLAPSE}>

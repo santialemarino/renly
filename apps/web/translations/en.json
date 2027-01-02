@@ -3309,6 +3309,10 @@
         "description": "When you're finished with a note, mark it as done and it moves here."
       }
     },
+    "days": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
     "showAll": "Show all",
     "showLess": "Show less",
     "actions": {

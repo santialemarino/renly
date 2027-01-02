@@ -1,13 +1,17 @@
 import type { ReactNode } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
-import { expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NotesSection } from '@/app/(protected)/notes/_components/notes-section';
 import type { Note } from '@/lib/api/notes';
+import type { NotesTab } from '@/lib/notes';
 import messages from '../../translations/en.json';
 
-/* Where focus goes when a note's delete dialog closes and the note is gone. The rest is in the browser. */
+/*
+ * The heading each day of notes goes under, and where focus goes when a note's delete dialog closes and the
+ * note is gone. The rest is in the browser.
+ */
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }),
@@ -60,18 +64,58 @@ vi.mock('@/components/confirm-dialog', () => ({
   ),
 }));
 
-const note = (id: number): Note => ({
+const note = (
+  id: number,
+  createdAt = '2026-12-01T00:00:00Z',
+  doneAt: string | null = null,
+): Note => ({
   id,
   body: `note ${id}`,
-  doneAt: null,
-  createdAt: '2026-12-01T00:00:00Z',
+  doneAt,
+  createdAt,
 });
 
-const page = (notes: Note[]) => (
-  <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
-    <NotesSection notes={notes} total={notes.length} pageSize={25} tab="list" page={1} />
+const ZONE = 'America/Argentina/Buenos_Aires';
+
+const page = (notes: Note[], tab: NotesTab = 'list') => (
+  <NextIntlClientProvider locale="en" messages={messages} timeZone={ZONE}>
+    <NotesSection
+      notes={notes}
+      total={notes.length}
+      pageSize={25}
+      tab={tab}
+      page={1}
+      today="2026-12-31"
+      timeZone={ZONE}
+    />
   </NextIntlClientProvider>
 );
+
+describe('the day headings', () => {
+  // Late in the evening of each day in Buenos Aires (UTC-3), and already the next one in UTC.
+  const MOMENTS = ['2027-01-01T02:00:00Z', '2026-12-31T02:00:00Z', '2026-12-30T02:00:00Z'];
+  const headings = () =>
+    screen.getAllByRole('heading', { level: 3 }).map(({ textContent }) => textContent);
+
+  afterEach(() => void vi.useRealTimers());
+
+  it.each(['list', 'done'] as const)(
+    'name today and yesterday on the %s tab, and move on at midnight',
+    (tab) => {
+      vi.useFakeTimers();
+      // A minute to midnight in Buenos Aires, and already the next day in UTC.
+      vi.setSystemTime(new Date('2027-01-01T02:59:00Z'));
+      const notes = MOMENTS.map((moment, id) =>
+        tab === 'done' ? note(id, undefined, moment) : note(id, moment),
+      );
+      render(page(notes, tab));
+      expect(headings()).toEqual(['Today', 'Yesterday', 'Dec 29, 2026']);
+      expect(screen.getByRole('list', { name: 'Today' })).toBeInTheDocument();
+      act(() => void vi.advanceTimersByTime(60_000));
+      expect(headings()).toEqual(['Yesterday', 'Dec 30, 2026', 'Dec 29, 2026']);
+    },
+  );
+});
 
 it('moves to the note beside one deleted somewhere else while its delete dialog was open', () => {
   const view = render(page([note(1), note(2)]));
