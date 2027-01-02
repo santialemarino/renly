@@ -67,12 +67,15 @@ export function TodaySection({
           </span>
         }
       />
-      {/* The line between the two: across where they are stacked, and down the whole height side by side. */}
-      <div className="grid w-full max-w-6xl lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="min-w-0 pb-8 lg:pb-0 lg:pr-8">
+      {/*
+       * The line between the two: across where they are stacked, and down the whole height side by side.
+       * The notes get a larger share from `xl` on, where the tasks still fit on one line with less.
+       */}
+      <div className="grid w-full max-w-7xl lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
+        <div className="min-w-0 pb-8 lg:pb-0 lg:pr-6">
           <TodayTasks tasks={toDoNow} done={doneNow} today={today} writes={writes} />
         </div>
-        <div className="min-w-0 pt-8 lg:pt-0 lg:pl-8 border-t lg:border-t-0 lg:border-l border-border">
+        <div className="min-w-0 pt-8 lg:pt-0 lg:pl-6 border-t lg:border-t-0 lg:border-l border-border">
           <TodayNotes notes={notesNow} today={today} timeZone={timeZone} writes={writes} />
         </div>
       </div>
