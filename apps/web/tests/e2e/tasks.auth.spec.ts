@@ -102,7 +102,7 @@ test.describe('with Your day', () => {
   test.use({ storageState: ADMIN_AUTH_STATE_PATH });
 
   let api: APIRequestContext;
-  let before: { modules: string[]; timezone: string | null };
+  let before: { modules: string[]; timezone: string | null; timezone_mode: string | null };
   // What every task a test makes starts with, so they can all be removed after it.
   let marker = '';
 
@@ -186,8 +186,10 @@ test.describe('with Your day', () => {
   test.beforeAll(async () => {
     api = await apiFor(ADMIN_AUTH_STATE_PATH);
     const settings = (await (await api.get('/settings')).json()) as typeof before;
-    before = { modules: settings.modules, timezone: settings.timezone };
-    const data = { modules: ['money', 'day'], timezone: TIME_ZONE };
+    const { modules, timezone, timezone_mode } = settings;
+    before = { modules, timezone, timezone_mode };
+    // Chosen by hand, or the first page opened would set the account to the browser's timezone.
+    const data = { modules: ['money', 'day'], timezone: TIME_ZONE, timezone_mode: 'manual' };
     expect((await api.put('/settings', { data })).ok()).toBe(true);
   });
 
@@ -212,8 +214,11 @@ test.describe('with Your day', () => {
 
   test.afterAll(async () => {
     if (!api) return;
+    // Every day above is told in this timezone: a page that changed it would fail only near midnight.
+    const { timezone } = (await (await api.get('/settings')).json()) as typeof before;
     await api.put('/settings', { data: before });
     await api.dispose();
+    expect(timezone).toBe(TIME_ZONE);
   });
 
   test('tasks are added, edited, ticked, put back and deleted', async ({ page }) => {
