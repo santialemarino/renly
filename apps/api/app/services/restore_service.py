@@ -98,10 +98,28 @@ def _build_model(model_cls: type[SQLModel], values: dict[str, Any]) -> SQLModel:
     return model_cls(**kwargs)
 
 
+# The old ids of the rows whose other half, one of `rows`, can be rebuilt (see RestoreSpec.other_half).
+async def _list_ids_with_half(spec: RestoreSpec, rows: list[Any], user: User) -> set[int]:
+    [link] = spec.fks
+    whole: set[int] = set()
+    for index, raw in enumerate(rows):
+        if index % _ROWS_PER_YIELD == 0:
+            await asyncio.sleep(0)
+        if not isinstance(raw, dict) or not isinstance(raw.get(link.field), int):
+            continue
+        try:
+            _build_model(spec.model, {**raw, "user_id": user.id})
+        except ValueError:
+            continue
+        whole.add(raw[link.field])
+    return whole
+
+
 # Runs the restore plan for one entity: remap FKs, build models, and (when apply) insert every valid
 # row. Mutates id_maps[spec.key] with old-id → new-id so later specs can remap their children. No dedup
 # beyond a spec's unique_field, open_series_field and only_when_none — a row whose required parent can't be resolved (or
-# whose data is invalid, or that those three say the user already has) is counted as unresolved.
+# whose data is invalid, or that those three say the user already has, or whose old id is not in with_half) is
+# counted as unresolved.
 async def _restore_entity(
     session: AsyncSession,
     user: User,
@@ -110,6 +128,7 @@ async def _restore_entity(
     id_maps: dict[str, dict[int, int]],
     placeholder: list[int],
     apply: bool,
+    with_half: set[int] | None = None,
 ) -> RestoreEntityStat:
     id_map: dict[int, int] = {}
     to_insert: list[SQLModel] = []
@@ -133,6 +152,9 @@ async def _restore_entity(
             skipped_unresolved += 1
             continue
         old_id = raw.get("id") if spec.has_id else None
+        if with_half is not None and not (isinstance(old_id, int) and old_id in with_half):
+            skipped_unresolved += 1
+            continue
         prepared = dict(raw)
         prepared.pop("id", None)
         # A co-owned row is dropped rather than restored. Nulling its pot would be worse than skipping
@@ -192,6 +214,10 @@ async def _restore_entity(
         if series is not None:
             open_series.add(series)
 
+        if with_half is not None:
+            # One half completes one row, even when the file repeats an id.
+            with_half.discard(old_id)
+
         restore_count += 1
         to_insert.append(model)
         insert_old_ids.append(old_id)
@@ -215,10 +241,12 @@ async def _run(session: AsyncSession, user: User, data: dict[str, Any], apply: b
     id_maps: dict[str, dict[int, int]] = {}
     placeholder = [-1]
     stats: list[RestoreEntityStat] = []
+    specs = {spec.key: spec for spec in RESTORE_SPECS}
+    rows = {key: data[key] if isinstance(data.get(key), list) else [] for key in specs}
     for spec in RESTORE_SPECS:
-        rows = data.get(spec.key)
-        rows = rows if isinstance(rows, list) else []
-        stats.append(await _restore_entity(session, user, spec, rows, id_maps, placeholder, apply))
+        half = spec.other_half
+        with_half = None if half is None else await _list_ids_with_half(specs[half], rows[half], user)
+        stats.append(await _restore_entity(session, user, spec, rows[spec.key], id_maps, placeholder, apply, with_half))
     if apply:
         await card_settlement_repository.clear_same_currency_account_amounts(session, user.id)
         if id_maps["goals"]:

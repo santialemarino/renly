@@ -9,8 +9,8 @@ class RestoreEntityStat(BaseModel):
     restore: int = Field(description="Rows that will be (preview) or were (confirm) inserted.")
     skipped_unresolved: int = Field(
         description=(
-            "Rows skipped: a required parent was not resolved, the row was invalid, or the account already has it "
-            "(notes, tasks, goals and the settings of the goal groups only)."
+            "Rows skipped: a required parent was not resolved, the row was invalid, the account already has it "
+            "(notes, tasks, goals and the settings of the goal groups only), or a goal came without the rest of it."
         )
     )
 

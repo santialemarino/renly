@@ -19,8 +19,9 @@
 #     verbatim and still resolve. A series has one task to do at a time (`open_series_field` below): when
 #     it moved on since the backup, the one to do in the file is skipped and the account's stays. The done
 #     ones are history, and always come back.
-#   - A `savings_goals` row is the other half of its goal, so it comes back with it or not at all. Restored
-#     goals go after the ones the account has: restore_service numbers their places again at the end.
+#   - A `savings_goals` row is the other half of its goal, so the two come back together or not at all
+#     (`other_half` below). Restored goals go after the ones the account has: restore_service numbers their
+#     places again at the end.
 #   - `goal_group_settings` holds at most one row per group, and their places only make sense together. It
 #     is restored into an account that never changed its groups (`only_when_none` below); otherwise the
 #     account's own choices stay.
@@ -178,6 +179,11 @@ class RestoreSpec:
     # Skip every row when the account already has one in this table: a set of preferences that stand or fall
     # together, where a missing row has a meaning of its own.
     only_when_none: bool = False
+    # The export key of the entity holding the rest of each row, pointing back at it by its only foreign key.
+    # A row whose other half the file lacks, or has with a value that cannot be read, is skipped: nothing would
+    # ever list it, and its unique_field would keep a later, whole backup from bringing it back. The tables
+    # allow one alone, so a feature that saves goals with no savings has to take this off theirs.
+    other_half: str | None = None
 
 
 # Restore order matters: parents precede children so FK remaps resolve. Independent entities first —
@@ -275,7 +281,7 @@ RESTORE_SPECS: tuple[RestoreSpec, ...] = (
         open_series_field="repeat_series",
         later_columns=(LaterColumn("repeat_on", source="due_on", when="repeat_unit"),),
     ),
-    RestoreSpec("goals", Goal, unique_field="client_id"),
+    RestoreSpec("goals", Goal, unique_field="client_id", other_half="savings_goals"),
     RestoreSpec("savings_goals", SavingsGoal, fks=(FkRef("goal_id", "goals", True),), has_id=False),
     RestoreSpec("goal_group_settings", GoalGroupSettings, has_id=False, only_when_none=True),
 )

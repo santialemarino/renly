@@ -331,7 +331,6 @@ class TestABackupRestores:
     @pytest.mark.asyncio
     async def test_into_another_account_with_every_column_as_it_was(self, users):
         session, a, b = users["session"], users["a"], users["b"]
-        await _goal(session, a, "1 not for saving", target=Decimal("42.5"), unit="km", due_on=_DAY, created_at=_WHEN)
         second = await _goal(session, a, "2 by date", created_at=_WHEN, **_DATED)
         await _save_for(session, second, 0, **{**_BY_DATE, "every_months": 3, "starts_on": _DAY}, shortfall_percent=Decimal("33.33"))
         third = await _goal(session, a, "3 chosen months", created_at=_WHEN, **_MONEY)
@@ -348,14 +347,14 @@ class TestABackupRestores:
         preview = await restore_service.preview_restore(session, _user(b), "renly-export.json", content)
         result = await restore_service.confirm_restore(session, _user(b), "renly-export.json", content)
 
-        assert (_stats(preview), _stats(result)) == ([(4, 0), (3, 0), (3, 0)],) * 2
+        assert (_stats(preview), _stats(result)) == ([(3, 0), (3, 0), (3, 0)],) * 2
         # Every column but the ones a restore gives a new value, so a column added later is compared too.
         rows = text(
             "SELECT to_jsonb(g) - 'id' - 'user_id' - 'updated_at', to_jsonb(s) - 'goal_id' - 'user_id' "
-            "FROM goals g LEFT JOIN savings_goals s ON s.goal_id = g.id WHERE g.user_id = :u ORDER BY g.name"
+            "FROM goals g JOIN savings_goals s ON s.goal_id = g.id WHERE g.user_id = :u ORDER BY g.name"
         )
         groups = text("SELECT to_jsonb(s) - 'user_id' FROM goal_group_settings s WHERE user_id = :u ORDER BY position")
-        for statement, count in ((rows, 4), (groups, 3)):
+        for statement, count in ((rows, 3), (groups, 3)):
             original = [tuple(row) for row in (await session.execute(statement, {"u": a})).all()]
             assert len(original) == count
             assert [tuple(row) for row in (await session.execute(statement, {"u": b})).all()] == original
@@ -398,6 +397,50 @@ class TestABackupRestores:
         assert await _places(session, a) == [("kept", 0), ("lost", 1)]
         names = (await session.execute(text("SELECT name FROM goal_group_settings WHERE user_id = :u"), {"u": a})).scalars().all()
         assert names == ["mine"]
+
+    # Alone, a goal is never listed, and its client_id would keep a whole backup from bringing it back.
+    @pytest.mark.parametrize(
+        ("damage", "skipped"),
+        [
+            pytest.param(lambda rows: rows.pop(0), 0, id="missing"),
+            pytest.param(lambda rows: rows[0].update(kind="other"), 1, id="with an unknown value"),
+            pytest.param(lambda rows: rows[0].pop("rule"), 1, id="without a value it needs"),
+            pytest.param(lambda rows: rows[0].update(goal_id="x"), 1, id="of no goal"),
+            pytest.param(lambda rows: rows.__setitem__(0, "x"), 1, id="not a row"),
+        ],
+    )
+    @pytest.mark.asyncio
+    async def test_a_goal_whose_other_half_is_damaged_waits_for_a_whole_backup(self, users, damage, skipped):
+        session, a, b = users["session"], users["a"], users["b"]
+        for position, name in enumerate(("damaged", "whole")):
+            await _save_for(session, await _goal(session, a, name, **_MONEY), position)
+        await session.commit()
+        content = await _export_file(session, a)
+        file = json.loads(content)
+        file["savings_goals"].sort(key=lambda row: row["position"])
+        damage(file["savings_goals"])
+        damaged = json.dumps(file).encode()
+
+        preview = await restore_service.preview_restore(session, _user(b), "renly-export.json", damaged)
+        result = await restore_service.confirm_restore(session, _user(b), "renly-export.json", damaged)
+
+        assert (_stats(preview), _stats(result)) == ([(1, 1), (1, skipped), (0, 0)],) * 2
+        assert (await session.execute(text("SELECT name FROM goals WHERE user_id = :u"), {"u": b})).scalars().all() == ["whole"]
+        assert _stats(await restore_service.confirm_restore(session, _user(b), "renly-export.json", content)) == [(1, 1), (1, 1), (0, 0)]
+        assert await _places(session, b) == [("whole", 0), ("damaged", 1)]
+
+    @pytest.mark.asyncio
+    async def test_two_goals_with_one_id_do_not_share_the_other_half(self, users):
+        session, a, b = users["session"], users["a"], users["b"]
+        await _save_for(session, await _goal(session, a, "first", **_MONEY))
+        await session.commit()
+        file = json.loads(await _export_file(session, a))
+        file["goals"].append({**file["goals"][0], "client_id": str(uuid4()), "name": "second"})
+
+        result = await restore_service.confirm_restore(session, _user(b), "renly-export.json", json.dumps(file).encode())
+
+        assert _stats(result) == [(1, 1), (1, 0), (0, 0)]
+        assert await _places(session, b) == [("first", 0)]
 
 
 @pytest.mark.asyncio
