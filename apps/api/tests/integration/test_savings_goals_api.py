@@ -299,6 +299,31 @@ class TestThePlaces:
                 second.cancel()
         assert await _order(api) == _only(important=["d", "c", "a", "b"])
 
+    # A restore that did not wait would number its goals without seeing the one being saved.
+    @pytest.mark.asyncio
+    async def test_a_restore_waits_for_a_save_in_flight(self, api):
+        user_id = api["ids"]["a"]
+        await _saved(api, "mine", group="room")
+        for name in ("restored", "restored too"):
+            await _saved(api, name, group="room", user="b")
+        export = (await api["client"].get("/me/export", headers=api["headers"]["b"])).content
+        file = {"file": ("renly-export.json", export, "application/json")}
+        async with api["app"]() as first:
+            set_session_user(first, user_id)
+            await user_repository.lock(first, user_id)
+            restore = asyncio.create_task(api["client"].post("/restore", headers=api["headers"]["a"], files=file))
+            try:
+                await _wait_until_blocked(api, first)
+                nothing = dict.fromkeys(("target", "due_on", "rule_amount", "rule_percent", "every_months", "months", "starts_on"))
+                plan = SavingsGoalPlan(name="saved", currency="USD", kind=SavingsGoalKind.ending, rule=SavingsGoalRule.none, **nothing)
+                await savings_goal_repository.create(first, user_id, uuid4(), GoalGroup.room, plan)
+                await first.commit()
+                response = await asyncio.wait_for(restore, 10)
+            finally:
+                restore.cancel()
+        assert response.status_code == 200, response.text
+        assert await _order(api) == _only(room=["mine", "saved", "restored", "restored too"])
+
     # Every kind of write that gives or frees a place, at once. _order fails on two goals in one place.
     @pytest.mark.asyncio
     async def test_many_writes_at_once_all_succeed_and_share_no_place(self, api):
