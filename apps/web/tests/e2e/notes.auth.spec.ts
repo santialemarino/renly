@@ -64,7 +64,7 @@ async function apiFor(statePath: string): Promise<APIRequestContext> {
 }
 
 test.describe('without Your day', () => {
-  test('the app shows no trace of it', async ({ page }) => {
+  test('the app shows only the switch that turns it on', async ({ page }) => {
     const api = await apiFor(AUTH_STATE_PATH);
     try {
       const settings = (await (await api.get('/settings')).json()) as { modules: string[] };
@@ -83,13 +83,11 @@ test.describe('without Your day', () => {
 
       await page.goto(ACCOUNT);
       await expect(page.getByTestId('account-name-input')).toBeVisible();
-      await expect(page.getByTestId('account-modules')).toHaveCount(0);
+      await expect(page.getByTestId('module-switch-day')).not.toBeChecked();
+      await expect(page.getByTestId('module-switch-day')).toBeEnabled();
 
       await page.goto(NOTES);
       await expect(page.getByTestId('not-found')).toBeVisible();
-
-      const refused = await api.put('/settings', { data: { modules: ['money', 'day'] } });
-      expect(refused.status()).toBe(403);
     } finally {
       await api.dispose();
     }

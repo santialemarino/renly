@@ -4119,9 +4119,9 @@
       "description": "Elegí qué partes de Renly usás.",
       "day": {
         "label": "Tu día",
-        "description": "Un lugar para tus notas. Si lo desactivás, la página se oculta y tus notas se conservan.",
+        "description": "Un lugar para tus tareas y notas. Si lo desactivás, sus páginas se ocultan y todo lo que tienen se conserva.",
         "on": "Tu día está activado. Lo encontrás en el menú.",
-        "off": "Tu día está desactivado. Tus notas se conservan."
+        "off": "Tu día está desactivado. Tus tareas y notas se conservan."
       },
       "error": "No se pudo guardar el cambio. Probá de nuevo."
     },
@@ -4797,7 +4797,6 @@
     "investment_currency_mismatch": "La moneda {row_currency} no coincide con la moneda base de la inversión ({base_currency}).",
     "investment_has_history": "Esta inversión tiene snapshots o transacciones, así que solo se puede archivar.",
     "invite_email_taken": "Ya existe una cuenta con este correo.",
-    "module_not_available": "Este módulo no está disponible para tu cuenta.",
     "mutually_exclusive_link": "Asociá el gasto a exactamente un plan.",
     "not_found": "No se encontró el elemento solicitado.",
     "password_breached": "Esta contraseña apareció en una filtración de datos conocida. Elegí otra.",

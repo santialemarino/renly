@@ -4119,9 +4119,9 @@
       "description": "Choose which parts of Renly you use.",
       "day": {
         "label": "Your day",
-        "description": "A place for your notes. If you turn it off, the page is hidden and your notes are kept.",
+        "description": "A place for your tasks and notes. If you turn it off, its pages are hidden and everything in them is kept.",
         "on": "Your day is on. Find it in the menu.",
-        "off": "Your day is off. Your notes are kept."
+        "off": "Your day is off. Your tasks and notes are kept."
       },
       "error": "Couldn't save the change. Try again."
     },
@@ -4797,7 +4797,6 @@
     "investment_currency_mismatch": "Currency {row_currency} doesn't match the investment's base currency ({base_currency}).",
     "investment_has_history": "This investment has snapshots or transactions, so it can only be archived.",
     "invite_email_taken": "An account with this email already exists.",
-    "module_not_available": "This module is not available for your account.",
     "mutually_exclusive_link": "Link the expense to exactly one plan.",
     "not_found": "The requested item could not be found.",
     "password_breached": "This password has appeared in a known data breach. Please choose a different one.",

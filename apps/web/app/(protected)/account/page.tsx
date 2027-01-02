@@ -41,7 +41,7 @@ export default async function AccountPage() {
         <Separator />
         <ChangePasswordSection />
         <Separator />
-        <ModulesSection isAdmin={session?.user?.isAdmin ?? false} />
+        <ModulesSection />
         <AccountLegalSection />
         <Separator />
         <AccountDangerZone email={email} />

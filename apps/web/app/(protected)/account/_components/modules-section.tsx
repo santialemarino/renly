@@ -16,11 +16,10 @@ import { useAutosaveToggles } from '@/lib/hooks/use-autosave-toggles';
 const OPTIONAL_MODULES = ['day'] as const satisfies readonly (typeof APP_MODULES)[number][];
 
 interface ModuleSwitchesProps {
-  isAdmin: boolean;
   initialModules: readonly string[];
 }
 
-function ModuleSwitches({ isAdmin, initialModules }: ModuleSwitchesProps) {
+function ModuleSwitches({ initialModules }: ModuleSwitchesProps) {
   const t = useTranslations('account.modules');
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -64,7 +63,6 @@ function ModuleSwitches({ isAdmin, initialModules }: ModuleSwitchesProps) {
             id={`${id}-${key}`}
             aria-describedby={`${id}-${key}-description`}
             checked={toggles.value(key)}
-            disabled={!isAdmin && !toggles.value(key)}
             onCheckedChange={(on) => toggles.set(key, on)}
             data-testid={`module-switch-${key}`}
           />
@@ -74,22 +72,14 @@ function ModuleSwitches({ isAdmin, initialModules }: ModuleSwitchesProps) {
   );
 }
 
-interface ModulesSectionProps {
-  isAdmin: boolean;
-}
-
-/*
- * Turns the optional parts of the app on and off. For admins only while "Your day" is not ready for
- * everyone, and the API refuses anyone else. Someone who was an admin when they turned one on still gets
- * to turn it off.
- */
-export function ModulesSection({ isAdmin }: ModulesSectionProps) {
+// Turns the optional parts of the app on and off. Not there when the settings could not be read.
+export function ModulesSection() {
   const modules = useEnabledModules();
-  if (!modules || !(isAdmin || OPTIONAL_MODULES.some((key) => modules.includes(key)))) return null;
+  if (!modules) return null;
 
   return (
     <>
-      <ModuleSwitches isAdmin={isAdmin} initialModules={modules} />
+      <ModuleSwitches initialModules={modules} />
       <Separator />
     </>
   );

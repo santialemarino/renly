@@ -198,7 +198,7 @@ class SettingsUpdate(RequestBase):
     )
     modules: list[AppModule] | None = Field(
         default=None,
-        description="The modules to turn on; the rest are off. Must include 'money'; 'day' is for admins only. Null goes back to the default.",
+        description="The modules to turn on; the rest are off. Must include 'money'. Null goes back to the default.",
         min_length=1,
         max_length=_CODE_LIST_MAX_ITEMS,
     )

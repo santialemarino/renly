@@ -4,9 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EnabledModulesContext } from '@/app/(protected)/_components/enabled-modules';
 import { ModulesSection } from '@/app/(protected)/account/_components/modules-section';
+import { saveModulesAction } from '@/app/(protected)/account/account-actions';
 import en from '../../translations/en.json';
 
-/* Who sees the switch for Your day on the account page, and what they can do with it. */
+/* The switch for Your day on the account page. */
 
 // Radix cannot mount in this suite, so the switch is a plain checkbox.
 vi.mock('@repo/ui/components', async (importOriginal) => ({
@@ -31,11 +32,11 @@ vi.mock('@repo/ui/components', async (importOriginal) => ({
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('@/app/(protected)/account/account-actions', () => ({ saveModulesAction: vi.fn() }));
 
-function show(isAdmin: boolean, modules: string[] | null) {
+function show(modules: string[] | null) {
   render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
       <EnabledModulesContext value={modules}>
-        <ModulesSection isAdmin={isAdmin} />
+        <ModulesSection />
       </EnabledModulesContext>
     </NextIntlClientProvider>,
   );
@@ -45,27 +46,25 @@ function show(isAdmin: boolean, modules: string[] | null) {
 afterEach(cleanup);
 
 describe('the Modules section', () => {
-  it('lets an admin turn it on and off', () => {
-    expect(show(true, ['money'])).toBeEnabled();
+  it('has the switch whether the module is on or off', () => {
+    expect(show(['money'])).not.toBeChecked();
     cleanup();
-    expect(show(true, ['money', 'day'])).toBeEnabled();
+    expect(show(['money', 'day'])).toBeChecked();
   });
 
-  it('is not there for anybody else, nor when the settings could not be read', () => {
-    expect(show(false, ['money'])).toBeNull();
+  it('is not there when the settings could not be read', () => {
+    expect(show(null)).toBeNull();
     expect(screen.queryByTestId('account-modules')).toBeNull();
-    cleanup();
-    expect(show(true, null)).toBeNull();
   });
 
-  it('lets someone who is no longer an admin turn it off, and not on again', () => {
-    const toggle = show(false, ['money', 'day'])!;
-    expect(toggle).toBeChecked();
-    expect(toggle).toBeEnabled();
+  it.each([
+    ['on', ['money'], ['money', 'day']],
+    ['off', ['money', 'day'], ['money']],
+  ])('turns it %s, and can be used again', async (_, before, after) => {
+    vi.mocked(saveModulesAction).mockResolvedValue(after);
+    const toggle = show(before)!;
     toggle.click();
-    return vi.waitFor(() => {
-      expect(toggle).not.toBeChecked();
-      expect(toggle).toBeDisabled();
-    });
+    await vi.waitFor(() => expect(saveModulesAction).toHaveBeenCalledWith(after));
+    expect(toggle).toBeEnabled();
   });
 });
