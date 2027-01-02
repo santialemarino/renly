@@ -84,7 +84,7 @@ export function NoteCard({ note, onMove, onEdit, onDelete }: NoteCardProps) {
           )}
         </div>
         {/* Its own width decides: a row below the text where it is narrow, beside the text where it is wide. */}
-        <div className="flex flex-wrap shrink-0 items-center justify-between -mb-1.5 -ml-2.5 -mr-1.5 @lg:mb-0 @lg:ml-0 @lg:-mt-1.5 gap-x-1">
+        <div className="flex flex-wrap shrink-0 items-center justify-between -mb-1.5 -ml-2.5 -mr-1.5 @lg:ml-0 @lg:-mt-1.5 gap-x-1">
           <Button
             key={isDone ? 'put-back' : 'done'}
             variant="ghost"
