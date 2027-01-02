@@ -2,11 +2,14 @@ from datetime import date as date_type
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
+from uuid import UUID
 
-from sqlalchemy import Column, SmallInteger
+from sqlalchemy import Column, ForeignKeyConstraint, SmallInteger
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlmodel import Field, SQLModel, UniqueConstraint
+
+from app.models.utils import utcnow
 
 # The longest name a person can give a group. The goal_group_settings_name_length CHECK holds the same number.
 GOAL_GROUP_NAME_MAX_LENGTH = 60
@@ -42,6 +45,15 @@ class SavingsGoalRule(StrEnum):
     none = "none"
 
 
+# Where a movement of a goal's money came from: the person, the month's list, money taken back to cover what
+# was overspent, or the goal being closed.
+class GoalMovementSource(StrEnum):
+    by_hand = "by_hand"
+    monthly = "monthly"
+    shortfall = "shortfall"
+    closing = "closing"
+
+
 # What saving for a goal adds to it, one row per goal: its place, and how much it asks for and when. It has no
 # updated_at, because goals.updated_at is the version of the two together.
 #
@@ -56,6 +68,7 @@ class SavingsGoal(SQLModel, table=True):
     # Checked at the commit too, so goals can swap places.
     __table_args__ = (
         UniqueConstraint("user_id", "group_key", "position", name="savings_goals_one_per_place", deferrable=True, initially="DEFERRED"),
+        UniqueConstraint("goal_id", "user_id", name="savings_goals_goal_owner"),
     )
 
     goal_id: int = Field(foreign_key="goals.id", primary_key=True)
@@ -102,3 +115,29 @@ class GoalGroupSettings(SQLModel, table=True):
         sa_column=Column(SAEnum(GoalGroupFill, name="goal_group_fill"), nullable=False, server_default="order"),
         description="How it shares its money between its goals.",
     )
+
+
+# Money set aside for a savings goal, or taken out of it. It is a label: no account changes. What a goal has
+# saved is the sum of its movements, and a movement is never edited or deleted alone: the opposite one
+# corrects it.
+class GoalMovement(SQLModel, table=True):
+    __tablename__ = "goal_movements"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["goal_id", "user_id"], ["savings_goals.goal_id", "savings_goals.user_id"], name="goal_movements_goal_owner_fkey", ondelete="CASCADE"
+        ),
+        UniqueConstraint("goal_id", "client_id", name="goal_movements_client_id_once"),
+        UniqueConstraint("goal_id", "for_month", name="goal_movements_once_a_month"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    goal_id: int = Field(description="The savings goal.")
+    user_id: int = Field(foreign_key="users.id", description="Owner, the same as the goal's.")
+    client_id: UUID = Field(description="Id the client gives the movement before saving it, so a retry is stored once per goal.")
+    amount: Decimal = Field(max_digits=18, decimal_places=2, description="Above 0 when set aside, below 0 when taken out, in the goal's currency.")
+    moved_on: date_type = Field(description="The day it was set aside or taken out.")
+    for_month: date_type | None = Field(default=None, description="First day of the month the monthly list set it aside for; NULL from elsewhere.")
+    source: GoalMovementSource = Field(
+        sa_column=Column(SAEnum(GoalMovementSource, name="goal_movement_source"), nullable=False), description="Where it came from."
+    )
+    created_at: datetime = Field(default_factory=utcnow)

@@ -62,6 +62,7 @@ _OWNER_MATCH_TABLES = (
     "tasks",
     "goals",
     "savings_goals",
+    "goal_movements",
     "goal_group_settings",
 )
 
@@ -76,6 +77,10 @@ _GROUP_TABLES = (
 
 _INSERT_SAVINGS_GOAL = (
     "INSERT INTO savings_goals (goal_id, user_id, group_key, position, kind, rule) VALUES (:g, :u, 'important', :p, 'ending', 'none')"
+)
+_INSERT_MOVEMENT = (
+    "INSERT INTO goal_movements (goal_id, user_id, client_id, amount, moved_on, source) "
+    "VALUES (:g, :u, gen_random_uuid(), 5, '2026-07-01', 'by_hand')"
 )
 
 
@@ -171,6 +176,7 @@ async def seeded():
                 )
             ).scalar_one()
             await s.execute(text(_INSERT_SAVINGS_GOAL), {"g": goal, "u": uid, "p": 0})
+            await s.execute(text(_INSERT_MOVEMENT), {"g": goal, "u": uid})
             await s.execute(text("INSERT INTO goal_group_settings (user_id, group_key, name, position) VALUES (:u, 'room', 'mine', 2)"), {"u": uid})
             notification = (
                 await s.execute(
@@ -402,9 +408,50 @@ class TestAGoalBelongsToItsOwnerAlone:
             if how == "insert":
                 await s.execute(text(_INSERT_SAVINGS_GOAL), {"g": b["bare_goal"], "u": a["user"], "p": 1})
             else:
-                await s.execute(text("UPDATE savings_goals SET goal_id = :g"), {"g": b["bare_goal"]})
+                # One with no movement, whose foreign key would refuse it first.
+                await s.execute(text(_INSERT_SAVINGS_GOAL), {"g": a["bare_goal"], "u": a["user"], "p": 1})
+                await s.execute(text("UPDATE savings_goals SET goal_id = :g WHERE goal_id = :mine"), {"g": b["bare_goal"], "mine": a["bare_goal"]})
             with pytest.raises(DBAPIError, match="does not fit its goal"):
                 await s.commit()
+
+
+# The money of a goal. Its owner reads and adds to it, and not even they change or delete a row of it.
+class TestAMovementBelongsToItsOwnerAlone:
+    @pytest.mark.asyncio
+    async def test_only_the_owner_reads_it_and_nobody_changes_it(self, seeded):
+        a, b = seeded["ids"]["a"], seeded["ids"]["b"]
+        of_a = {"u": a["user"]}
+        for user, count in ((a["user"], 1), (b["user"], 0), (None, 0)):
+            async with seeded["sessionmaker"]() as s:
+                if user is not None:
+                    set_session_user(s, user)
+                assert (await s.execute(text("SELECT count(*) FROM goal_movements WHERE user_id = :u"), of_a)).scalar_one() == count
+                for statement in ("UPDATE goal_movements SET amount = 1 WHERE user_id = :u", "DELETE FROM goal_movements WHERE user_id = :u"):
+                    with pytest.raises(DBAPIError, match="permission denied"):
+                        await s.execute(text(statement), of_a)
+                    await s.rollback()
+
+    @pytest.mark.asyncio
+    async def test_none_can_be_added_for_somebody_else_or_to_their_goal(self, seeded):
+        a, b = seeded["ids"]["a"], seeded["ids"]["b"]
+        for values, refused in (
+            ({"g": b["goal"], "u": b["user"]}, "row-level security"),
+            ({"g": a["goal"], "u": b["user"]}, "row-level security"),
+            ({"g": b["goal"], "u": a["user"]}, "goal_movements_goal_owner_fkey"),
+        ):
+            async with seeded["sessionmaker"]() as s:
+                set_session_user(s, a["user"])
+                with pytest.raises(DBAPIError, match=refused):
+                    await s.execute(text(_INSERT_MOVEMENT), values)
+
+    # A goal takes its movements with it, though its owner may not delete one.
+    @pytest.mark.asyncio
+    async def test_they_go_with_their_goal(self, seeded):
+        a = seeded["ids"]["a"]
+        async with seeded["sessionmaker"]() as s:
+            set_session_user(s, a["user"])
+            await s.execute(text("DELETE FROM goals WHERE id = :g"), {"g": a["goal"]})
+            assert (await s.execute(text("SELECT count(*) FROM goal_movements"))).scalar_one() == 0
 
 
 # The per-transaction GUC must survive a mid-request COMMIT: services commit and then refresh/read,

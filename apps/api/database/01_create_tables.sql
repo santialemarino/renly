@@ -320,6 +320,15 @@ CREATE TYPE savings_goal_rule AS ENUM (
   'none'
 );
 
+-- Where a movement of a goal's money came from: the person, the month's list, money taken back to cover what
+-- was overspent, or the goal being closed.
+CREATE TYPE goal_movement_source AS ENUM (
+  'by_hand',
+  'monthly',
+  'shortfall',
+  'closing'
+);
+
 -- ---------------------------------------------------------------------------
 -- Tables
 -- ---------------------------------------------------------------------------
@@ -1912,6 +1921,8 @@ CREATE TABLE savings_goals (
   paused_at         TIMESTAMPTZ,
   -- Its own share when money has to be taken back from the goals.
   shortfall_percent NUMERIC(5, 2),
+  -- What goal_movements points at, so a movement always has its goal's owner.
+  CONSTRAINT savings_goals_goal_owner UNIQUE (goal_id, user_id),
   -- Checked at the commit, so goals can swap places.
   CONSTRAINT savings_goals_one_per_place UNIQUE (user_id, group_key, position) DEFERRABLE INITIALLY DEFERRED,
   CONSTRAINT savings_goals_position_range CHECK (position >= 0),
@@ -1954,6 +1965,33 @@ CREATE TABLE goal_group_settings (
   CONSTRAINT goal_group_settings_name_length CHECK (char_length(name) <= 60),
   CONSTRAINT goal_group_settings_name_not_blank CHECK (name ~ '\S')
 );
+
+-- Money set aside for a savings goal (above 0) or taken out of it (below 0), in the goal's currency. It is a
+-- label: no account changes. What a goal has saved is the sum of its rows and is stored nowhere else. A row
+-- is never changed or deleted alone: the opposite movement corrects it.
+CREATE TABLE goal_movements (
+  id         BIGSERIAL PRIMARY KEY,
+  goal_id    BIGINT NOT NULL,
+  user_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  -- Minted by the client before it saves, and unique per goal, so a retry is stored once.
+  client_id  UUID NOT NULL,
+  amount     NUMERIC(18, 2) NOT NULL,
+  moved_on   DATE NOT NULL,
+  -- The month the monthly list set it aside for, as its first day; NULL from anywhere else.
+  for_month  DATE,
+  source     goal_movement_source NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT goal_movements_goal_owner_fkey FOREIGN KEY (goal_id, user_id) REFERENCES savings_goals(goal_id, user_id) ON DELETE CASCADE,
+  CONSTRAINT goal_movements_client_id_once UNIQUE (goal_id, client_id),
+  CONSTRAINT goal_movements_once_a_month UNIQUE (goal_id, for_month),
+  CONSTRAINT goal_movements_amount_not_zero CHECK (amount <> 0),
+  CONSTRAINT goal_movements_closing_takes_out CHECK (source <> 'closing' OR amount < 0),
+  CONSTRAINT goal_movements_month_of_monthly CHECK ((for_month IS NOT NULL) = (source = 'monthly')),
+  CONSTRAINT goal_movements_month_first_day CHECK (EXTRACT(DAY FROM for_month) = 1)
+);
+
+-- Serves the sum per goal from the index alone, and one goal's list.
+CREATE INDEX idx_goal_movements_user_goal ON goal_movements(user_id, goal_id) INCLUDE (amount);
 
 -- ---------------------------------------------------------------------------
 -- updated_at trigger
@@ -2981,6 +3019,14 @@ ALTER TABLE goal_group_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE goal_group_settings FORCE ROW LEVEL SECURITY;
 CREATE POLICY goal_group_settings_user_isolation ON goal_group_settings
   USING (user_id = app_current_user_id()) WITH CHECK (user_id = app_current_user_id());
+-- The movements are read and added, never changed or deleted: they go with their goal.
+ALTER TABLE goal_movements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE goal_movements FORCE ROW LEVEL SECURITY;
+CREATE POLICY goal_movements_user_read ON goal_movements FOR SELECT
+  USING (user_id = app_current_user_id());
+CREATE POLICY goal_movements_user_insert ON goal_movements FOR INSERT
+  WITH CHECK (user_id = app_current_user_id());
+REVOKE UPDATE, DELETE ON goal_movements FROM renly_app;
 
 -- What a savings goal needs of its goal, which no CHECK can read: the same owner, a currency, a target and a
 -- day when it goes by date, and no day when it stays. A foreign key is checked past the row policies, so
