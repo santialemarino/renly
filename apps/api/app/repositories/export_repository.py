@@ -12,6 +12,7 @@ from app.models.card_reconciliation import CardReconciliation
 from app.models.card_settlement import CardSettlement
 from app.models.credit_card import CreditCard
 from app.models.expense_entry import ExpenseEntry
+from app.models.goal import Goal
 from app.models.group import Group, GroupMember
 from app.models.group_invite import GroupInvite
 from app.models.group_money_settings import GroupMoneySettings
@@ -24,6 +25,7 @@ from app.models.note import Note
 from app.models.notification import Notification, NotificationPreference
 from app.models.payment_obligation import PaymentObligation
 from app.models.pot import Pot, PotMemberPermission, PotOwnershipEvent
+from app.models.savings_goal import GoalGroupSettings, SavingsGoal
 from app.models.shared_audit import SharedAuditEntry
 from app.models.shared_expense import SharedExpense, SharedExpenseSplit
 from app.models.shared_income import SharedIncome, SharedIncomeSplit
@@ -64,6 +66,9 @@ _USER_ID_MODELS = {
     "user_settings": UserSettings,
     "notes": Note,
     "tasks": Task,
+    "goals": Goal,
+    "savings_goals": SavingsGoal,
+    "goal_group_settings": GoalGroupSettings,
     # The notification layer, minus push_subscriptions — which is deliberately excluded rather than
     # forgotten (see test_account_lifecycle's exclusion list). Those rows hold the encryption secrets a
     # push is sealed with, so anybody holding the exported file could push to the user's browser as if

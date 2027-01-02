@@ -1,5 +1,5 @@
 # Data access for the restore-from-export flow. Restore is additive, so it inserts, and otherwise only
-# reads the unique values a user already holds for an entity that carries its own identity. It reuses the
+# reads what a user already holds of an entity that must not be repeated. It reuses the
 # model classes from the restore specs to stay generic (like export_repository), keeping the queries in
 # the repository layer without one bespoke method per entity.
 
@@ -19,6 +19,12 @@ async def list_values_by_user(session: AsyncSession, model: type[SQLModel], fiel
     return set(result.scalars().all())
 
 
+# Whether a user has any row at all in one table.
+async def exists_for_user(session: AsyncSession, model: type[SQLModel], user_id: int) -> bool:
+    result = await session.execute(select(model.user_id).where(model.user_id == user_id).limit(1))
+    return result.scalar_one_or_none() is not None
+
+
 # Bulk-inserts freshly built rows and flushes so surrogate ids are assigned (needed to remap children).
 async def bulk_insert(session: AsyncSession, rows: list[SQLModel]) -> None:
     if not rows:
@@ -30,6 +36,7 @@ async def bulk_insert(session: AsyncSession, rows: list[SQLModel]) -> None:
 # Namespace to call repository functions (e.g. restore_repository.bulk_insert).
 class RestoreRepository:
     bulk_insert = staticmethod(bulk_insert)
+    exists_for_user = staticmethod(exists_for_user)
     list_values_by_user = staticmethod(list_values_by_user)
 
 

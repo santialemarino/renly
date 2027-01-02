@@ -11,7 +11,7 @@
 #     with the target's existing rows on a unique constraint (snapshots' UNIQUE(investment_id, date), the
 #     collection-members composite PK). Restore is therefore additive but NOT idempotent: re-restoring the same
 #     file adds everything again, so restore into a fresh account (see docs/public/api-reference.md).
-#   - `notes` and `tasks` are the exceptions, because each row carries its own identity: `client_id` is
+#   - `notes`, `tasks` and `goals` are the exceptions, because each row carries its own identity: `client_id` is
 #     restored as exported, and a row the account already holds under that id is skipped (`unique_field`
 #     below). A fresh id would duplicate every one, and copying it without the check would trip
 #     UNIQUE (user_id, client_id) and fail the whole restore.
@@ -19,6 +19,11 @@
 #     verbatim and still resolve. A series has one task to do at a time (`open_series_field` below): when
 #     it moved on since the backup, the one to do in the file is skipped and the account's stays. The done
 #     ones are history, and always come back.
+#   - A `savings_goals` row is the other half of its goal, so it comes back with it or not at all. Restored
+#     goals go after the ones the account has: restore_service numbers their places again at the end.
+#   - `goal_group_settings` holds at most one row per group, and their places only make sense together. It
+#     is restored into an account that never changed its groups (`only_when_none` below); otherwise the
+#     account's own choices stay.
 #   - The circular reconciliation cluster (card_reconciliations and account_reconciliations, both ↔
 #     expense/income), preference/secret rows, and everything a GROUP owns are out of scope; see
 #     SKIPPED_ENTITIES, which carries the reason per family.
@@ -52,12 +57,14 @@ from app.models.account import Account
 from app.models.card_settlement import CardSettlement
 from app.models.credit_card import CreditCard
 from app.models.expense_entry import ExpenseEntry
+from app.models.goal import Goal
 from app.models.income_entry import IncomeEntry
 from app.models.installment import Installment
 from app.models.investment import Investment
 from app.models.investment_collection import InvestmentCollection, InvestmentCollectionMember
 from app.models.note import Note
 from app.models.payment_obligation import PaymentObligation
+from app.models.savings_goal import GoalGroupSettings, SavingsGoal
 from app.models.snapshot import InvestmentSnapshot
 from app.models.subscription import Subscription
 from app.models.task import Task
@@ -168,6 +175,9 @@ class RestoreSpec:
     open_series_field: str | None = None
     # Columns a backup made before they existed lacks, and that the table refuses the row without.
     later_columns: tuple[LaterColumn, ...] = ()
+    # Skip every row when the account already has one in this table: a set of preferences that stand or fall
+    # together, where a missing row has a meaning of its own.
+    only_when_none: bool = False
 
 
 # Restore order matters: parents precede children so FK remaps resolve. Independent entities first —
@@ -265,4 +275,7 @@ RESTORE_SPECS: tuple[RestoreSpec, ...] = (
         open_series_field="repeat_series",
         later_columns=(LaterColumn("repeat_on", source="due_on", when="repeat_unit"),),
     ),
+    RestoreSpec("goals", Goal, unique_field="client_id"),
+    RestoreSpec("savings_goals", SavingsGoal, fks=(FkRef("goal_id", "goals", True),), has_id=False),
+    RestoreSpec("goal_group_settings", GoalGroupSettings, has_id=False, only_when_none=True),
 )
